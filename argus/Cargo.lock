@@ -333,6 +333,7 @@ dependencies = [
  "raw-window-handle",
  "reqwest",
  "rfd",
+ "rust-embed",
  "semver",
  "serde",
  "serde_json",
