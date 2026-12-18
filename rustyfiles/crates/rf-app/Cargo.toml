@@ -34,6 +34,7 @@ rf-nearby.workspace = true
 rf-player.workspace = true
 rustdecoder.workspace = true
 gpui-kit.workspace = true
+rust-embed = { version = "8.14", features = ["debug-embed"] }
 anyhow.workspace = true
 log.workspace = true
 env_logger = "0.11"

@@ -126,3 +126,18 @@ fn main() {
         }
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::{AssetSource, assets::AllAssets};
+    use std::borrow::Cow;
+
+    #[test]
+    fn desktop_icons_are_embedded_in_portable_debug_builds() {
+        for path in ["icons/folder.svg", "icons/search.svg", "icons/settings.svg", "icons/arrow-left.svg", "icons/trash.svg", "icons/recycle.svg"] {
+            let data = AllAssets.load(path).expect("icon exists").expect("icon data");
+            assert!(matches!(data, Cow::Borrowed(_)), "{path} depends on an external file");
+            assert!(!data.is_empty(), "{path} is empty");
+        }
+    }
+}

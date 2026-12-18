@@ -7652,6 +7652,7 @@ dependencies = [
  "rf-nearby",
  "rf-player",
  "rf-win",
+ "rust-embed",
  "rustdecoder",
  "serde",
  "serde_json",
