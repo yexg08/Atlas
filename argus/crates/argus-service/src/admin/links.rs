@@ -48,10 +48,10 @@ fn registry_string(
 }
 pub(super) fn original(id: &str, current: &Path) -> PathBuf {
     use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
-    if id != "dev.argus.taskmanager" || !crate::taskmgr::is_interface_copy(current) {
+    if id != atlas_runtime::SYSTEM_ID || !crate::taskmgr::is_interface_copy(current) {
         return current.into();
     }
-    let key = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus";
+    let key = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Atlas";
     let found = (|| {
         let folder = registry_string(HKEY_LOCAL_MACHINE, key, "InstallLocation")?;
         let binary = registry_string(HKEY_LOCAL_MACHINE, key, "MainBinaryName")?;
@@ -284,7 +284,7 @@ fn wanted(targets: &Targets, target: &Path, args: &str) -> bool {
     args.is_empty()
         && (same_path(target, source)
             || is_copy(target, targets.id)
-            || (targets.id == "dev.argus.taskmanager" && crate::taskmgr::is_interface_copy(target)))
+            || (targets.id == atlas_runtime::SYSTEM_ID && crate::taskmgr::is_interface_copy(target)))
 }
 /// The path and arguments of a loaded shortcut.
 unsafe fn read_link(link: &IShellLinkW) -> Result<(PathBuf, String)> {

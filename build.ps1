@@ -1,0 +1,59 @@
+param(
+    [ValidateSet('check', 'build')][string]$Action = 'check',
+    [switch]$Release,
+    [hashtable]$TargetDirectories = @{},
+    [switch]$StageOnly
+)
+
+$ErrorActionPreference = 'Stop'
+$root = $PSScriptRoot
+$profile = if ($Release) { 'release' } else { 'debug' }
+$flags = if ($Release) { @('--release') } else { @() }
+$buildRoot = Join-Path $root 'build'
+
+function Get-AtlasTarget([string]$Component) {
+    if ($TargetDirectories.ContainsKey($Component)) { return $TargetDirectories[$Component] }
+    return Join-Path $buildRoot $Component
+}
+
+function Invoke-AtlasCargo([string]$Component, [string[]]$Arguments) {
+    $manifest = Join-Path $root "$Component\Cargo.toml"
+    $target = Get-AtlasTarget $Component
+    & cargo $Action --manifest-path $manifest --target-dir $target --locked @flags @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "Cargo failed in $Component ($LASTEXITCODE)" }
+}
+
+if ($StageOnly -and $Action -ne 'build') { throw 'StageOnly requires Action build' }
+if (-not $StageOnly) {
+    Invoke-AtlasCargo 'atlas-runtime' @()
+    Invoke-AtlasCargo 'rustyfiles' @('-p', 'rf-app', '-p', 'rf-elevate', '-p', 'rf-dialog', '-p', 'rf-shellguard', '-p', 'rf-launcher')
+    Invoke-AtlasCargo 'argus' @('-p', 'argus', '--bin', 'argus')
+    Invoke-AtlasCargo 'updater' @()
+}
+
+if ($Action -eq 'check') { return }
+
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+$destination = Join-Path $root "dist\Atlas-$profile-$stamp"
+New-Item -ItemType Directory -Path $destination -ErrorAction Stop | Out-Null
+
+$bins = @{
+    rustyfiles = @('atlas.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll')
+    argus = @('argus.exe')
+    updater = @('atlas-update.exe')
+}
+foreach ($component in $bins.Keys) {
+    foreach ($name in $bins[$component]) {
+        $file = Join-Path (Get-AtlasTarget $component) "$profile\$name"
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing required binary $name" }
+        Copy-Item -LiteralPath $file -Destination $destination
+    }
+}
+Copy-Item -LiteralPath (Join-Path $root 'argus\LICENSE') -Destination (Join-Path $destination 'LICENSE-Argus.txt')
+Copy-Item -LiteralPath (Join-Path $root 'rustyfiles\LICENSE') -Destination (Join-Path $destination 'LICENSE-RustyFiles.txt')
+Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $destination
+Copy-Item -LiteralPath (Join-Path $root 'argus\THIRD-PARTY-NOTICES.txt') -Destination $destination
+Get-ChildItem -LiteralPath $destination -File | Sort-Object Name | ForEach-Object {
+    [pscustomobject]@{ file = $_.Name; size = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $destination 'SHA256.json') -Encoding utf8
+Write-Host "Atlas bundle: $destination"

@@ -370,10 +370,13 @@ fn sync_live_monitors(cx: &mut App) -> bool {
         }
         sync_corner_patches(cx);
     }
-    // (issue 2782: Explorer's own icons would show through a see-through desktop, under ours)
-    follow_explorer_icons(any_active);
+    // only hide Explorer when every monitor has a visible desktop cover
+    let visible = rf_win::desktop::cover::visible_order();
+    let covered = cx.global::<CoverHost>().windows.iter().filter(|w| visible.contains(&w.hwnd)).count();
+    follow_explorer_icons(rf_win::desktop::explorer_icons::complete_desktop_cover(monitors::list().len(), covered));
     any_active
 }
+
 
 /// Where the record of Explorer's hidden desktop icons is kept (`rf_win::desktop::explorer_icons`).
 fn explorer_icons_record() -> Option<std::path::PathBuf> {
@@ -384,9 +387,9 @@ fn explorer_icons_record() -> Option<std::path::PathBuf> {
 /// icons of which only ours could be clicked. Explorer's icon window is hidden while some monitor's desktop is see-through and given
 /// back when none is. An opaque desktop hides Explorer's icons by itself. With rustyfiles as the shell there is no Explorer window to
 /// hide and nothing happens.
-fn follow_explorer_icons(see_through: bool) {
+fn follow_explorer_icons(owns_desktop: bool) {
     let record = explorer_icons_record();
-    if see_through {
+    if owns_desktop {
         rf_win::desktop::explorer_icons::hide(record.as_deref());
     } else {
         rf_win::desktop::explorer_icons::show_back(record.as_deref());
@@ -401,13 +404,12 @@ pub fn recover_explorer_icons() {
     }
 }
 
-/// Runs a lightweight per-monitor check ONLY while `desktop_live_wallpaper` is on so covers switch
-/// smoothly between the user's static wallpaper and an attached live wallpaper without black voids.
+/// Keeps Explorer and the desktop covers coordinated while cover mode is running.
 fn ensure_live_watch(cx: &mut App) {
-    let Some((generation, live, running)) = cx.try_global::<CoverHost>().map(|h| (h.generation, h.live_wallpaper, h.live_watch_running)) else {
+    let Some((generation, running)) = cx.try_global::<CoverHost>().map(|h| (h.generation, h.live_watch_running)) else {
         return;
     };
-    if !live || running {
+    if running {
         return;
     }
     cx.global_mut::<CoverHost>().live_watch_running = true;
@@ -419,13 +421,14 @@ fn ensure_live_watch(cx: &mut App) {
         loop {
             let wait = cx.update(|cx| {
                 let Some(host) = cx.try_global::<CoverHost>() else { return None };
-                if host.generation != generation || !host.live_wallpaper {
-                    if host.generation == generation {
-                        cx.global_mut::<CoverHost>().live_watch_running = false;
-                    }
+                if host.generation != generation {
                     return None;
                 }
+                let live = host.live_wallpaper;
                 let any_active = sync_live_monitors(cx);
+                if !live {
+                    return Some(Duration::from_millis(1000));
+                }
                 let ep = rf_win::desktop::wallhost::spawn_epoch();
                 if ep != last_epoch {
                     last_epoch = ep;
@@ -667,9 +670,7 @@ fn start(cx: &mut App) {
         _follower: follower,
         _zwatch: zwatch,
     });
-    if live_wallpaper {
-        ensure_live_watch(cx);
-    }
+    ensure_live_watch(cx);
     ensure_app_watch(cx);
     log::info!("cover: on (generation {generation})");
     drive(rx, generation, cx);
@@ -991,6 +992,7 @@ mod tests {
     use super::source::Mode;
     use rf_core::desktop::geom::Size;
     use rf_core::desktop::items::ItemId;
+
 
     fn spec(device: &str, w: u32, h: u32) -> MonitorSpec {
         MonitorSpec { device: device.into(), size: Size::new(w, h), scale_percent: 100, work: Rect::new(0, 0, w as i32, h as i32), primary: true, rect: Rect::new(0, 0, w as i32, h as i32) }

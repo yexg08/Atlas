@@ -1,0 +1,138 @@
+use std::{io, path::{Path, PathBuf}, process::{Child, Command}};
+
+pub const PRODUCT: &str = "Atlas";
+pub const SYSTEM_ID: &str = "dev.atlas.system";
+pub const SYSTEM_SERVICE: &str = "AtlasSystemPrivileged";
+pub const SYSTEM_SERVICE_DEV: &str = "AtlasSystemPrivilegedDev";
+pub const SYSTEM_PIPE: &str = r"\\.\pipe\Atlas.System.Privileged.v1";
+pub const SYSTEM_PIPE_DEV: &str = r"\\.\pipe\Atlas.System.Privileged.Dev.v1";
+pub const SYSTEM_DIRECTORY: &str = "Atlas System Privileged";
+pub const SYSTEM_DIRECTORY_DEV: &str = "Atlas System Privileged Dev";
+pub const FILES_HELPER_DIRECTORY: &str = "atlas-files-helper";
+pub const FILES_HELPER_TASK_PREFIX: &str = "Atlas Files helper ";
+pub const FILES_HELPER_PIPE_PREFIX: &str = r"\\.\pipe\atlas-files-elevated-";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Module {
+    Home,
+    Files,
+    System,
+    FilesPermissions,
+    SystemPermissions,
+    DockSettings,
+}
+
+impl Module {
+    pub fn executable(self) -> &'static str {
+        match self {
+            Self::Home => "atlas.exe",
+            Self::Files | Self::FilesPermissions | Self::DockSettings => "rustyfiles.exe",
+            Self::System | Self::SystemPermissions => "argus.exe",
+        }
+    }
+
+    pub fn arguments(self) -> &'static [&'static str] {
+        match self {
+            Self::System => &["--identifier", SYSTEM_ID],
+            Self::SystemPermissions => &["--identifier", SYSTEM_ID, "--page", "settings"],
+            Self::FilesPermissions => &["--settings=advanced"],
+            Self::DockSettings => &["--settings=dock"],
+            Self::Home | Self::Files => &[],
+        }
+    }
+}
+
+pub fn module_path(directory: &Path, module: Module) -> io::Result<PathBuf> {
+    let path = directory.join(module.executable());
+    let metadata = path.symlink_metadata()?;
+    if !metadata.is_file() || metadata.file_type().is_symlink() {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid Atlas module"));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if metadata.file_attributes() & 0x400 != 0 {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "Atlas module is a reparse point"));
+        }
+    }
+    Ok(path)
+}
+
+pub fn installed_module(module: Module) -> io::Result<PathBuf> {
+    let executable = std::env::current_exe()?;
+    let directory = executable.parent().ok_or_else(|| io::Error::other("Atlas directory unavailable"))?;
+    module_path(directory, module)
+}
+
+pub fn bundled() -> bool {
+    static BUNDLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *BUNDLED.get_or_init(|| installed_module(Module::Home).is_ok())
+}
+
+#[cfg(windows)]
+pub fn require_standard_token() -> io::Result<()> {
+    use windows_sys::Win32::{Foundation::CloseHandle, Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation}, System::Threading::{GetCurrentProcess, OpenProcessToken}};
+    let mut token = std::ptr::null_mut();
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut elevation = TOKEN_ELEVATION { TokenIsElevated: 0 };
+    let mut length = 0;
+    let result = unsafe { GetTokenInformation(token, TokenElevation, (&mut elevation as *mut TOKEN_ELEVATION).cast(), size_of::<TOKEN_ELEVATION>() as u32, &mut length) };
+    let error = (result == 0).then(io::Error::last_os_error);
+    unsafe { CloseHandle(token); }
+    if let Some(error) = error { return Err(error); }
+    if elevation.TokenIsElevated != 0 {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "run Atlas without administrator rights"));
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn require_standard_token() -> io::Result<()> { Ok(()) }
+
+pub fn launch(module: Module) -> io::Result<Child> {
+    require_standard_token()?;
+    let path = installed_module(module)?;
+    let mut command = Command::new(&path);
+    command.args(module.arguments());
+    if matches!(module, Module::Files | Module::FilesPermissions | Module::DockSettings) {
+        let profile = std::env::var_os("APPDATA").map(PathBuf::from)
+            .ok_or_else(|| io::Error::other("Windows profile unavailable"))?.join("Atlas").join("Files");
+        command.env("RUSTYFILES_CONFIG_DIR", profile)
+            .env("RUSTYFILES_INSTANCE", "atlas")
+            .env("RUSTYFILES_LOOK_INSTANCE", "atlas")
+            .env("RUSTYFILES_COVER_REAL_DESKTOP", "1");
+    }
+    command.spawn()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixed_module_names_and_system_identity() {
+        assert_eq!(Module::Home.executable(), "atlas.exe");
+        assert_eq!(Module::Files.executable(), "rustyfiles.exe");
+        assert_eq!(Module::System.arguments(), ["--identifier", SYSTEM_ID]);
+        assert_eq!(Module::SystemPermissions.arguments(), ["--identifier", SYSTEM_ID, "--page", "settings"]);
+        assert_eq!(Module::FilesPermissions.arguments(), ["--settings=advanced"]);
+        assert_eq!(Module::DockSettings.arguments(), ["--settings=dock"]);
+    }
+
+    #[test]
+    fn only_existing_regular_module_files_are_accepted() {
+        let root = std::env::temp_dir().join(format!("atlas-runtime-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        assert!(module_path(&root, Module::System).is_err());
+        let path = root.join(Module::System.executable());
+        std::fs::create_dir(&path).unwrap();
+        assert!(module_path(&root, Module::System).is_err());
+        std::fs::remove_dir(&path).unwrap();
+        std::fs::write(&path, b"fixture").unwrap();
+        assert_eq!(module_path(&root, Module::System).unwrap(), path);
+        std::fs::remove_file(&path).unwrap();
+        std::fs::remove_dir(&root).unwrap();
+    }
+}

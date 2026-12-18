@@ -14,6 +14,7 @@ default-run = "argus"
 name = "argus_native"
 
 [dependencies]
+atlas-runtime = { path = "../../atlas-runtime" }
 argus-core = { path = "../crates/argus-core" }
 argus-service = { path = "../crates/argus-service" }
 argus-app = { path = "../crates/argus-app" }

@@ -1,4 +1,7 @@
 /updater/target/
+/atlas-runtime/target/
+/dist/
+/build/
 *.local
 .env
 .env.*

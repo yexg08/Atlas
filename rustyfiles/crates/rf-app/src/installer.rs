@@ -54,6 +54,9 @@ pub fn applies_update_at_start(first_arg: Option<&str>, packaged: bool, pending:
 
 /// First thing in `main`: Velopack's install / update / uninstall hooks run here and exit.
 pub fn startup() {
+    if atlas_runtime::bundled() {
+        return;
+    }
     let first = std::env::args().nth(1);
     // one value only: the settings are loaded properly later, with their side effects (a full parse here also delayed every forwarded launch)
     let dismissed = crate::settings::Settings::dismissed_update_only();
@@ -303,6 +306,9 @@ pub fn takes_betas(switch_on: bool, this_version: &str) -> bool {
 }
 
 fn manager() -> Option<UpdateManager> {
+    if atlas_runtime::bundled() {
+        return None;
+    }
     let betas = takes_betas(BETAS.load(std::sync::atomic::Ordering::Relaxed), env!("CARGO_PKG_VERSION"));
     UpdateManager::new(GithubSource::new(REPO, None, betas), None, None).ok()
 }

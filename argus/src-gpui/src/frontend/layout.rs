@@ -1085,6 +1085,19 @@ impl Desktop {
                 d.child(controls)
                     .child(div().w(px(1.)).h(px(20.)).mx_1().bg(p.stroke))
             })
+            .when(atlas_runtime::bundled(), |d| {
+                d.child(Button::new("atlas-home")
+                    .h(px(32.)).px(px(10.)).rounded(px(4.))
+                    .text_color(p.accent).accessibility_label("Atlas")
+                    .hover(move |s| s.bg(p.hover)).child("Atlas")
+                    .on_click(|_, _, _| {
+                        std::thread::spawn(|| {
+                            if atlas_runtime::launch(atlas_runtime::Module::Home).is_err() {
+                                log::warn!("Atlas home could not be started");
+                            }
+                        });
+                    }))
+            })
             .child(self.window_picker_button(cx))
             .child(self.more_button(cx))
             .child(probe(0));

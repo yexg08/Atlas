@@ -250,7 +250,7 @@ fn addons_away(local: &Path) {
 
 fn helper_away() {
     let Some(pf) = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")) else { return };
-    let helper = PathBuf::from(pf).join(r"rustyfiles-helper\rustyfiles-elevated.exe");
+    let helper = PathBuf::from(pf).join(r"atlas-files-helper\rustyfiles-elevated.exe");
     let Some(sid) = user_sid().filter(|_| helper.exists()) else { return };
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;

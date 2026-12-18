@@ -202,7 +202,11 @@ pub fn init_updates(identifier: &str, settings_unread: bool) -> (Updates, bool) 
         .as_str()
         .unwrap_or_default()
         .is_empty();
-    let disabled = disabled_reason(cfg!(debug_assertions), key_empty, settings_unread);
+    let disabled = if identifier.starts_with("dev.atlas.") {
+        Some("Atlas updates are managed by the Atlas distribution.".into())
+    } else {
+        disabled_reason(cfg!(debug_assertions), key_empty, settings_unread)
+    };
     let status = UpdateStatus {
         state: if disabled.is_some() {
             UpdatePhase::Disabled

@@ -386,6 +386,8 @@ mod tests {
             "",
             "ArgusPrivileged",
             "argusprivilegeddev",
+            "AtlasSystemPrivileged",
+            "atlassystemprivilegeddev",
             r"Foo\..\Bar",
             "a/b",
             "x\0",
@@ -671,7 +673,7 @@ mod tests {
             .is_err()
         );
         // Argus's own service is never deleted through itself.
-        for name in ["ArgusPrivileged", "argusprivilegeddev", "", r"a\b"] {
+        for name in ["ArgusPrivileged", "argusprivilegeddev", "AtlasSystemPrivileged", "atlassystemprivilegeddev", "", r"a\b"] {
             assert!(
                 Operation::DeleteService { name: name.into() }
                     .validate()

@@ -118,13 +118,15 @@ pub fn open_task_manager() {
     let addon = if crate::settings::dock_hypertask() { crate::addons::program(HYPERTASK_ADDON) } else { None };
     let addon = addon.map(|path| addon_launch(path, crate::i18n::active().code(), crate::settings::theme_override()));
     rf_win::sta::run(move |_| {
-        let started = match addon {
+        let started = if atlas_runtime::bundled() && addon.is_none() {
+            atlas_runtime::launch(atlas_runtime::Module::System).map(|_| ()).map_err(anyhow::Error::from)
+        } else { match addon {
             Some(launch) => rf_win::dock::launch::start(&launch).or_else(|e| {
                 log::warn!("dock: cannot start HyperTask, starting Windows' Task Manager: {e:#}");
                 rf_win::dock::launch::start(&rf_win::dock::taskmgr::launch())
             }),
             None => rf_win::dock::launch::start(&rf_win::dock::taskmgr::launch()),
-        };
+        }};
         match started {
             Ok(()) => {}
             // the user said no at the prompt Task Manager's manifest asked for: an answer, not a fault

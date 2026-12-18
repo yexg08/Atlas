@@ -40,7 +40,7 @@ const UNSAFE_PATH_BASE: u32 = 0x2000_0020;
 /// Where Argus 0.5 and earlier kept administrator startup, beside the
 /// service's folder in Program Files (`layout`). Here because the issue for
 /// an unsafe path names it, and the folders' module is built on this one.
-pub(crate) const LEGACY_RUNTIME: &str = "Argus Runtime";
+pub(crate) const LEGACY_RUNTIME: &str = "Atlas Runtime";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum UnsafeTarget {

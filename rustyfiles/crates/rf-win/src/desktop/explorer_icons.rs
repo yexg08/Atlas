@@ -27,6 +27,10 @@ use windows::core::{PCWSTR, w};
 /// The record file's name, in the settings folder.
 pub const RECORD_FILE: &str = "explorer-icons-hidden.txt";
 
+pub fn complete_desktop_cover(monitors: usize, visible_covers: usize) -> bool {
+    monitors > 0 && monitors == visible_covers
+}
+
 const HEADER: &str = "rustyfiles explorer-icons 1";
 
 /// The Explorer window this process hid (0: none) and the Explorer process it belongs to.
@@ -120,11 +124,22 @@ fn explorer_view() -> Option<(isize, u32)> {
     if pid == 0 || pid == unsafe { GetCurrentProcessId() } {
         return None;
     }
-    // (Windows 10 and 11 up to 23H2 move the icons into a `WorkerW` above the wallpaper's once a wallpaper program asked for one)
-    let anchor = hwnd(super::wallhost::explorer_desktop_anchor(shell.0 as isize));
-    let defview = unsafe { FindWindowExW(Some(anchor), None, w!("SHELLDLL_DefView"), PCWSTR::null()) }.ok().filter(|h| !h.0.is_null())?;
-    let view = unsafe { FindWindowExW(Some(defview), None, w!("SysListView32"), PCWSTR::null()) }.ok().filter(|h| !h.0.is_null())?;
-    (owner_pid(view) == pid).then_some((view.0 as isize, pid))
+    // find the icon list only in a window belonging to the shell process
+    let icon_list = |anchor: HWND| {
+        if owner_pid(anchor) != pid { return None; }
+        let defview = unsafe { FindWindowExW(Some(anchor), None, w!("SHELLDLL_DefView"), PCWSTR::null()) }.ok()?;
+        let view = unsafe { FindWindowExW(Some(defview), None, w!("SysListView32"), PCWSTR::null()) }.ok()?;
+        (owner_pid(view) == pid && !view.0.is_null()).then_some((view.0 as isize, pid))
+    };
+    if let Some(view) = icon_list(shell) { return Some(view); }
+    let mut after = None;
+    for _ in 0..64 {
+        let worker = unsafe { FindWindowExW(None, after, w!("WorkerW"), PCWSTR::null()) }.ok()?;
+        if worker.0.is_null() { break; }
+        if let Some(view) = icon_list(worker) { return Some(view); }
+        after = Some(worker);
+    }
+    None
 }
 
 /// Whether process `pid` created at `created` (the system's 100 ns count) still runs. A process that was ended but is still held
@@ -153,6 +168,9 @@ fn icons_off_in_windows() -> bool {
 /// Hides Explorer's desktop icon window while it is visible (called again and again while the desktop is see-through: Explorer
 /// restarting, or Windows' "Show desktop icons" turned on, shows it again). `record`: where to write down what was hidden first.
 pub fn hide(record: Option<&Path>) {
+    if icons_off_in_windows() {
+        return;
+    }
     let Some((view, explorer_pid)) = explorer_view() else { return };
     let h = hwnd(view);
     // SAFETY: reads the window manager's state.
@@ -171,10 +189,11 @@ pub fn hide(record: Option<&Path>) {
         let me = unsafe { GetCurrentProcessId() };
         let rec = Record { hider_pid: me, hider_created: crate::appvolume::created_at(me), view, explorer_pid };
         if let Err(e) = std::fs::write(path, rec.to_text()) {
-            // (still hidden: every way out of this process gives it back; only a hard crash would leave it to Explorer's next start)
+            // keep Explorer visible if recovery cannot be guaranteed
             log::warn!("desktop: the record of Explorer's hidden icons could not be written to {}: {e}", path.display());
+            return;
         }
-    }
+    } else { return; }
     // (the process id first: a reader that sees the window sees its process too, a panic hook on another thread included)
     HIDDEN_PID.store(explorer_pid, Ordering::Release);
     HIDDEN.store(view, Ordering::Release);
@@ -248,6 +267,14 @@ pub fn recover(record: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explorer_icons_are_hidden_only_when_all_monitors_are_covered() {
+        assert!(!complete_desktop_cover(0, 0));
+        assert!(!complete_desktop_cover(2, 1));
+        assert!(complete_desktop_cover(2, 2));
+        assert!(complete_desktop_cover(1, 1));
+    }
 
     #[test]
     fn a_record_reads_back_as_written_and_anything_else_is_refused() {

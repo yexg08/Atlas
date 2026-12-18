@@ -44,7 +44,7 @@ pub const HELPER_VERSION: u32 = 8;
 pub const EXE_NAME: &str = "rustyfiles-elevated.exe";
 
 /// The folder in Program Files that holds the copy the task runs.
-pub const INSTALL_DIR_NAME: &str = "rustyfiles-helper";
+pub const INSTALL_DIR_NAME: &str = atlas_runtime::FILES_HELPER_DIRECTORY;
 
 /// How long the helper waits for the next request before it exits (it is started again by the next request).
 pub const IDLE_EXIT_MS: u64 = 60_000;
@@ -59,12 +59,12 @@ pub mod exit {
 
 /// The scheduled task's name: one per user (another user of the machine turns the switch on for themselves).
 pub fn task_name(sid: &str) -> String {
-    format!("rustyfiles helper {sid}")
+    format!("{}{sid}", atlas_runtime::FILES_HELPER_TASK_PREFIX)
 }
 
 /// The pipe the helper listens on, one per user.
 pub fn pipe_name(sid: &str) -> String {
-    format!(r"\\.\pipe\rustyfiles-elevated-{sid}")
+    format!("{}{sid}", atlas_runtime::FILES_HELPER_PIPE_PREFIX)
 }
 
 /// A user's security identifier as Windows writes it (`S-1-5-21-…`): only these characters may go into the task's definition, its

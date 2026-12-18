@@ -36,7 +36,7 @@ pub(crate) const RUNTIME: &str = "runtime";
 pub(crate) const SETUP: &str = "setup";
 pub(crate) use crate::util::LEGACY_RUNTIME;
 /// Where Argus 0.5 and earlier kept the sensor driver's setup.
-pub(crate) const LEGACY_SETUP: &str = "Argus Sensor Setup";
+pub(crate) const LEGACY_SETUP: &str = "Atlas Sensor Setup";
 /// How many replaced programs of one name may still be running.
 const ASIDE_LIMIT: u32 = 9;
 
@@ -50,9 +50,9 @@ pub(crate) fn root() -> Result<PathBuf> {
         CoTaskMemFree(Some(raw.0.cast()));
     }
     Ok(PathBuf::from(base?).join(if cfg!(debug_assertions) {
-        "Argus Privileged Dev"
+        atlas_runtime::SYSTEM_DIRECTORY_DEV
     } else {
-        "Argus Privileged"
+        atlas_runtime::SYSTEM_DIRECTORY
     }))
 }
 

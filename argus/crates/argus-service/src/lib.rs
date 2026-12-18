@@ -47,20 +47,21 @@ pub use sensors::{MAX_SENSOR_POLL, SensorClient};
 pub use util::{ServiceIssue, UnsafeReason, issue_for_path};
 
 pub const SERVICE_NAME: &str = if cfg!(debug_assertions) {
-    "ArgusPrivilegedDev"
+    atlas_runtime::SYSTEM_SERVICE_DEV
 } else {
-    "ArgusPrivileged"
+    atlas_runtime::SYSTEM_SERVICE
 };
 
 /// Whether `name` is the privileged service of either build, which only
 /// its own install and uninstall change.
 pub fn is_own_service(name: &str) -> bool {
-    name.eq_ignore_ascii_case("ArgusPrivileged") || name.eq_ignore_ascii_case("ArgusPrivilegedDev")
+    [atlas_runtime::SYSTEM_SERVICE, atlas_runtime::SYSTEM_SERVICE_DEV, "ArgusPrivileged", "ArgusPrivilegedDev"]
+        .iter().any(|protected| name.eq_ignore_ascii_case(protected))
 }
 const PIPE_NAME: &str = if cfg!(debug_assertions) {
-    r"\\.\pipe\Argus.Privileged.Dev.v1"
+    atlas_runtime::SYSTEM_PIPE_DEV
 } else {
-    r"\\.\pipe\Argus.Privileged.v1"
+    atlas_runtime::SYSTEM_PIPE
 };
 const SERVICE_ARG: &str = "--argus-service";
 const INSTALL_ARG: &str = "--argus-service-manage";

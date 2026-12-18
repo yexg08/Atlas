@@ -541,9 +541,9 @@ fn log_dir() -> Option<std::path::PathBuf> {
     let base = unsafe { raw.to_string() };
     unsafe { CoTaskMemFree(Some(raw.0.cast())) };
     let identifier = if cfg!(debug_assertions) {
-        "dev.argus.taskmanager.devbuild"
+        "dev.atlas.system.devbuild"
     } else {
-        "dev.argus.taskmanager"
+        atlas_runtime::SYSTEM_ID
     };
     Some(
         std::path::PathBuf::from(base.ok()?)

@@ -1,7 +1,7 @@
 {
-  "productName": "Argus",
+  "productName": "Atlas System",
   "version": "0.9.1",
-  "identifier": "dev.argus.taskmanager",
+  "identifier": "dev.atlas.system",
   "publisher": "Argus contributors",
   "copyright": "© 2026 Argus contributors",
   "homepage": "https://argustask.com",

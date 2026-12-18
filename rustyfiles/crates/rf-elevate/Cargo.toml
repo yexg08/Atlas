@@ -22,6 +22,7 @@ embed-resource = "3"
 # crate, plus rayon for the file table reader below: rf-win's mft.rs is compiled in here by path, not rf-win itself, so none of its
 # many other dependencies (pictures, fonts, archives) end up in the elevated program).
 [dependencies]
+atlas-runtime = { path = "../../../atlas-runtime" }
 rayon.workspace = true
 windows = { version = "0.62", features = [
     "Win32_Devices_DeviceAndDriverInstallation",
