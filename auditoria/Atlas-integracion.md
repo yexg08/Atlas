@@ -35,5 +35,10 @@ Los módulos se abren desde el centro; el explorador recibe un perfil específic
 | Auxiliar de archivos de Atlas | 39 pruebas aprobadas |
 | Cobertura de escritorio, recuperación e iconos de Explorer | 3 pruebas aprobadas |
 | Verificador de actualizaciones firmado | 2 pruebas aprobadas |
+| Compilación de ejecutables de desarrollo de Argus, RustyFiles, Atlas, auxiliares y actualizador | Aprobada |
+| Empaquetado de desarrollo mediante `build.ps1`, con verificación de cada tamaño y SHA-256 | 14 archivos comprobados |
+| Apertura y cierre de la ventana nativa Atlas con permisos normales | Aprobada; la ventana arrancó y se mantuvo activa durante la inicialización del muestreo |
 
 Las pruebas de iconos comprueban las reglas de cobertura y recuperación con datos de prueba. La reproducción visual con el Dock, fondos animados, varios monitores y reinicio de Explorer requiere el laboratorio. No se ha modificado el escritorio real ni se han activado servicios, tareas elevadas o drivers en el equipo de trabajo.
+
+El paquete de desarrollo se ha generado localmente. Las advertencias de código sin uso y de APIs obsoletas de la compilación de RustyFiles no impidieron completar el build. La prueba de arranque se limitó al centro de Atlas y no cubrió las operaciones de sus módulos. El instalador firmado de producción y la validación de las interfaces completas, el acceso administrativo, MFT, USB, PawnIO y el Dock continúan pendientes de una sesión aislada de Windows con la configuración correspondiente.
