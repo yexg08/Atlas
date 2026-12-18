@@ -1,0 +1,1198 @@
+[
+  {
+    "id": "GHSA-8hxf-qr8p-62x4",
+    "summary": "zip: AES Entry HMAC Authentication Bypass on Premature EOF",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:N"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.6.0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-8hxf-qr8p-62x4/GHSA-8hxf-qr8p-62x4.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "GHSA-9hj8-73fh-9963",
+    "summary": "zip: legacy Shrink/Reduce/Implode decoder: denial of service from attacker-controlled ZIP64 uncompressed size",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "5.1.0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-9hj8-73fh-9963/GHSA-9hj8-73fh-9963.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "GHSA-hjqx-j4rw-g7xv",
+    "summary": "zip: Arbitrary file write outside the extraction directory, because ZipArchive::extract validates symlink targets lexically. ",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "7.2.0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-hjqx-j4rw-g7xv/GHSA-hjqx-j4rw-g7xv.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "GHSA-m665-v7pm-7grj",
+    "summary": "zip: Critical Parser Differential & Security Control Bypass via Dual-Header Inconsistencies (Zip Cloaking) Leading to Arbitrary File Overwrite & RCE",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V4",
+        "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:L"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "9.0.5"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-m665-v7pm-7grj/GHSA-m665-v7pm-7grj.json",
+          "last_known_affected_version_range": "<= 9.0.4"
+        }
+      }
+    ]
+  },
+  {
+    "id": "GHSA-q7v9-x93c-xqv3",
+    "summary": "zip: Unbounded Symlink-Target Handling Can Abort Or Exhaust Memory During Extraction",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "1.3.0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-q7v9-x93c-xqv3/GHSA-q7v9-x93c-xqv3.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2024-0320",
+    "summary": "yaml-rust is unmaintained.",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "yaml-rust",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/yaml-rust"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [],
+          "cvss": null,
+          "informational": "unmaintained",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2024-0320.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2024-0384",
+    "summary": "`instant` is unmaintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "instant",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/instant"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [],
+          "cvss": null,
+          "informational": "unmaintained",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2024-0384.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2024-0388",
+    "summary": "`derivative` is unmaintained; consider using an alternative",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "derivative",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/derivative"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [],
+          "cvss": null,
+          "informational": "unmaintained",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2024-0388.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2024-0436",
+    "summary": "paste - no longer maintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "paste",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/paste"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [],
+          "cvss": null,
+          "informational": "unmaintained",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2024-0436.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2025-0134",
+    "summary": "rustls-pemfile is unmaintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "rustls-pemfile",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/rustls-pemfile"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [],
+          "cvss": null,
+          "informational": "unmaintained",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2025-0134.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2025-0141",
+    "summary": "Bincode is unmaintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "bincode",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/bincode"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2025-0141.json",
+          "categories": [],
+          "cvss": null,
+          "informational": "unmaintained"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0192",
+    "summary": "`ttf-parser` is unmaintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "ttf-parser",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/ttf-parser"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [],
+          "cvss": null,
+          "informational": "unmaintained",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0192.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0206",
+    "summary": "`rustybuzz` is unmaintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "rustybuzz",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/rustybuzz"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "informational": "unmaintained",
+          "categories": [],
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0206.json",
+          "cvss": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0367",
+    "summary": " Insecure Preservation of SUID/SGID Bits during ZIP Extraction Leading to Potential Privilege Escalation",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:L/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "cvss": "CVSS:3.1/AV:L/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:H",
+          "informational": null,
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0367.json",
+          "categories": [
+            "privilege-escalation"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0368",
+    "summary": "zip: `ZipArchive::extract` creates symbolic links whose attacker-controlled targets are outside the destination directory",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [
+            "privilege-escalation"
+          ],
+          "cvss": null,
+          "informational": null,
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0368.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0369",
+    "summary": "ZipStreamReader::extract() and ZipArchive::extract() apply Unix permissions through symlinks without confining the target",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0369.json",
+          "categories": [
+            "privilege-escalation"
+          ],
+          "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H",
+          "informational": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0370",
+    "summary": "`zvariant` is unmaintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "zvariant",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zvariant"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0370.json",
+          "cvss": null,
+          "informational": "unmaintained",
+          "categories": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0371",
+    "summary": "`zbus_names` is unmaintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "zbus_names",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zbus_names"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [],
+          "cvss": null,
+          "informational": "unmaintained",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0371.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0372",
+    "summary": "`zvariant_derive` is unmaintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "zvariant_derive",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zvariant_derive"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "cvss": null,
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0372.json",
+          "informational": "unmaintained",
+          "categories": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0429",
+    "summary": "zip: `ZipArchive::extract` aborts the process on a symlink entry with a large declared size",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+          "informational": null,
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0429.json",
+          "categories": [
+            "denial-of-service"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0543",
+    "summary": "chrono is unmaintained",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "chrono",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/chrono"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "informational": "unmaintained",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0543.json",
+          "categories": [],
+          "cvss": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0545",
+    "summary": "AES entries returned without checking their authentication code when the data ends early or is empty",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:N"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.6.0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "informational": null,
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0545.json",
+          "categories": [
+            "crypto-failure"
+          ],
+          "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:N"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0546",
+    "summary": "`ZipArchive::extract` can write outside the destination through absolute or chained symlink targets",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "7.2.0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [
+            "privilege-escalation"
+          ],
+          "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:H",
+          "informational": null,
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0546.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0547",
+    "summary": "Legacy Shrink, Reduce and Implode decoders preallocate the declared uncompressed size",
+    "withdrawn": null,
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "5.1.0"
+              },
+              {
+                "fixed": "9.0.0"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [
+            "denial-of-service"
+          ],
+          "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+          "informational": null,
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0547.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0548",
+    "summary": "`ZipStreamReader` extracts entries under local-header names that can differ from the central directory",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "zip",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/zip"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "9.0.5"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0548.json",
+          "informational": null,
+          "categories": [
+            "privilege-escalation"
+          ],
+          "cvss": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0574",
+    "summary": "`FindMutView::pop` after mutating the value would lead to a use after free",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "heapless",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/heapless"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "0.9.4"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "categories": [
+            "memory-corruption"
+          ],
+          "cvss": null,
+          "informational": "unsound",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0574.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0575",
+    "summary": "`Spsc::peek` used `Relaxed` ordering where it should have use `Acquire`",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "heapless",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/heapless"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "0.9.4"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0575.json",
+          "categories": [
+            "thread-safety"
+          ],
+          "cvss": null,
+          "informational": "unsound"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0576",
+    "summary": "`IndexMap::truncate` could lead to an inconsistent state",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "heapless",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/heapless"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "0.9.4"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0576.json",
+          "cvss": null,
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0577",
+    "summary": "Panicking `Drop` implementation could lead to UB",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "heapless",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/heapless"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "0.9.4"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ],
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0577.json",
+          "cvss": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0578",
+    "summary": "`SortedLinkedList::zeroize` lead to an inconsistent state",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "heapless",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/heapless"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "0.9.4"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "cvss": null,
+          "informational": "unsound",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0578.json",
+          "categories": [
+            "memory-corruption"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0579",
+    "summary": "The `Deque` implementation from `TryFrom` was wrong when the `Deque` ended up full",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "heapless",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/heapless"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "0.9.4"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "cvss": null,
+          "informational": "unsound",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0579.json",
+          "categories": [
+            "memory-corruption"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0580",
+    "summary": "The treiber stack implementation in heapless had a race condition",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "heapless",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/heapless"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "0.9.4"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "cvss": null,
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption",
+            "thread-safety"
+          ],
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0580.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0581",
+    "summary": "`Deque::make_contiguous` could lead to broken invariants",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "heapless",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/heapless"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "0.9.4"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "cvss": null,
+          "informational": "unsound",
+          "categories": [
+            "memory-corruption"
+          ],
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0581.json"
+        }
+      }
+    ]
+  },
+  {
+    "id": "RUSTSEC-2026-0582",
+    "summary": "On maps of `u16::MAX` elements, `IndexMap::insert` could lead to a broken invariant",
+    "withdrawn": null,
+    "severity": [],
+    "affected": [
+      {
+        "package": {
+          "name": "heapless",
+          "ecosystem": "crates.io",
+          "purl": "pkg:cargo/heapless"
+        },
+        "ranges": [
+          {
+            "type": "SEMVER",
+            "events": [
+              {
+                "introduced": "0.0.0-0"
+              },
+              {
+                "fixed": "0.9.4"
+              }
+            ]
+          }
+        ],
+        "database_specific": {
+          "informational": "unsound",
+          "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0582.json",
+          "categories": [
+            "memory-corruption"
+          ],
+          "cvss": null
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,5 @@
+/updater/target/
+*.local
+.env
+.env.*
+!.env.example
