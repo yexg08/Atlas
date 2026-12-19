@@ -1,0 +1,196 @@
+name: Atlas automatic release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-release-main
+  cancel-in-progress: false
+
+env:
+  CARGO_PROFILE_RELEASE_LTO: thin
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 8
+  CARGO_BUILD_JOBS: 2
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [argus, rustyfiles, updater]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Configure Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --no-self-update
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup default 1.100.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build and test
+        shell: pwsh
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = (Get-Location).Path
+          $target = Join-Path $env:RUNNER_TEMP 'atlas-target'
+          Set-Location $env:COMPONENT
+          switch ($env:COMPONENT) {
+            'argus' {
+              cargo build --release --locked --target-dir $target -p argus-service --bins
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo build --release --locked --target-dir $target -p argus --bin argus
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              $files = @('argus.exe')
+            }
+            'rustyfiles' {
+              cargo build --release --locked --target-dir $target -p rf-app -p rf-elevate -p rf-dialog -p rf-shellguard -p rf-launcher
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p rf-app --bin atlas
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              $files = @('atlas.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll')
+            }
+            'updater' {
+              cargo test --locked --target-dir $target
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo build --release --locked --target-dir $target
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              Set-Location "$root/atlas-runtime"
+              cargo test --locked --target-dir "$env:RUNNER_TEMP/atlas-runtime-target"
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              $files = @('atlas-update.exe')
+            }
+          }
+          $output = Join-Path $root 'ci-output/release'
+          New-Item -ItemType Directory -Path $output -Force | Out-Null
+          foreach ($file in $files) { Copy-Item -LiteralPath "$target/release/$file" -Destination $output }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: atlas-${{ matrix.component }}
+          path: ci-output/release/
+          if-no-files-found: error
+          retention-days: 2
+
+  package:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: atlas-*
+          path: ci-artifacts
+      - name: Assemble and compile installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = "0.1.$([int]$env:GITHUB_RUN_NUMBER + 1)"
+          $root = (Get-Location).Path
+          $targets = @{}
+          foreach ($name in @('argus','rustyfiles','updater')) {
+            $target = Join-Path $root "ci-artifacts/atlas-$name"
+            New-Item -ItemType Directory -Path "$target/release" | Out-Null
+            Get-ChildItem -LiteralPath $target -File | Move-Item -Destination "$target/release"
+            $targets[$name] = $target
+          }
+          ./build.ps1 -Action build -Release -StageOnly -TargetDirectories $targets
+          $bundle = (Get-ChildItem dist -Directory -Filter 'Atlas-release-*' | Select-Object -First 1).FullName
+          $zip = Join-Path $env:RUNNER_TEMP 'nsis-3.13.zip'
+          Invoke-WebRequest -Uri 'https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ine 'ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8') { throw 'NSIS digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP/nsis"
+          $nsis = (Get-ChildItem "$env:RUNNER_TEMP/nsis" -Recurse -File -Filter makensis.exe | Select-Object -First 1).FullName
+          ./packaging/package-installer.ps1 -Bundle $bundle -MakeNsis $nsis -Version $version -Unsigned
+          $installer = (Get-ChildItem dist -Recurse -File -Filter "Atlas-$version-x64-setup.exe" | Select-Object -First 1).FullName
+          New-Item -ItemType Directory ci-release | Out-Null
+          Copy-Item -LiteralPath $installer,"$bundle/atlas-update.exe","packaging/release-public.key" -Destination ci-release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: atlas-release-candidate
+          path: ci-release/
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 15
+    environment: atlas-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: atlas-release-candidate
+          path: release
+      - name: Sign and verify
+        shell: pwsh
+        working-directory: release
+        env:
+          ATLAS_SIGNING_KEY: ${{ secrets.ATLAS_SIGNING_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = "0.1.$([int]$env:GITHUB_RUN_NUMBER + 1)"
+          $installer = "Atlas-$version-x64-setup.exe"
+          if ($env:ATLAS_SIGNING_KEY -notmatch '^[0-9a-f]{64}$') { throw 'Signing secret is missing or invalid' }
+          $key = $env:ATLAS_SIGNING_KEY
+          Remove-Item Env:ATLAS_SIGNING_KEY
+          try {
+            $key | ./atlas-update.exe public - derived-public.key
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if ((Get-Content derived-public.key -Raw).Trim() -cne (Get-Content release-public.key -Raw).Trim()) { throw 'Signing key does not match the embedded key' }
+            $key | ./atlas-update.exe sign - $version windows-x64 $installer manifest.json manifest.sig
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally { $key = $null }
+          ./atlas-update.exe verify release-public.key 0.0.0 windows-x64 manifest.json manifest.sig .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Content -LiteralPath atlas-version.txt -Value '0.1.0' -NoNewline
+          ./atlas-update.exe verify-installed manifest.json manifest.sig .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }          $available = ./atlas-update.exe inspect-available manifest.json manifest.sig
+          if ($LASTEXITCODE -or ($available | ConvertFrom-Json).version -ne $version) { throw 'Update detection failed' }
+          Set-Content -LiteralPath atlas-version.txt -Value $version -NoNewline
+          $available = ./atlas-update.exe inspect-available manifest.json manifest.sig
+          if ($LASTEXITCODE -or $available) { throw 'Current release should not be offered again' }
+      - name: Publish complete release
+        shell: pwsh
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = "0.1.$([int]$env:GITHUB_RUN_NUMBER + 1)"
+          $tag = "v$version"
+          $repo = $env:GITHUB_REPOSITORY
+          $releases = gh release list --repo $repo --limit 100 --json tagName,isDraft,isPrerelease | ConvertFrom-Json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($existing in $releases) {
+            if (!$existing.isDraft -and !$existing.isPrerelease -and $existing.tagName -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]$version) {
+              Write-Host "An equal or newer version is already published."
+              exit 0
+            }
+          }
+          $assets = @("Atlas-$version-x64-setup.exe",'manifest.json','manifest.sig')
+          $draft = $releases | Where-Object { $_.tagName -eq $tag -and $_.isDraft }
+          if (!$draft) {
+            gh release create $tag --repo $repo --draft --target $env:GITHUB_SHA --title "Atlas $version" --notes "Compilacion automatica de $env:GITHUB_SHA. Actualizacion firmada para Windows x64."
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          gh release upload $tag @assets --repo $repo --clobber
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release edit $tag --repo $repo --draft=false --latest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

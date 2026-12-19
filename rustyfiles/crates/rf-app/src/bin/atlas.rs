@@ -8,6 +8,7 @@ struct AtlasHome {
     launching: bool,
     cpu: Option<f32>,
     memory: Option<f32>,
+    version: String,
 }
 
 impl AtlasHome {
@@ -36,7 +37,12 @@ impl AtlasHome {
                 }
             }).detach();
         }
-        Self { status: "Selecciona un módulo".into(), launching: false, cpu: None, memory: None }
+        let version = std::env::current_exe().ok()
+            .and_then(|exe| exe.parent().map(|directory| directory.join("atlas-version.txt")))
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .map(|version| version.trim().to_owned())
+            .unwrap_or_else(|| "Portátil".into());
+        Self { status: "Selecciona un módulo".into(), launching: false, cpu: None, memory: None, version }
     }
 
     fn open(&mut self, module: Module, cx: &mut Context<Self>) {
@@ -89,7 +95,7 @@ impl Render for AtlasHome {
         div().size_full().flex().flex_col().bg(rgb(0x111b28)).text_color(text).p_8().gap_6()
             .child(div().flex().items_center().justify_between()
                 .child(div().text_size(px(36.)).child(PRODUCT))
-                .child(div().text_sm().text_color(muted).child("Espacio de trabajo")))
+                .child(div().text_sm().text_color(muted).child(format!("Versión {}", self.version))))
             .child(div().text_size(px(17.)).text_color(muted).child("Archivos, escritorio y administración del sistema en un solo lugar."))
             .child(div().flex().gap_6().child(metric("Procesador", self.cpu)).child(metric("Memoria", self.memory)))
             .child(div().flex().gap_4()
@@ -106,12 +112,30 @@ impl Render for AtlasHome {
     }
 }
 
+#[cfg(windows)]
+fn start_update_monitor() {
+    use std::{os::windows::process::CommandExt, path::PathBuf, process::Command};
+    let Ok(executable) = std::env::current_exe() else { return };
+    let Some(directory) = executable.parent() else { return };
+    let script = directory.join("atlas-check-updates.ps1");
+    if !directory.join("atlas-version.txt").is_file() || !script.is_file() { return; }
+    let Some(windows) = std::env::var_os("SystemRoot").map(PathBuf::from) else { return };
+    let powershell = windows.join("System32/WindowsPowerShell/v1.0/powershell.exe");
+    let _ = Command::new(powershell)
+        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-File"])
+        .arg(script)
+        .args(["-Automatic", "-LauncherPid", &std::process::id().to_string()])
+        .creation_flags(0x08000000)
+        .spawn();
+}
 fn main() {
     #[cfg(windows)]
     if let Err(error) = atlas_runtime::require_standard_token() {
         rf_win::single_instance::notice(PRODUCT, &format!("Abre Atlas con permisos normales de usuario. {error}"));
         return;
     }
+    #[cfg(windows)]
+    start_update_monitor();
     gpui_kit::application().with_assets(gpui_kit::assets::AllAssets).run(|cx| {
         gpui_kit::init(cx);
         let bounds = WindowBounds::centered(None, size(px(820.), px(610.)), cx);

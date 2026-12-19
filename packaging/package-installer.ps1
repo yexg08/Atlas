@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory)][string]$Bundle,
     [Parameter(Mandatory)][string]$MakeNsis,
     [string]$Version = '0.1.0',
+    [switch]$Unsigned,
     [string]$SignTool,
     [string]$CodeSigningCertificateThumbprint
 )
@@ -27,7 +28,11 @@ $updater = Join-Path $Bundle 'atlas-update.exe'
 $publicKey = Join-Path $output 'release-public.key'
 $versionFile = Join-Path $output 'atlas-version.txt'
 [IO.File]::WriteAllText($versionFile, $Version, [Text.UTF8Encoding]::new($false))
-& (Join-Path $PSScriptRoot 'sign-release.ps1') -Action Public -Updater $updater -OutputDirectory $output
+if ($Unsigned) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'release-public.key') -Destination $publicKey
+} else {
+    & (Join-Path $PSScriptRoot 'sign-release.ps1') -Action Public -Updater $updater -OutputDirectory $output
+}
 if ((Get-FileHash -LiteralPath $publicKey).Hash -ne (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'release-public.key')).Hash) { throw 'The signing key does not match the key embedded in Atlas' }
 $installer = Join-Path $output "Atlas-$Version-x64-setup.exe"
 & $MakeNsis "/DATLAS_VERSION=$Version" "/DATLAS_BUNDLE=$Bundle" "/DATLAS_OUTPUT=$installer" "/DATLAS_PUBLIC_KEY=$publicKey" "/DATLAS_VERSION_FILE=$versionFile" (Join-Path $PSScriptRoot 'Atlas.nsi')
@@ -39,7 +44,9 @@ if ($SignTool) {
     if ((Get-AuthenticodeSignature -LiteralPath $installer).Status -ne 'Valid') { throw 'Authenticode validation failed' }
 }
 
-& (Join-Path $PSScriptRoot 'sign-release.ps1') -Action Sign -Updater $updater -OutputDirectory $output -Installer $installer -Version $Version
-& $updater verify $publicKey '0.0.0' 'windows-x64' (Join-Path $output 'manifest.json') (Join-Path $output 'manifest.sig') $output
-if ($LASTEXITCODE -ne 0) { throw 'Signed installer verification failed' }
+if (-not $Unsigned) {
+    & (Join-Path $PSScriptRoot 'sign-release.ps1') -Action Sign -Updater $updater -OutputDirectory $output -Installer $installer -Version $Version
+    & $updater verify $publicKey '0.0.0' 'windows-x64' (Join-Path $output 'manifest.json') (Join-Path $output 'manifest.sig') $output
+    if ($LASTEXITCODE -ne 0) { throw 'Signed installer verification failed' }
+}
 Write-Host "Installer: $installer"

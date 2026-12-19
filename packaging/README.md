@@ -18,4 +18,8 @@ La clave privada de publicación permanece cifrada con DPAPI en el perfil local 
 - Comprobar que el escritorio, los archivos y las configuraciones de usuario se conservan. PawnIO se gestiona por separado al poder estar en uso por otros programas.
 - Probar en una segunda versión de Atlas la detección, firma, descarga y ejecución del actualizador con dos paquetes reales. El instalador bloquea versiones iguales o inferiores, y solicita cerrar Atlas y desactivar las integraciones antes de actualizar archivos que están en uso.
 
-No publicar una release de GitHub hasta completar la validación del instalador. El acceso de actualización consultará los activos de la última release cuando existan.
+## Publicación automática y prueba de actualización
+
+El flujo .github/workflows/atlas-release.yml ejecuta las compilaciones por componente, las pruebas del actualizador y centro, y el empaquetado sin secretos. El trabajo de publicación firma el manifiesto en el entorno atlas-release de GitHub, restringido a main, comprueba la clave pública y publica los tres archivos juntos. La versión de publicación sigue 0.1.<numero-de-ejecucion + 1>. La clave de firma se conserva también localmente con DPAPI.
+
+Para la primera prueba, instalar la versión local 0.1.1 y abrir el centro cuando exista una versión superior en GitHub. Verificar descarga, confirmación, UAC, instalación sin asistente, reinicio y versión registrada. Repetir rechazando UAC, con módulos abiertos y finalmente con las integraciones desactivadas. Ante un fallo de instalación, se intenta restaurar la versión registrada y los auxiliares anteriores. Si esa restauración también falla, se conservan ambas carpetas para reparación. La recuperación ante un corte de energía y la funcionalidad del nuevo programa siguen pendientes de prueba en VM.

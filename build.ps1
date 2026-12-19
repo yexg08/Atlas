@@ -19,8 +19,11 @@ function Get-AtlasTarget([string]$Component) {
 function Invoke-AtlasCargo([string]$Component, [string[]]$Arguments, [string]$Operation = $Action) {
     $manifest = Join-Path $root "$Component\Cargo.toml"
     $target = Get-AtlasTarget $Component
-    & cargo $Operation --manifest-path $manifest --target-dir $target --locked @flags @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "Cargo failed in $Component ($LASTEXITCODE)" }
+    Push-Location (Join-Path $root $Component)
+    try {
+        & cargo $Operation --manifest-path $manifest --target-dir $target --locked @flags @Arguments
+        if ($LASTEXITCODE -ne 0) { throw "Cargo failed in $Component ($LASTEXITCODE)" }
+    } finally { Pop-Location }
 }
 
 if ($StageOnly -and $Action -ne 'build') { throw 'StageOnly requires Action build' }

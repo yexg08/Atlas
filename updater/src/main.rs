@@ -34,7 +34,7 @@ fn write_new(path: &str, bytes: &[u8]) -> io::Result<()> {
     file.sync_all()
 }
 
-fn installed_manifest(manifest: &str, signature: &str) -> io::Result<VerifiedManifest> {
+fn installed_manifest(manifest: &str, signature: &str, allow_current: bool) -> io::Result<(VerifiedManifest, Version)> {
     let own = std::env::current_exe()?;
     let base = own.parent().ok_or_else(|| input_error("missing install directory"))?;
     let version = std::fs::read_to_string(base.join("atlas-version.txt"))?;
@@ -48,7 +48,9 @@ fn installed_manifest(manifest: &str, signature: &str) -> io::Result<VerifiedMan
         "aarch64" => "windows-arm64",
         _ => return Err(input_error("unsupported architecture")),
     };
-    verify_manifest(&read_bounded(manifest, 16 * 1024)?, &signature, &key, &installed, platform)
+    let minimum = if allow_current { Version::new(0, 0, 0) } else { installed.clone() };
+    let verified = verify_manifest(&read_bounded(manifest, 16 * 1024)?, &signature, &key, &minimum, platform)?;
+    Ok((verified, installed))
 }
 
 fn run(args: &[String]) -> io::Result<()> {
@@ -82,17 +84,23 @@ fn run(args: &[String]) -> io::Result<()> {
             println!("Verified Atlas {}", verified.manifest().version);
         }
         [mode, manifest, signature, directory] if mode == "verify-installed" => {
-            let verified = installed_manifest(manifest, signature)?;
+            let (verified, _) = installed_manifest(manifest, signature, false)?;
             let _package = verified_package(Path::new(directory), &verified)?;
             println!("Verified Atlas {}", verified.manifest().version);
         }
         [mode, manifest, signature] if mode == "inspect-installed" => {
-            let verified = installed_manifest(manifest, signature)?;
+            let (verified, _) = installed_manifest(manifest, signature, false)?;
             println!("{}", serde_json::to_string(verified.manifest()).map_err(io::Error::other)?);
+        }
+        [mode, manifest, signature] if mode == "inspect-available" => {
+            let (verified, installed) = installed_manifest(manifest, signature, true)?;
+            if verified.manifest().version > installed {
+                println!("{}", serde_json::to_string(verified.manifest()).map_err(io::Error::other)?);
+            }
         }
         #[cfg(windows)]
         [mode, manifest, signature, directory] if mode == "apply-installed" => {
-            let verified = installed_manifest(manifest, signature)?;
+            let (verified, _) = installed_manifest(manifest, signature, false)?;
             install::apply(Path::new(directory), &verified)?;
         }
         _ => return Err(input_error("usage: atlas-update public <secret> <public-out> | sign <secret> <version> <platform> <package> <manifest> <signature> | verify <public> <installed-version> <platform> <manifest> <signature> <directory> | verify-installed <manifest> <signature> <directory>")),

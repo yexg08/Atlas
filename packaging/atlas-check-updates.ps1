@@ -1,40 +1,220 @@
+﻿param([switch]$Automatic, [int]$LauncherPid)
+
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Net.Http
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[Windows.Forms.Application]::EnableVisualStyles()
 $updater = Join-Path $PSScriptRoot 'atlas-update.exe'
-$base = 'https://github.com/yexg08/Atlas/releases/latest/download'
-$directory = Join-Path $env:LOCALAPPDATA ('Atlas\Updates\' + [guid]::NewGuid().ToString('N'))
+$base = 'https://github.com/yexg08/Atlas/releases'
+$registry = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Atlas'
+$client = [Net.Http.HttpClient]::new()
+$client.Timeout = [TimeSpan]::FromSeconds(30)
+$mutex = [Threading.Mutex]::new($false, "Local\AtlasUpdate-$([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)")
+$ownsMutex = $false
+
+function Show-Notice([string]$Text) {
+    [Windows.Forms.MessageBox]::Show($Text, 'Atlas', 'OK', 'Information') | Out-Null
+}
+
+function Get-RegisteredApplication {
+    $hive = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64')
+    try {
+        $key = $hive.OpenSubKey($registry)
+        if ($null -eq $key) { throw 'Atlas no esta instalado.' }
+        try {
+            $version = [string]$key.GetValue('DisplayVersion')
+            $path = [string]$key.GetValue('InstallLocation')
+        } finally { $key.Dispose() }
+    } finally { $hive.Dispose() }
+    $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+    if ($version -notmatch '^\d+\.\d+\.\d+$' -or $path -ine (Join-Path $programFiles "Atlas\app-$version")) {
+        throw 'La ruta registrada de Atlas no es valida.'
+    }
+    foreach ($directory in @((Split-Path $path -Parent), $path)) {
+        $item = Get-Item -LiteralPath $directory
+        if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Ruta de instalacion insegura.' }
+    }
+    [pscustomobject]@{ Version = $version; Directory = $path }
+}
+
+function New-ProgressWindow {
+    $form = [Windows.Forms.Form]::new()
+    $form.Text = 'Actualizaciones de Atlas'
+    $form.ClientSize = [Drawing.Size]::new(440, 105)
+    $form.StartPosition = 'CenterScreen'
+    $form.FormBorderStyle = 'FixedDialog'
+    $form.ControlBox = $false
+    $label = [Windows.Forms.Label]::new()
+    $label.Location = [Drawing.Point]::new(16, 16)
+    $label.Size = [Drawing.Size]::new(410, 42)
+    $bar = [Windows.Forms.ProgressBar]::new()
+    $bar.Location = [Drawing.Point]::new(16, 64)
+    $bar.Size = [Drawing.Size]::new(408, 22)
+    $form.Controls.Add($label)
+    $form.Controls.Add($bar)
+    [pscustomobject]@{ Form = $form; Label = $label; Bar = $bar }
+}
+
+function Set-ProgressWindow($Progress, [string]$Text, [int]$Percent) {
+    if ($null -eq $Progress) { return }
+    $Progress.Label.Text = $Text
+    $Progress.Bar.Value = [Math]::Min(100, [Math]::Max(0, $Percent))
+    [Windows.Forms.Application]::DoEvents()
+}
+
+function Receive-File([string]$Url, [string]$Destination, [long]$Limit, $Progress = $null, [long]$ExpectedSize = 0) {
+    $cancel = [Threading.CancellationTokenSource]::new([TimeSpan]::FromMinutes(10))
+    $response = $null
+    $stream = $null
+    $output = $null
+    try {
+        $response = $client.GetAsync($Url, [Net.Http.HttpCompletionOption]::ResponseHeadersRead, $cancel.Token).GetAwaiter().GetResult()
+        if ($response.StatusCode -eq [Net.HttpStatusCode]::NotFound) { return $false }
+        $response.EnsureSuccessStatusCode() | Out-Null
+        if ($response.Content.Headers.ContentLength -gt $Limit) { throw 'El archivo supera el limite permitido.' }
+        $stream = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
+        $output = [IO.File]::Open($Destination, 'CreateNew', 'Write', 'None')
+        $buffer = New-Object byte[] 65536
+        $received = 0L
+        while (($count = $stream.ReadAsync($buffer, 0, $buffer.Length, $cancel.Token).GetAwaiter().GetResult()) -gt 0) {
+            $received += $count
+            if ($received -gt $Limit) { throw 'El archivo supera el limite permitido.' }
+            $output.Write($buffer, 0, $count)
+            if ($ExpectedSize -gt 0) {
+                Set-ProgressWindow $Progress "Descargando Atlas ($([Math]::Round($received / 1MB, 1)) MB)" ([int](100 * $received / $ExpectedSize))
+            }
+        }
+        if ($ExpectedSize -gt 0 -and $received -ne $ExpectedSize) { throw 'La descarga esta incompleta.' }
+        return $true
+    } finally {
+        if ($output) { $output.Dispose() }
+        if ($stream) { $stream.Dispose() }
+        if ($response) { $response.Dispose() }
+        $cancel.Dispose()
+    }
+}
+
+function Get-AtlasProcesses {
+    $names = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe')
+    Get-CimInstance Win32_Process | Where-Object {
+        $_.Name -in $names -and $_.ExecutablePath -and (Split-Path $_.ExecutablePath -Parent) -ieq $PSScriptRoot
+    }
+}
+
+function Start-RegisteredAtlas {
+    $installed = Get-RegisteredApplication
+    $executable = Join-Path $installed.Directory 'atlas.exe'
+    if ((Get-Item -LiteralPath $executable).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Ejecutable de Atlas inseguro.' }
+    Start-Process -FilePath $executable
+}
+
+function Invoke-UpdateCheck {
+    $installed = Get-RegisteredApplication
+    if ($installed.Directory -ine $PSScriptRoot) { return 'Stop' }
+    $directory = Join-Path $env:LOCALAPPDATA ('Atlas\Updates\' + [guid]::NewGuid().ToString('N'))
+    $progress = $null
+    $package = $null
+    $restart = $false
+    try {
+        New-Item -ItemType Directory -Path $directory | Out-Null
+        $manifest = Join-Path $directory 'manifest.json'
+        $signature = Join-Path $directory 'manifest.sig'
+        if (-not (Receive-File "$base/latest/download/manifest.json" $manifest 16384)) {
+            if (-not $Automatic) { Show-Notice 'Todavia no hay una version publicada.' }
+            return 'Continue'
+        }
+        if (-not (Receive-File "$base/latest/download/manifest.sig" $signature 64)) { throw 'No se encontro la firma de la version.' }
+        $result = & $updater inspect-available $manifest $signature
+        if ($LASTEXITCODE -ne 0) { throw 'El manifiesto de actualizacion no pudo autenticarse.' }
+        if (-not $result) {
+            if (-not $Automatic) { Show-Notice "Atlas $($installed.Version) esta actualizado." }
+            return 'Continue'
+        }
+        $release = $result | ConvertFrom-Json
+        if ($release.version -notmatch '^\d+\.\d+\.\d+$' -or $release.file -cne "Atlas-$($release.version)-x64-setup.exe" -or $release.size -gt 1GB) { throw 'Paquete inesperado.' }
+        $progress = New-ProgressWindow
+        $progress.Form.Show()
+        Set-ProgressWindow $progress "Preparando Atlas $($release.version)" 0
+        $package = Join-Path $directory $release.file
+        if (-not (Receive-File "$base/download/v$($release.version)/$($release.file)" $package $release.size $progress $release.size)) { throw 'El instalador publicado no esta disponible.' }
+        Set-ProgressWindow $progress 'Verificando la firma y la integridad...' 100
+        & $updater verify-installed $manifest $signature $directory | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'La integridad del instalador no coincide.' }
+        $progress.Form.Hide()
+        $processes = @(Get-AtlasProcesses)
+        $mainPid = $LauncherPid
+        if (-not $Automatic -and $mainPid -eq 0) {
+            $centers = @($processes | Where-Object { $_.Name -eq 'atlas.exe' })
+            if ($centers.Count -eq 1) { $mainPid = [int]$centers[0].ProcessId }
+        }
+        $modules = @($processes | Where-Object { $_.Name -ne 'atlas.exe' -or $_.ProcessId -ne $mainPid })
+        if ($modules.Count) {
+            Show-Notice "Atlas $($release.version) esta disponible. Cierra los demas modulos y el Dock para poder actualizar. La comprobacion se repetira al abrir Atlas."
+            return 'Continue'
+        }
+        $answer = [Windows.Forms.MessageBox]::Show("Atlas $($release.version) esta descargado y verificado. Se cerrara Atlas, Windows solicitara autorizacion y Atlas se abrira de nuevo al terminar. ¿Actualizar ahora?", 'Atlas', 'YesNo', 'Question')
+        if ($answer -ne 'Yes') { return 'Continue' }
+        if ($mainPid -gt 0) {
+            $launcher = Get-Process -Id $mainPid -ErrorAction SilentlyContinue
+            if ($launcher -and $launcher.Path -ieq (Join-Path $PSScriptRoot 'atlas.exe')) {
+                if (-not $launcher.CloseMainWindow() -or -not $launcher.WaitForExit(15000)) { throw 'Cierra Atlas y vuelve a intentar la actualizacion.' }
+                $restart = $true
+            }
+        }
+        if (@(Get-AtlasProcesses).Count) { throw 'Hay modulos de Atlas abiertos.' }
+        $progress.Form.Show()
+        Set-ProgressWindow $progress 'Instalando la actualizacion verificada...' 100
+        & $updater apply-installed $manifest $signature $directory
+        if ($LASTEXITCODE -ne 0) { throw 'No se completo la instalacion. Revisa las integraciones de Windows y vuelve a intentarlo.' }
+        $updated = Get-RegisteredApplication
+        if ($updated.Version -ne $release.version) { throw 'La version registrada no coincide con la actualizacion.' }
+        $progress.Form.Hide()
+        Show-Notice "Atlas $($updated.Version) se actualizo correctamente."
+        $restart = $false
+        Start-RegisteredAtlas
+        return 'Stop'
+    } catch {
+        if ($progress) { $progress.Form.Hide() }
+        if (-not $Automatic -or $package -or $restart) { Show-Notice "No se pudo actualizar Atlas. $($_.Exception.Message)" }
+        if ($restart) {
+            try { Start-RegisteredAtlas } catch { Show-Notice 'Abre Atlas desde el menu Inicio para continuar.' }
+            return 'Stop'
+        }
+        return 'Continue'
+    } finally {
+        if ($progress) { $progress.Form.Dispose() }
+        foreach ($file in @($manifest, $signature, $package)) {
+            if ($file -and (Test-Path -LiteralPath $file -PathType Leaf)) { Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue }
+        }
+        if (Test-Path -LiteralPath $directory) { try { [IO.Directory]::Delete($directory, $false) } catch { } }
+    }
+}
 
 try {
-    New-Item -ItemType Directory -Path $directory | Out-Null
-    $manifest = Join-Path $directory 'manifest.json'
-    $signature = Join-Path $directory 'manifest.sig'
-    Write-Host 'Buscando una version firmada de Atlas...'
-    Invoke-WebRequest -UseBasicParsing -Uri "$base/manifest.json" -OutFile $manifest -TimeoutSec 30
-    Invoke-WebRequest -UseBasicParsing -Uri "$base/manifest.sig" -OutFile $signature -TimeoutSec 30
-    $result = & $updater inspect-installed $manifest $signature
-    if ($LASTEXITCODE -ne 0) { throw 'No hay una version superior verificable.' }
-    $release = $result | ConvertFrom-Json
-    if ($release.file -notmatch '^Atlas-[a-zA-Z0-9._-]+\.exe$' -or $release.size -gt 1GB) { throw 'Paquete de actualizacion inesperado.' }
-    Write-Host "Actualizacion disponible: Atlas $($release.version)"
-    if ((Read-Host 'Descargar e instalar? (s/N)') -notmatch '^[sS]$') { return }
-    $package = Join-Path $directory $release.file
-    Invoke-WebRequest -UseBasicParsing -Uri "$base/$($release.file)" -OutFile $package -TimeoutSec 600
-    & $updater verify-installed $manifest $signature $directory
-    if ($LASTEXITCODE -ne 0) { throw 'La integridad del instalador no coincide.' }
-    Write-Host 'Cierre Atlas, el Dock, Archivos y Sistema antes de continuar.'
-    if ((Read-Host 'Iniciar el instalador verificado? (s/N)') -notmatch '^[sS]$') { return }
-    & $updater apply-installed $manifest $signature $directory
-    if ($LASTEXITCODE -ne 0) { throw 'La actualizacion no ha finalizado.' }
-    Write-Host 'Actualizacion completada.'
-} catch {
-    Write-Host "No se pudo actualizar Atlas. $($_.Exception.Message)"
-} finally {
-    if (Test-Path -LiteralPath $directory) {
-        foreach ($name in @('manifest.json','manifest.sig')) {
-            $file = Join-Path $directory $name
-            if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue }
+    do {
+        $delay = 180
+        try {
+            try { $ownsMutex = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $ownsMutex = $true }
+            if ($ownsMutex) {
+                if ((Invoke-UpdateCheck) -eq 'Stop' -or -not $Automatic) { break }
+            } elseif (-not $Automatic) {
+                Show-Notice 'Atlas ya esta comprobando actualizaciones.'
+                break
+            } else {
+                $delay = 1
+            }
+        } finally {
+            if ($ownsMutex) { $mutex.ReleaseMutex(); $ownsMutex = $false }
         }
-        if ($package -and (Test-Path -LiteralPath $package -PathType Leaf)) { Remove-Item -LiteralPath $package -ErrorAction SilentlyContinue }
-        try { [IO.Directory]::Delete($directory, $false) } catch { }
-    }
-    Read-Host 'Pulsa Entrar para cerrar' | Out-Null
+        for ($i = 0; $i -lt $delay; $i++) {
+            Start-Sleep -Seconds 10
+            $launcher = Get-Process -Id $LauncherPid -ErrorAction SilentlyContinue
+            if (-not $launcher -or $launcher.Path -ine (Join-Path $PSScriptRoot 'atlas.exe')) { return }
+        }
+    } while ($Automatic)
+} finally {
+    $mutex.Dispose()
+    $client.Dispose()
 }

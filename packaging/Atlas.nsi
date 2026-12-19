@@ -21,6 +21,8 @@ Var OldDirectory
 Var OldVersion
 Var NewDirectory
 Var NewCreated
+Var RefreshStarted
+Var RegistrationStarted
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${ATLAS_BUNDLE}\LICENSE-Argus.txt"
@@ -55,7 +57,39 @@ Var NewCreated
     RMDir /REBOOTOK "${DIR}"
 !macroend
 
+!macro RegisterAtlas DIR VERSION
+    WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "Atlas"
+    WriteRegStr HKLM "${UNINSTALL_KEY}" "Publisher" "Atlas contributors"
+    WriteRegStr HKLM "${UNINSTALL_KEY}" "MainBinaryName" "argus.exe"
+    WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayIcon" "${DIR}\atlas.exe"
+    WriteRegStr HKLM "${UNINSTALL_KEY}" "UninstallString" '$\"${DIR}\uninstall.exe$\"'
+    WriteRegDWORD HKLM "${UNINSTALL_KEY}" "NoModify" 1
+    WriteRegDWORD HKLM "${UNINSTALL_KEY}" "NoRepair" 1
+    CreateDirectory "$SMPROGRAMS\Atlas"
+    CreateShortCut "$SMPROGRAMS\Atlas\Atlas.lnk" "${DIR}\atlas.exe"
+    ${If} "${VERSION}" == "0.1.0"
+        CreateShortCut "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk" "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy RemoteSigned -File "${DIR}\atlas-check-updates.ps1"'
+    ${Else}
+        CreateShortCut "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk" "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "${DIR}\atlas-check-updates.ps1"'
+    ${EndIf}
+    CreateShortCut "$DESKTOP\Atlas.lnk" "${DIR}\atlas.exe"
+    WriteRegStr HKLM "${UNINSTALL_KEY}" "InstallLocation" "${DIR}"
+    WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
+!macroend
+
+!macro AcquireInstallerMutex
+    System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Global\AtlasInstallerMaintenance") p.r0 ?e'
+    Pop $1
+    ${If} $0 == 0
+    ${OrIf} $1 == 183
+        MessageBox MB_ICONSTOP "Ya hay una instalacion o desinstalacion de Atlas en curso."
+        SetErrorLevel 1
+        Abort
+    ${EndIf}
+!macroend
+
 Function .onInit
+    !insertmacro AcquireInstallerMutex
     ${IfNot} ${RunningX64}
         MessageBox MB_ICONSTOP "Atlas requiere Windows de 64 bits."
         Abort
@@ -65,6 +99,8 @@ Function .onInit
     StrCpy $INSTDIR "$PROGRAMFILES64\Atlas"
     StrCpy $NewDirectory "$INSTDIR\app-${ATLAS_VERSION}"
     StrCpy $NewCreated 0
+    StrCpy $RefreshStarted 0
+    StrCpy $RegistrationStarted 0
     ReadRegStr $OldDirectory HKLM "${UNINSTALL_KEY}" "InstallLocation"
     ReadRegStr $OldVersion HKLM "${UNINSTALL_KEY}" "DisplayVersion"
     System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR") i.r0'
@@ -161,34 +197,48 @@ Section "Atlas" SEC_MAIN
     IfErrors InstallFailed
 
     ${If} $OldDirectory != ""
+        StrCpy $RefreshStarted 1
         ClearErrors
         StrCpy $0 1
         ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$NewDirectory\atlas-maintenance.ps1" -Mode Refresh -ApplicationDirectory "$NewDirectory"' $0
         ${If} $0 != 0
         ${OrIf} ${Errors}
-            MessageBox MB_ICONEXCLAMATION "No se pudo actualizar un componente administrativo. La version anterior permanece registrada."
-            SetErrorLevel 1
-            Abort
+            Goto InstallFailed
         ${EndIf}
     ${EndIf}
-    WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "Atlas"
-    WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${ATLAS_VERSION}"
-    WriteRegStr HKLM "${UNINSTALL_KEY}" "Publisher" "Atlas contributors"
-    WriteRegStr HKLM "${UNINSTALL_KEY}" "InstallLocation" "$NewDirectory"
-    WriteRegStr HKLM "${UNINSTALL_KEY}" "MainBinaryName" "argus.exe"
-    WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayIcon" "$NewDirectory\atlas.exe"
-    WriteRegStr HKLM "${UNINSTALL_KEY}" "UninstallString" '$\"$NewDirectory\uninstall.exe$\"'
-    WriteRegDWORD HKLM "${UNINSTALL_KEY}" "NoModify" 1
-    WriteRegDWORD HKLM "${UNINSTALL_KEY}" "NoRepair" 1
-    CreateDirectory "$SMPROGRAMS\Atlas"
-    CreateShortCut "$SMPROGRAMS\Atlas\Atlas.lnk" "$NewDirectory\atlas.exe"
-    CreateShortCut "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk" "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy RemoteSigned -File "$NewDirectory\atlas-check-updates.ps1"'
-    CreateShortCut "$DESKTOP\Atlas.lnk" "$NewDirectory\atlas.exe"
+    StrCpy $RegistrationStarted 1
+    ClearErrors
+    !insertmacro RegisterAtlas "$NewDirectory" "${ATLAS_VERSION}"
+    IfErrors InstallFailed
     ${If} $OldDirectory != ""
         !insertmacro RemoveKnownFiles "$OldDirectory"
     ${EndIf}
     Goto InstallDone
     InstallFailed:
+        ${If} $RefreshStarted == 1
+            ClearErrors
+            StrCpy $0 1
+            ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$OldDirectory\atlas-maintenance.ps1" -Mode Refresh -ApplicationDirectory "$OldDirectory"' $0
+            ${If} $0 != 0
+            ${OrIf} ${Errors}
+                MessageBox MB_ICONSTOP "No se pudo restaurar un componente administrativo. Se conservan ambas versiones para reparacion."
+                SetErrorLevel 2
+                Abort
+            ${EndIf}
+        ${EndIf}
+        ${If} $RegistrationStarted == 1
+            ClearErrors
+            ${If} $OldDirectory != ""
+                !insertmacro RegisterAtlas "$OldDirectory" "$OldVersion"
+                IfErrors RollbackFailed
+            ${Else}
+                DeleteRegKey HKLM "${UNINSTALL_KEY}"
+                Delete "$SMPROGRAMS\Atlas\Atlas.lnk"
+                Delete "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk"
+                Delete "$DESKTOP\Atlas.lnk"
+                RMDir "$SMPROGRAMS\Atlas"
+            ${EndIf}
+        ${EndIf}
         ${If} $NewCreated == 1
             !insertmacro RemoveKnownFiles "$NewDirectory"
         ${EndIf}
@@ -198,10 +248,15 @@ Section "Atlas" SEC_MAIN
         MessageBox MB_ICONSTOP "No se pudo terminar la instalacion."
         SetErrorLevel 1
         Abort
+    RollbackFailed:
+        MessageBox MB_ICONSTOP "No se pudo restaurar el registro de Atlas. Se conservan ambas versiones para reparacion."
+        SetErrorLevel 2
+        Abort
     InstallDone:
 SectionEnd
 
 Function un.onInit
+    !insertmacro AcquireInstallerMutex
     SetRegView 64
     SetShellVarContext all
     ReadRegStr $NewDirectory HKLM "${UNINSTALL_KEY}" "InstallLocation"

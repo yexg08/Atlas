@@ -31,11 +31,13 @@ pub fn apply(directory: &Path, manifest: &VerifiedManifest) -> io::Result<()> {
         .ok_or_else(|| io::Error::other("update package must be on a local Windows drive"))?;
     let file: Vec<u16> = std::ffi::OsStr::new(local).encode_wide().chain(Some(0)).collect();
     let verb: Vec<u16> = "runas".encode_utf16().chain(Some(0)).collect();
+    let parameters: Vec<u16> = "/S".encode_utf16().chain(Some(0)).collect();
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOASYNC | SEE_MASK_NOCLOSEPROCESS,
         lpVerb: verb.as_ptr(),
         lpFile: file.as_ptr(),
+        lpParameters: parameters.as_ptr(),
         nShow: SW_SHOWNORMAL,
         ..Default::default()
     };
