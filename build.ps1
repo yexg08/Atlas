@@ -16,10 +16,10 @@ function Get-AtlasTarget([string]$Component) {
     return Join-Path $buildRoot $Component
 }
 
-function Invoke-AtlasCargo([string]$Component, [string[]]$Arguments) {
+function Invoke-AtlasCargo([string]$Component, [string[]]$Arguments, [string]$Operation = $Action) {
     $manifest = Join-Path $root "$Component\Cargo.toml"
     $target = Get-AtlasTarget $Component
-    & cargo $Action --manifest-path $manifest --target-dir $target --locked @flags @Arguments
+    & cargo $Operation --manifest-path $manifest --target-dir $target --locked @flags @Arguments
     if ($LASTEXITCODE -ne 0) { throw "Cargo failed in $Component ($LASTEXITCODE)" }
 }
 
@@ -27,6 +27,7 @@ if ($StageOnly -and $Action -ne 'build') { throw 'StageOnly requires Action buil
 if (-not $StageOnly) {
     Invoke-AtlasCargo 'atlas-runtime' @()
     Invoke-AtlasCargo 'rustyfiles' @('-p', 'rf-app', '-p', 'rf-elevate', '-p', 'rf-dialog', '-p', 'rf-shellguard', '-p', 'rf-launcher')
+    if ($Release) { Invoke-AtlasCargo 'argus' @('-p', 'argus-service', '--bins') 'build' }
     Invoke-AtlasCargo 'argus' @('-p', 'argus', '--bin', 'argus')
     Invoke-AtlasCargo 'updater' @()
 }

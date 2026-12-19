@@ -6,7 +6,7 @@ Un manifiesto JSON contiene el producto, versión, plataforma, nombre del instal
 
 ## Herramienta de publicación
 
-La clave privada se debe generar y guardar mediante un procedimiento de publicación seguro fuera del repositorio y de OneDrive. El formato de entrada es una semilla Ed25519 de 32 bytes codificada como 64 caracteres hexadecimales. La clave pública de confianza tiene el mismo formato hexadecimal y debe integrarse de forma inmutable en la futura aplicación.
+El script `packaging/sign-release.ps1` genera y conserva la semilla Ed25519 en `%LOCALAPPDATA%\AtlasSigning\release.dpapi`, cifrada mediante DPAPI para la cuenta de publicación. Solo la clave pública se guarda en `packaging/release-public.key` y se incorpora al ejecutable. El script utiliza la entrada estándar para entregar la semilla al firmante mientras está en memoria.
 
 ```powershell
 cargo run --release -- sign C:\ruta-segura\atlas-private.key 1.1.0 windows-x64 Atlas-1.1.0-x64.exe manifest.json manifest.sig
@@ -15,6 +15,10 @@ cargo run --release -- verify atlas-public.key 1.0.0 windows-x64 manifest.json m
 
 El comando de firma crea los manifiestos y firmas sin sobrescribir archivos existentes. La firma no incluye la clave privada.
 
-La biblioteca ofrece `verify_manifest` y `verified_package`. El segundo método recibe solamente un manifiesto previamente verificado. La futura integración de Atlas debe conservar el handle devuelto hasta que el instalador haya iniciado desde un directorio de staging protegido.
+La biblioteca ofrece `verify_manifest` y `verified_package`. El segundo método recibe solamente un manifiesto previamente verificado. El comando de usuario lee la versión instalada y comprueba un manifiesto y paquete de actualización con la clave pública incorporada:
 
-La URL de publicación, la clave pública de producción y el instalador de Atlas se configurarán durante la integración. Las pruebas emplean una clave de fixture distinta de una clave de producción.
+```powershell
+atlas-update.exe verify-installed manifest.json manifest.sig <carpeta-del-paquete>
+```
+
+El acceso «Buscar actualizaciones» consulta los activos `manifest.json`, `manifest.sig` y el instalador indicado en la versión publicada de GitHub. Solo descarga el instalador después de autenticar el manifiesto y pedir confirmación. `apply-installed` abre el instalador verificado, conserva sus handles durante el lanzamiento y solicita la elevación mediante Windows. No realiza comprobaciones automáticas en segundo plano. La primera publicación y la prueba de actualización con dos versiones reales aún requieren validación en Windows. Las pruebas emplean una clave de fixture distinta de la clave de publicación.

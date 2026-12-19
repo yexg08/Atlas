@@ -70,6 +70,29 @@ pub fn bundled() -> bool {
 }
 
 #[cfg(windows)]
+pub fn configure_files_process() -> io::Result<()> {
+    if !bundled() { return Ok(()); }
+    let profile = std::env::var_os("APPDATA").map(PathBuf::from)
+        .ok_or_else(|| io::Error::other("Windows profile unavailable"))?.join("Atlas").join("Files");
+    // windows supports environment changes even if other threads are running
+    unsafe {
+        if std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() {
+            std::env::set_var("RUSTYFILES_CONFIG_DIR", profile);
+            if std::env::var_os("RUSTYFILES_COVER_REAL_DESKTOP").is_none() {
+                std::env::set_var("RUSTYFILES_COVER_REAL_DESKTOP", "1");
+            }
+        }
+        for name in ["RUSTYFILES_INSTANCE", "RUSTYFILES_LOOK_INSTANCE"] {
+            if std::env::var_os(name).is_none() { std::env::set_var(name, "atlas"); }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn configure_files_process() -> io::Result<()> { Ok(()) }
+
+#[cfg(windows)]
 pub fn require_standard_token() -> io::Result<()> {
     use windows_sys::Win32::{Foundation::CloseHandle, Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation}, System::Threading::{GetCurrentProcess, OpenProcessToken}};
     let mut token = std::ptr::null_mut();
