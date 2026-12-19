@@ -50,6 +50,7 @@ pub fn restore() -> Result<()> {
             error.diagnostic(),
         );
     }
+    registry::restore_atlas_previous()?;
     Ok(())
 }
 

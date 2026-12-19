@@ -127,7 +127,33 @@ pub fn give_back_folders(classes_root: &str) {
 
 /// Removes our overrides (the system defaults under HKLM take over again), and gives another program's folder handler back when we
 /// had taken its place.
+fn restore_setup_registration(classes_root: &str) -> anyhow::Result<()> {
+    if classes_root != CLASSES || CURRENT_USER.open(r"Software\Atlas\Integrations")
+        .and_then(|key| key.get_string("FilesPrevious")).is_err()
+    {
+        return Ok(());
+    }
+    use std::os::windows::process::CommandExt;
+    let Some(program_files) = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")) else {
+        anyhow::bail!("Atlas installation directory unavailable");
+    };
+    let root = std::path::PathBuf::from(program_files).join("Atlas");
+    let executable = std::env::current_exe()?;
+    let directory = executable.parent().ok_or_else(|| anyhow::anyhow!("Atlas directory unavailable"))?;
+    if !directory.parent().is_some_and(|parent| parent.to_string_lossy().eq_ignore_ascii_case(&root.to_string_lossy())) {
+        anyhow::bail!("Open the installed Atlas Files to restore this registration");
+    }
+    let script = directory.join("atlas-integrations.ps1");
+    anyhow::ensure!(script.is_file(), "Atlas integration recovery script unavailable");
+    let windows = std::env::var_os("SystemRoot").ok_or_else(|| anyhow::anyhow!("Windows directory unavailable"))?;
+    let result = std::process::Command::new(std::path::PathBuf::from(windows).join("System32/WindowsPowerShell/v1.0/powershell.exe"))
+        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-File"])
+        .arg(script).args(["-Mode", "FilesJournalRestore"]).creation_flags(0x08000000).status()?;
+    anyhow::ensure!(result.success(), "Atlas could not restore the previous file manager");
+    Ok(())
+}
 pub fn disable(classes_root: &str) -> anyhow::Result<()> {
+    restore_setup_registration(classes_root)?;
     let base = CURRENT_USER.create(classes_root)?;
     for sub in [r"Folder\shell\open", r"Folder\shell\explore"] {
         if ours(classes_root, sub) { let _ = base.remove_tree(sub); }

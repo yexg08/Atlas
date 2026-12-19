@@ -197,6 +197,13 @@ try {
         }
         'Remove' {
             Assert-AtlasClosed
+            Assert-WindowsIntegrationsDisabled -Upgrade
+            $integrationScript = Join-Path $application 'atlas-integrations.ps1'
+            if (Test-Path -LiteralPath $integrationScript) {
+                $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+                $result = Start-Process $powershell -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $integrationScript + '" -Mode Restore') -WindowStyle Hidden -Wait -PassThru
+                if ($result.ExitCode -ne 0) { throw 'Could not restore the previous Windows integrations.' }
+            }
             Assert-WindowsIntegrationsDisabled
             Invoke-AtlasHelper 'argus.exe' @('--argus-close-copies')
             Invoke-AtlasHelper 'argus.exe' @('--argus-admin-remove')

@@ -160,7 +160,20 @@ impl Render for AtlasHome {
                 .child(div().flex().gap_2()
                     .child(shortcut("files-permissions", "Atlas Files", Module::FilesPermissions, cx))
                     .child(shortcut("system-permissions", "Atlas Task Manager", Module::SystemPermissions, cx))
-                    .child(shortcut("dock-settings", "Dock y escritorio", Module::DockSettings, cx))))
+                    .child(shortcut("dock-settings", "Dock y escritorio", Module::DockSettings, cx))
+                    .child(div().id("default-applications").role(Role::Button).aria_label("Aplicaciones predeterminadas")
+                        .px_3().py_2().rounded(px(6.)).border_1().border_color(line).text_sm().cursor_pointer().tab_index(0)
+                        .hover(|s| s.bg(surface)).child("Predeterminadas")
+                        .on_click(cx.listener(|view, _, _, cx| {
+                            #[cfg(windows)]
+                            {
+                                view.status = match open_default_applications() {
+                                    Ok(()) => "Configuración de aplicaciones abierta".into(),
+                                    Err(error) => format!("No se pudo abrir la configuración. {error}"),
+                                };
+                                cx.notify();
+                            }
+                        })))))
             .child(div().mt_auto().flex().items_center().justify_between().border_t_1().border_color(line).pt_3()
                 .child(div().text_sm().text_color(muted).child(self.status.clone()))
                 .child(div().id("check-updates").role(Role::Button).aria_label("Buscar actualizaciones")
@@ -197,6 +210,22 @@ fn memory_usage() -> Option<f32> {
     Some(memory.dwMemoryLoad.min(100) as f32)
 }
 
+#[cfg(windows)]
+fn open_default_applications() -> std::io::Result<()> {
+    use std::{os::windows::process::CommandExt, path::PathBuf, process::Command};
+    let exe = std::env::current_exe()?;
+    let directory = exe.parent().ok_or_else(|| std::io::Error::other("Atlas directory unavailable"))?;
+    let script = directory.join("atlas-integrations.ps1");
+    if !directory.join("atlas-version.txt").is_file() || !script.is_file() {
+        return Err(std::io::Error::other("Esta configuración requiere Atlas instalado"));
+    }
+    let windows = std::env::var_os("SystemRoot").map(PathBuf::from)
+        .ok_or_else(|| std::io::Error::other("Windows directory unavailable"))?;
+    Command::new(windows.join("System32/WindowsPowerShell/v1.0/powershell.exe"))
+        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-File"])
+        .arg(script).creation_flags(0x08000000).spawn()?;
+    Ok(())
+}
 #[cfg(windows)]
 fn start_update_monitor(automatic: bool) {
     use std::{os::windows::process::CommandExt, path::PathBuf, process::Command};

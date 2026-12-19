@@ -29,3 +29,11 @@ Para la primera prueba, instalar la versión local 0.1.1 y abrir el centro cuand
 El script de mantenimiento atlas-migrate-primary.ps1 se ejecuta desde el repositorio después de instalar Atlas 1.0.0. Plan inspecciona el inicio, los reemplazos de explorador y las tareas originales. Prepare guarda una copia específica de esas entradas. DisableTasks desactiva las tareas originales que coinciden con rutas verificadas y puede requerir UAC. Apply pide el cierre normal de RustyFiles original, retira sus entradas de inicio y sus comandos de carpetas y activa el explorador, inicio y Dock de Atlas Files. Restore y RestoreTasks permiten restaurar las entradas y tareas originales.
 
 El reemplazo del Administrador de tareas se configura mediante Atlas Task Manager. La migración exige que ya esté activo. No cambia las asociaciones de extensiones protegidas por Windows ni sustituye Explorer como shell.
+
+## Selector de aplicaciones predeterminadas (fase 1)
+
+La primera instalación interactiva muestra las aplicaciones registradas para la cuenta de escritorio y ofrece Atlas Files, Atlas Task Manager, ambos o ninguno. Se puede cambiar la selección desde **Configuración y permisos > Predeterminadas** del centro. Las instalaciones silenciosas conservan los valores existentes. Las actualizaciones vuelven a vincular los comandos de las cuentas cargadas a la nueva carpeta sin repetir el selector.
+
+Atlas conserva los valores originales de los comandos de carpetas y del reemplazo del Administrador de tareas antes de modificarlos. La integración de Files se configura con el token normal de la cuenta de escritorio y la de Task Manager requiere elevación. El reemplazo utiliza el servicio y las comprobaciones nativas de Argus, sin instalar PawnIO, activar el Dock ni sustituir el shell. Los filtros IFEO avanzados se conservan y se informa si impiden activar Atlas Task Manager. Los valores reemplazados por otra aplicación después de la selección no se sobrescriben al restaurar.
+
+`test-integrations.ps1` comprueba las cuatro opciones, la restauración de comandos y tipos de registro, la conservación durante una actualización y el rechazo de cambios IFEO conflictivos mediante claves temporales aisladas. La comprobación completa del asistente, UAC y desinstalación con aplicaciones reales debe realizarse en Windows antes de considerar verificada la fase.

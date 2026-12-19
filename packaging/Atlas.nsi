@@ -55,6 +55,7 @@ Var RebindStarted
     Delete "${DIR}\release-public.key"
     Delete "${DIR}\atlas-version.txt"
     Delete "${DIR}\atlas-maintenance.ps1"
+    Delete "${DIR}\atlas-integrations.ps1"
     Delete "${DIR}\atlas-check-updates.ps1"
     Delete "${DIR}\uninstall.exe"
     RMDir /REBOOTOK "${DIR}"
@@ -197,6 +198,7 @@ Section "Atlas" SEC_MAIN
     File /oname=release-public.key "${ATLAS_PUBLIC_KEY}"
     File /oname=atlas-version.txt "${ATLAS_VERSION_FILE}"
     File "${__FILEDIR__}\atlas-maintenance.ps1"
+    File "${__FILEDIR__}\atlas-integrations.ps1"
     File "${__FILEDIR__}\atlas-check-updates.ps1"
     IfErrors InstallFailed
     WriteUninstaller "$NewDirectory\uninstall.exe"
@@ -226,6 +228,14 @@ Section "Atlas" SEC_MAIN
     IfErrors InstallFailed
     ${If} $OldDirectory != ""
         !insertmacro RemoveKnownFiles "$OldDirectory"
+    ${ElseIfNot} ${Silent}
+        ClearErrors
+        StrCpy $0 1
+        ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "$NewDirectory\atlas-integrations.ps1" -Mode LaunchSetup' $0
+        ${If} $0 != 0
+        ${OrIf} ${Errors}
+            MessageBox MB_ICONEXCLAMATION "Atlas se instalo. Puedes elegir tus aplicaciones predeterminadas desde el centro de Atlas."
+        ${EndIf}
     ${EndIf}
     Goto InstallDone
     InstallFailed:

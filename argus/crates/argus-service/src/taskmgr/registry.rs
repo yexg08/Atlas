@@ -294,6 +294,75 @@ fn describe_in(root: HKEY, path: &str) -> RegResult<Found> {
     })
 }
 
+// the installer stores the previous debugger in the administrator-owned uninstall registration
+fn decode_atlas_previous(raw: &Value) -> Result<Option<Value>> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase", deny_unknown_fields)]
+    struct Previous {
+        kind: String,
+        text: String,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "PascalCase", deny_unknown_fields)]
+    struct Record {
+        version: u32,
+        previous: Option<Previous>,
+    }
+    let (units, remainder) = raw.bytes.as_chunks::<2>();
+    if raw.kind != REG_SZ.0 || !remainder.is_empty() {
+        return Err(TaskmgrError::RecordCorrupt);
+    }
+    let units: Vec<_> = units.iter().map(|pair| u16::from_le_bytes(*pair)).collect();
+    let text = String::from_utf16(&units).map_err(|_| TaskmgrError::RecordCorrupt)?;
+    let record: Record = serde_json::from_str(text.trim_end_matches('\0'))
+        .map_err(|_| TaskmgrError::RecordCorrupt)?;
+    if record.version != 1 {
+        return Err(TaskmgrError::RecordMismatch);
+    }
+    let Some(previous) = record.previous else { return Ok(None); };
+    if previous.text.contains('\0') || previous.text.encode_utf16().count() >= 8192 {
+        return Err(TaskmgrError::RecordCorrupt);
+    }
+    let mut value = Value::string(&previous.text);
+    value.kind = match previous.kind.as_str() {
+        "String" => REG_SZ.0,
+        "ExpandString" => REG_EXPAND_SZ.0,
+        _ => return Err(TaskmgrError::RecordCorrupt),
+    };
+    Ok(Some(value))
+}
+
+pub fn restore_atlas_previous() -> Result<()> {
+    const BACKUP: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Atlas\Integrations";
+    const NAME: &str = "TaskManagerPrevious";
+    let Some(key) = open(BACKUP, true)? else { return Ok(()); };
+    let Some(raw) = read_value(&key, NAME)? else { return Ok(()); };
+    if let Some(value) = decode_atlas_previous(&raw)? {
+        let live = observe(KEY)?;
+        if live.debugger.is_none() {
+            if live.filtered || observe(KEY)? != live { return Err(TaskmgrError::Modified); }
+            write(KEY, Some(&value))?;
+            if observe(KEY)?.debugger.as_ref() != Some(&value) { return Err(TaskmgrError::VerifyFailed); }
+        }
+    }
+    if read_value(&key, NAME)?.as_ref() == Some(&raw) {
+        err(unsafe { RegDeleteValueW(key.0, PCWSTR(util::wide(NAME).as_ptr())) }, Call::DeleteValue)?;
+        err(unsafe { RegFlushKey(key.0) }, Call::Flush)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn installer_previous_manager_preserves_text_and_registry_kind() {
+    let raw = Value::string(r#"{"Version":1,"Previous":{"Kind":"ExpandString","Text":"%ProgramFiles%\\Other\\Manager.exe"}}"#);
+    let mut expected = Value::string(r"%ProgramFiles%\Other\Manager.exe");
+    expected.kind = REG_EXPAND_SZ.0;
+    assert_eq!(decode_atlas_previous(&raw).unwrap(), Some(expected));
+    assert_eq!(decode_atlas_previous(&Value::string(r#"{"Version":1,"Previous":null}"#)).unwrap(), None);
+    assert!(decode_atlas_previous(&Value::string(r#"{"Version":2,"Previous":null}"#)).is_err());
+    assert!(decode_atlas_previous(&Value::string(r#"{"Version":1,"Previous":{"Kind":"DWord","Text":"1"}}"#)).is_err());
+}
 pub fn write(path: &str, value: Option<&Value>) -> RegResult<()> {
     write_in(HKEY_LOCAL_MACHINE, path, value)
 }

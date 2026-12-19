@@ -54,6 +54,8 @@ jobs:
               cargo build --release --locked --target-dir $target -p argus --bin argus
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               cargo test --release --locked --target-dir $target -p argus-service --lib sensitive_requests_require_individual_confirmation
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p argus-service --lib installer_previous_manager_preserves_text_and_registry_kind
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               $files = @('argus.exe')
             }
@@ -99,6 +101,9 @@ jobs:
         with:
           pattern: atlas-*
           path: ci-artifacts
+      - name: Test Windows integration recovery
+        shell: powershell
+        run: ./packaging/test-integrations.ps1
       - name: Assemble and compile installer
         shell: pwsh
         run: |

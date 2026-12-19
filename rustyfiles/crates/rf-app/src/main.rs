@@ -23,6 +23,16 @@ fn main() {
             rf_win::single_instance::send_to(&look, "\u{1}dl:quit");
             return;
         }
+        if args.as_slice() == ["--atlas-default-disable"] {
+            if atlas_runtime::require_standard_token().is_err() || !atlas_runtime::bundled() {
+                std::process::exit(1);
+            }
+            if let Err(error) = rf_win::default_fm::disable(rf_win::default_fm::CLASSES) {
+                eprintln!("Atlas Files: {error}");
+                std::process::exit(1);
+            }
+            return;
+        }
         if args.first().is_some_and(|arg| arg == "--atlas-configure-desktop") {
             let result = match args.as_slice() {
                 [_, mode] if mode == "enable" => rf_app::configure_atlas_desktop(true),
