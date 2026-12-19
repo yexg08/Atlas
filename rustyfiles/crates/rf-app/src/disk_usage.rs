@@ -5,7 +5,7 @@
 //! folder shown (`disk_dupes`, issue 1378).
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 
 use gpui_kit::assets::IconName as L;
 use gpui_kit::component::{Icon, h_flex, v_flex};
@@ -51,6 +51,7 @@ impl EventEmitter<DiskEvent> for DiskUsageView {}
 enum Tab {
     Usage,
     Duplicates,
+    Extensions,
 }
 
 /// One drawn rectangle of the treemap.
@@ -87,6 +88,9 @@ pub struct DiskUsageView {
     /// The folder that was shown when F5 started a new scan: shown again when the new tree arrives (issue 2172).
     reopen: Option<PathBuf>,
     _poll: Option<Task<()>>,
+    extensions: Option<Vec<(String, u64, u64)>>,
+    extension_cancel: Option<Arc<AtomicBool>>,
+    _extension_task: Option<Task<()>>,
 }
 
 impl DiskUsageView {
@@ -111,6 +115,9 @@ impl DiskUsageView {
             ahead: Vec::new(),
             reopen: None,
             _poll: None,
+            extensions: None,
+            extension_cancel: None,
+            _extension_task: None,
         };
         this.poll(cx);
         this
@@ -125,6 +132,7 @@ impl DiskUsageView {
         self.reopen = self.tree.as_ref().map(|t| t.path(self.cur));
         self.scan = Some(DiskScan::start_with(self.root.clone(), crate::admin_helper::fast_tree));
         self.tree = None;
+        self.refresh_extensions(cx);
         self.progress = (0, 0);
         self.cur = 0;
         self.kids.clear();
@@ -156,6 +164,7 @@ impl DiskUsageView {
                         v.tree = Some(Arc::new(t));
                         v.scan = None;
                         v.refresh_kids();
+                        v.refresh_extensions(cx);
                         cx.notify();
                         return true;
                     }
@@ -189,9 +198,27 @@ impl DiskUsageView {
             self.dupes = Some(view);
         }
         self.tab = tab;
+        self.refresh_extensions(cx);
         cx.notify();
     }
 
+    fn refresh_extensions(&mut self, cx: &mut Context<Self>) {
+        if let Some(cancel) = self.extension_cancel.take() { cancel.store(true, Ordering::Relaxed); }
+        self._extension_task = None;
+        self.extensions = None;
+        if self.tab != Tab::Extensions { return; }
+        let Some(tree) = self.tree.clone() else { return; };
+        let (root, metric) = (self.cur, self.metric);
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.extension_cancel = Some(cancel.clone());
+        self._extension_task = Some(cx.spawn(async move |this, cx| {
+            let worker_cancel = cancel.clone();
+            let values = cx.background_executor().spawn(async move { extension_totals(&tree, root, metric, &worker_cancel) }).await;
+            if !cancel.load(Ordering::Relaxed) {
+                let _ = this.update(cx, |view, cx| { view.extensions = Some(values); cx.notify(); });
+            }
+        }));
+    }
     fn refresh_kids(&mut self) {
         self.cells = None;
         self.kids = self.tree.as_ref().map(|t| t.sorted_children(self.cur, self.metric)).unwrap_or_default();
@@ -203,6 +230,7 @@ impl DiskUsageView {
         self.cur = id;
         self.selected = None;
         self.refresh_kids();
+        self.refresh_extensions(cx);
         cx.notify();
     }
 
@@ -242,6 +270,7 @@ impl DiskUsageView {
         if self.metric != m {
             self.metric = m;
             self.refresh_kids();
+            self.refresh_extensions(cx);
             cx.notify();
         }
     }
@@ -300,6 +329,7 @@ impl DiskUsageView {
         self.selected = None;
         self.hover = None;
         self.refresh_kids();
+        self.refresh_extensions(cx);
         cx.notify();
     }
 
@@ -407,6 +437,33 @@ fn count(n: u64) -> String {
     crate::bench_view::count(n)
 }
 
+impl Drop for DiskUsageView {
+    fn drop(&mut self) {
+        if let Some(cancel) = &self.extension_cancel { cancel.store(true, Ordering::Relaxed); }
+    }
+}
+
+fn extension_totals(tree: &DiskTree, root: u32, metric: Metric, cancel: &AtomicBool) -> Vec<(String, u64, u64)> {
+    let mut totals: std::collections::HashMap<String, (u64, u64)> = std::collections::HashMap::new();
+    // retain a bounded set of keys even for disks containing arbitrary extensions
+    let mut pending = vec![tree.children(root)];
+    while let Some(children) = pending.last_mut() {
+        if cancel.load(Ordering::Relaxed) { return Vec::new(); }
+        let Some(id) = children.next() else { pending.pop(); continue; };
+        if tree.is_dir(id) {
+            pending.push(tree.children(id));
+        } else {
+            let name = std::path::Path::new(tree.name(id)).extension().and_then(|part| part.to_str()).map(|part| format!(".{}", part.to_lowercase())).unwrap_or_default();
+            let key = if totals.len() >= 4096 && !totals.contains_key(&name) { "…".into() } else { name };
+            let value = totals.entry(key).or_default();
+            value.0 = value.0.saturating_add(tree.weight(id, metric));
+            value.1 = value.1.saturating_add(1);
+        }
+    }
+    let mut values: Vec<_> = totals.into_iter().map(|(name, (bytes, files))| (name, bytes, files)).collect();
+    values.sort_unstable_by(|a,b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    values
+}
 impl Render for DiskUsageView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = Palette::for_window(window);
@@ -497,7 +554,8 @@ impl Render for DiskUsageView {
             .rounded(theme::RADIUS_SM)
             .bg(p.pressed)
             .child(tab_seg("t-usage", t!("Kullanım"), Tab::Usage))
-            .child(tab_seg("t-dupes", t!("Kopyalar"), Tab::Duplicates));
+            .child(tab_seg("t-dupes", t!("Kopyalar"), Tab::Duplicates))
+            .child(tab_seg("t-extensions", t!("Uzantılar"), Tab::Extensions));
         let summary = format!(
             "{} · {}",
             format::size(t.weight(cur, metric)),
@@ -514,7 +572,7 @@ impl Render for DiskUsageView {
             .child(up_btn)
             .child(div().flex_1().min_w_0().child(path_row))
             .child(div().text_xs().text_color(p.text_secondary).whitespace_nowrap().child(summary))
-            .when(tab == Tab::Usage, |d| d.child(
+            .when(tab != Tab::Duplicates, |d| d.child(
                 h_flex()
                     .gap_0p5()
                     .p_0p5()
@@ -536,6 +594,24 @@ impl Render for DiskUsageView {
                 .into_any_element();
         }
 
+        if tab == Tab::Extensions {
+            let mut list = v_flex().id("du-extensions").flex_1().min_h_0().overflow_y_scroll().p_3().gap_1();
+            if let Some(values) = &self.extensions {
+                for (extension, bytes, files) in values.iter().take(LIST_MAX) {
+                    let fraction = *bytes as f32 / total as f32;
+                    let name = if extension.is_empty() { t!("Uzantısız").to_string() } else { extension.clone() };
+                    list = list.child(h_flex().h(theme::ROW_H).gap_3().items_center()
+                        .child(div().w(px(140.)).text_ellipsis().overflow_hidden().child(name))
+                        .child(div().flex_1().h(px(5.)).bg(p.pressed).rounded_full().child(div().h_full().rounded_full().bg(p.accent).w(relative(fraction.clamp(0.0,1.0)))))
+                        .child(div().w(px(84.)).text_right().child(format::size(*bytes)))
+                        .child(div().w(px(54.)).text_right().child(crate::i18n::pct(fraction * 100.)))
+                        .child(div().w(px(80.)).text_right().text_color(p.text_secondary).child(count(*files))));
+                }
+            } else {
+                list = list.child(div().p_3().text_color(p.text_secondary).child(t!("Hesaplanıyor…")));
+            }
+            return v_flex().size_full().child(header).child(list).into_any_element();
+        }
         // ---- list
         let mut list = v_flex().id("du-list").flex_1().min_h_0().overflow_y_scroll().p_1();
         for (i, &id) in self.kids.iter().take(LIST_MAX).enumerate() {

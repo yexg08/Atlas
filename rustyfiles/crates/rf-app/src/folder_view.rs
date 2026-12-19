@@ -3879,6 +3879,7 @@ impl FolderView {
                     if root.as_os_str().is_empty() {
                         let mut paths = Vec::new();
                         for (drive, state, _, _) in rf_win::indexer::status() {
+                            if paths.len() >= max_results || cancel.load(Ordering::Relaxed) { break; }
                             if state == rf_win::indexer::State::Ready
                                 && let Some(found) = rf_win::indexer::search(&own, &drive, include_hidden, max_results.saturating_sub(paths.len()))
                             {
@@ -3896,6 +3897,10 @@ impl FolderView {
                         let looked_up = t_index.elapsed();
                         found = send_index_hits(&paths, &tx, &cancel);
                         log::info!("search: the index answered \"{query}\" in {} with {} hits ({looked_up:?} to find, {:?} with details)", root.display(), found, t_index.elapsed());
+                        if found >= max_results || cancel.load(Ordering::Relaxed) {
+                            let _ = tx.unbounded_send(Msg::Done(Ok(found)));
+                            return;
+                        }
                         seen = Some(paths.iter().map(|p| p.to_string_lossy().to_lowercase()).collect());
                     }
                     // 2. Windows Search (names + contents + AQS) where the folder is indexed: with
@@ -3919,14 +3924,18 @@ impl FolderView {
                         let given_up2 = given_up.clone();
                         let delivered = Arc::new(std::sync::atomic::AtomicUsize::new(0));
                         let delivered2 = delivered.clone();
+                        let unique = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+                        let unique2 = unique.clone();
+                        let remaining = max_results.saturating_sub(found);
                         let (done_tx, done_rx) = std::sync::mpsc::channel();
                         let _ = std::thread::Builder::new().name("rf-wsearch".into()).spawn(move || {
-                            let stop = || cancel2.load(Ordering::Relaxed) || given_up2.load(Ordering::Relaxed);
+                            let stop = || cancel2.load(Ordering::Relaxed) || given_up2.load(Ordering::Relaxed) || unique2.load(Ordering::Relaxed) >= remaining;
                             let r = rf_win::wsearch::search(&root2, &query2, max_results, &stop, &mut |hits| {
                                 delivered2.fetch_add(hits.len().max(1), Ordering::Relaxed);
                                 let mut es = Vec::with_capacity(hits.len());
                                 let mut ps = Vec::with_capacity(hits.len());
                                 for h in hits {
+                                    if stop() || unique2.load(Ordering::Relaxed) + es.len() >= remaining { break; }
                                     if !include_hidden && h.entry.is_hidden() {
                                         continue;
                                     }
@@ -3937,6 +3946,7 @@ impl FolderView {
                                     ps.push(parent);
                                     es.push(h.entry);
                                 }
+                                unique2.fetch_add(es.len(), Ordering::Relaxed);
                                 let _ = tx2.unbounded_send(Msg::Hits(es, ps));
                             });
                             let _ = done_tx.send(r.map(|n| n as usize).map_err(|e| format!("{e:#}")));
@@ -3960,8 +3970,8 @@ impl FolderView {
                             }
                         };
                         match r {
-                            Some(Ok(n)) => {
-                                let _ = tx.unbounded_send(Msg::Done(Ok(n + found)));
+                            Some(Ok(_)) => {
+                                let _ = tx.unbounded_send(Msg::Done(Ok(unique.load(Ordering::Relaxed) + found)));
                                 return;
                             }
                             Some(Err(e)) if seen.is_none() => log::warn!("index search failed, walking instead: {e}"),

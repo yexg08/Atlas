@@ -1,6 +1,6 @@
 //! Rules: the priority and efficiency mode given to processes by name, and
 //! how often each rule was applied, denied or failed.
-use argus_core::actions::Priority;
+use argus_core::actions::{CpuSets, Priority};
 use argus_core::rules::{ProcessRule, RuleStats};
 
 use super::super::section_rail::SectionCard;
@@ -52,6 +52,7 @@ impl Desktop {
             enabled: true,
             priority: None,
             efficiency: Some(true),
+            cpu_sets: None,
         };
         // Shown once saved; a rule the program has already is shown instead.
         self.nav.focus_rule = Some((id, Instant::now()));
@@ -139,7 +140,7 @@ impl Desktop {
                     .iter()
                     .find(|q| model::same_executable_name(&q.name, name))
             });
-            let summary = if rule.priority.is_none() && rule.efficiency.is_none() {
+            let summary = if rule.priority.is_none() && rule.efficiency.is_none() && rule.cpu_sets.is_none() {
                 label("settings.rules.summary.noAction")
             } else if !enabled {
                 label("settings.rules.summary.disabled")
@@ -227,6 +228,21 @@ impl Desktop {
                     cx,
                 )
             };
+            let affinity = {
+                let id = id.clone();
+                let current = match rule.cpu_sets {
+                    Some(CpuSets::All) => 1,
+                    Some(CpuSets::Performance) => 2,
+                    Some(CpuSets::Efficient) => 3,
+                    _ => 0,
+                };
+                self.select(format!("rule-cpu-sets-{id}"), "Afinidad (CPU sets)",
+                    vec!["Conservar".into(), "Todos los núcleos".into(), "Rendimiento".into(), "Eficiencia".into()],
+                    Some(current), false, move |this, index, window, cx| {
+                        let sets = match index { 1 => Some(CpuSets::All), 2 => Some(CpuSets::Performance), 3 => Some(CpuSets::Efficient), _ => None };
+                        this.update_rule(&id, move |rule| rule.cpu_sets = sets, window, cx);
+                    }, cx)
+            };
             let toggle = {
                 let id = id.clone();
                 self.toggle(
@@ -272,7 +288,7 @@ impl Desktop {
                     .child(name.to_owned()),
                 Some(summary.clone().into_any_element()),
                 None,
-                vec![priority, efficiency, toggle, delete],
+                vec![priority, efficiency, affinity, toggle, delete],
             );
             let element = if focused {
                 div()

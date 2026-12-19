@@ -24,6 +24,9 @@ pub enum Module {
     System,
     FilesPermissions,
     SystemPermissions,
+    SystemStartup,
+    SystemServices,
+    FilesAppearance,
     DockSettings,
 }
 
@@ -31,8 +34,8 @@ impl Module {
     pub fn executable(self) -> &'static str {
         match self {
             Self::Home => "atlas.exe",
-            Self::Files | Self::FilesPermissions | Self::DockSettings => "rustyfiles.exe",
-            Self::System | Self::SystemPermissions => "argus.exe",
+            Self::Files | Self::FilesPermissions | Self::DockSettings | Self::FilesAppearance => "rustyfiles.exe",
+            Self::System | Self::SystemPermissions | Self::SystemStartup | Self::SystemServices => "argus.exe",
         }
     }
 
@@ -41,6 +44,9 @@ impl Module {
             Self::System => &["--identifier", SYSTEM_ID],
             Self::SystemPermissions => &["--identifier", SYSTEM_ID, "--page", "settings"],
             Self::FilesPermissions => &["--settings=advanced"],
+            Self::FilesAppearance => &["--settings=appearance"],
+            Self::SystemStartup => &["--identifier", SYSTEM_ID, "--page", "startup"],
+            Self::SystemServices => &["--identifier", SYSTEM_ID, "--page", "services"],
             Self::DockSettings => &["--settings=dock"],
             Self::Home | Self::Files => &[],
         }
@@ -124,7 +130,7 @@ pub fn launch(module: Module) -> io::Result<Child> {
     let path = installed_module(module)?;
     let mut command = Command::new(&path);
     command.args(module.arguments());
-    if matches!(module, Module::Files | Module::FilesPermissions | Module::DockSettings) {
+    if matches!(module, Module::Files | Module::FilesPermissions | Module::DockSettings | Module::FilesAppearance) {
         let profile = std::env::var_os("APPDATA").map(PathBuf::from)
             .ok_or_else(|| io::Error::other("Windows profile unavailable"))?.join("Atlas").join("Files");
         command.env("RUSTYFILES_CONFIG_DIR", profile)
@@ -135,6 +141,40 @@ pub fn launch(module: Module) -> io::Result<Child> {
     command.spawn()
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AuditOutcome {
+    Completed,
+    Refused,
+    Failed(Option<u32>),
+}
+
+// record only fixed operation names and optional numeric windows errors
+#[cfg(windows)]
+pub fn audit_privileged(component: &'static str, operation: &'static str, outcome: AuditOutcome) {
+    use windows_sys::Win32::System::EventLog::{
+        DeregisterEventSource, RegisterEventSourceW, ReportEventW, EVENTLOG_INFORMATION_TYPE,
+        EVENTLOG_WARNING_TYPE, EVENTLOG_ERROR_TYPE,
+    };
+    let source: Vec<u16> = "Atlas Privileged".encode_utf16().chain(Some(0)).collect();
+    let (level, result) = match outcome {
+        AuditOutcome::Completed => (EVENTLOG_INFORMATION_TYPE, "completed".to_owned()),
+        AuditOutcome::Refused => (EVENTLOG_WARNING_TYPE, "refused".to_owned()),
+        AuditOutcome::Failed(code) => (EVENTLOG_ERROR_TYPE, code.map_or_else(|| "failed".into(), |code| format!("failed (0x{code:08x})"))),
+    };
+    let message: Vec<u16> = format!("{component} | {operation} | {result}").encode_utf16().chain(Some(0)).collect();
+    let strings = [message.as_ptr()];
+    unsafe {
+        let handle = RegisterEventSourceW(std::ptr::null(), source.as_ptr());
+        if !handle.is_null() {
+            let _ = ReportEventW(handle, level, 0, 100, std::ptr::null_mut(), 1, 0,
+                strings.as_ptr(), std::ptr::null());
+            let _ = DeregisterEventSource(handle);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn audit_privileged(_: &'static str, _: &'static str, _: AuditOutcome) {}
 #[cfg(test)]
 mod tests {
     use super::*;

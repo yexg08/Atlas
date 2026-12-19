@@ -476,6 +476,7 @@ impl Desktop {
                 name: name.clone(),
                 enabled: true,
                 priority,
+                cpu_sets: None,
                 efficiency: if process.as_ref().is_some_and(|p| p.efficiency) {
                     Some(true)
                 } else {

@@ -1,0 +1,133 @@
+[
+  {
+    "name": "bincode",
+    "version": "1.3.3",
+    "id": "RUSTSEC-2025-0141",
+    "components": [
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: Bincode is unmaintained"
+  },
+  {
+    "name": "chrono",
+    "version": "0.4.45",
+    "id": "RUSTSEC-2026-0543",
+    "components": [
+      "argus"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: chrono is unmaintained"
+  },
+  {
+    "name": "chrono",
+    "version": "0.4.46",
+    "id": "RUSTSEC-2026-0543",
+    "components": [
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: chrono is unmaintained"
+  },
+  {
+    "name": "curve25519-dalek",
+    "version": "4.1.3",
+    "id": "RUSTSEC-2026-0620",
+    "components": [
+      "updater"
+    ],
+    "reason": "Backend serial selected explicitly for the updater; affected AVX-512 backend excluded. See Atlas-1.0-auditoria.md."
+  },
+  {
+    "name": "derivative",
+    "version": "2.2.0",
+    "id": "RUSTSEC-2024-0388",
+    "components": [
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: `derivative` is unmaintained; consider using an alternative"
+  },
+  {
+    "name": "instant",
+    "version": "0.1.13",
+    "id": "RUSTSEC-2024-0384",
+    "components": [
+      "argus"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: `instant` is unmaintained"
+  },
+  {
+    "name": "paste",
+    "version": "1.0.15",
+    "id": "RUSTSEC-2024-0436",
+    "components": [
+      "argus",
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: paste - no longer maintained"
+  },
+  {
+    "name": "rustls-pemfile",
+    "version": "2.2.0",
+    "id": "RUSTSEC-2025-0134",
+    "components": [
+      "argus"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: rustls-pemfile is unmaintained"
+  },
+  {
+    "name": "rustybuzz",
+    "version": "0.20.1",
+    "id": "RUSTSEC-2026-0206",
+    "components": [
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: `rustybuzz` is unmaintained"
+  },
+  {
+    "name": "ttf-parser",
+    "version": "0.25.1",
+    "id": "RUSTSEC-2026-0192",
+    "components": [
+      "argus",
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: `ttf-parser` is unmaintained"
+  },
+  {
+    "name": "yaml-rust",
+    "version": "0.4.5",
+    "id": "RUSTSEC-2024-0320",
+    "components": [
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: yaml-rust is unmaintained."
+  },
+  {
+    "name": "zbus_names",
+    "version": "4.3.5",
+    "id": "RUSTSEC-2026-0371",
+    "components": [
+      "argus",
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: `zbus_names` is unmaintained"
+  },
+  {
+    "name": "zvariant",
+    "version": "5.15.1",
+    "id": "RUSTSEC-2026-0370",
+    "components": [
+      "argus",
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: `zvariant` is unmaintained"
+  },
+  {
+    "name": "zvariant_derive",
+    "version": "5.15.1",
+    "id": "RUSTSEC-2026-0372",
+    "components": [
+      "argus",
+      "rustyfiles"
+    ],
+    "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: `zvariant_derive` is unmaintained"
+  }
+]

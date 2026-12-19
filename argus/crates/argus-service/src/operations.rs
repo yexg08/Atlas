@@ -163,6 +163,7 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
             create_time,
             priority,
             efficiency,
+            cpu_sets,
         } => rules::apply_rule(
             &ProcessRule {
                 id: String::new(),
@@ -170,6 +171,7 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
                 enabled: true,
                 priority,
                 efficiency,
+                cpu_sets,
             },
             pid,
             create_time,

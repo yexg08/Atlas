@@ -3818,6 +3818,40 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             });
         }
     })));
+    let palette = *p;
+    v.push((ag(AppearanceGroup::Theme), link_row(p, "theme-save-current", L::Palette, t!("Geçerli temayı kaydet"), None, move |window, cx| {
+        match crate::themes::save_palette(palette) {
+            Ok(name) => settings::update(cx, |s| s.theme_folder = name),
+            Err(error) => notice_on(window.window_handle(), t!("Tema klasörü"), error.to_string(), cx),
+        }
+    })));
+    v.push((ag(AppearanceGroup::Theme), link_row(p, "theme-import", L::Download, t!("Tema içe aktar"), None, |window, cx| {
+        pick_into(window, cx, t!("Tema içe aktar"), PickTarget::ThemeImport)
+    })));
+    if !s.theme_folder.is_empty() {
+        v.push((ag(AppearanceGroup::Theme), link_row(p, "theme-export", L::Upload, t!("Tema dışa aktar"), None, |window, cx| {
+            pick_into(window, cx, t!("Tema dışa aktar"), PickTarget::ThemeExport)
+        })));
+    }
+    if !s.theme_folder.is_empty() {
+        let name = s.theme_folder.clone();
+        let pp = *p;
+        v.push((ag(AppearanceGroup::Theme), expander("theme-color-editor", p, L::Palette,
+            t!("Tema renklerini düzenle"), Some(t!("Renkler ve saydamlık için HEX değerleri")), None,
+            move || crate::themes::palette_colors(pp).into_iter().map(|(key, value)| {
+                let theme = name.clone();
+                let initial = value.clone();
+                sub(&pp, key, None, button(format!("theme-color-{key}"), &pp, value.clone(), move |window, cx| {
+                    let theme = theme.clone();
+                    crate::prompt::show(t!("Tema renklerini düzenle"), Some(key.into()), Some((initial.clone(), "#RRGGBBAA".into())),
+                        vec![crate::prompt::Button::new(t!("Kaydet"), crate::prompt::Kind::Primary, move |text, _, cx| {
+                            crate::themes::edit_color(&theme, pp.dark, key, text.as_deref().unwrap_or_default()).map_err(|error| error.to_string())?;
+                            cx.refresh_windows();
+                            Ok(())
+                        }), crate::prompt::Button::cancel()], window, cx);
+                }))
+            }).collect(), cx)));
+    }
     // font (issue 45: any font installed on this PC, like macOS SettingsAppearance)
     let current_font = s.font.clone().unwrap_or_default();
     let font_label = if current_font.is_empty() { t!("Varsayılan").to_string() } else { current_font.clone() };
@@ -6957,6 +6991,8 @@ enum PickTarget {
     TextEditor,
     Git,
     QuickLook,
+    ThemeImport,
+    ThemeExport,
 }
 
 /// Shows a notice on the window the user clicked in. The file dialog belongs to the shell thread and its hidden owner so by the
@@ -6993,7 +7029,10 @@ fn pick_into(window: &mut Window, cx: &mut App, title: &str, target: PickTarget)
         PickTarget::TextEditor => 5,
         PickTarget::Git => 6,
         PickTarget::QuickLook => 7,
+        PickTarget::ThemeImport => 8,
+        PickTarget::ThemeExport => 9,
     };
+    let theme = cx.global::<Settings>().theme_folder.clone();
     rf_win::sta::run(move |owner| {
         use rf_win::dialogs::{Pick, pick};
         fn f(v: &[(String, String)]) -> Vec<(&str, &str)> {
@@ -7003,6 +7042,7 @@ fn pick_into(window: &mut Window, cx: &mut App, title: &str, target: PickTarget)
             0 => pick(owner, &title, Pick::File { filters: &f(&images) }),
             1 | 4 | 5 | 6 => pick(owner, &title, Pick::File { filters: &f(&exe) }),
             7 => pick(owner, &title, Pick::File { filters: &[("QuickLook", "QuickLook.exe")] }),
+            8 | 9 => pick(owner, &title, Pick::Folder),
             2 => pick(owner, &title, Pick::Save { filters: &f(&toml), default_name: "rustyfiles-ayarlar.toml" }),
             _ => pick(owner, &title, Pick::File { filters: &f(&toml) }),
         };
@@ -7010,6 +7050,23 @@ fn pick_into(window: &mut Window, cx: &mut App, title: &str, target: PickTarget)
     });
     cx.spawn(async move |cx| {
         let Ok(Some(path)) = rx.await else { return };
+        if kind == 8 || kind == 9 {
+            let result = cx.background_executor().spawn(async move {
+                let base = crate::themes::dir().ok_or_else(|| anyhow::anyhow!("Theme folder unavailable"))?;
+                std::fs::create_dir_all(&base)?;
+                if kind == 8 { crate::themes::transfer(&path, &base) }
+                else {
+                    anyhow::ensure!(!theme.is_empty() && !theme.contains(['/', '\\', ':']) && theme != "." && theme != "..", "No theme selected");
+                    crate::themes::transfer(&base.join(theme), &path)
+                }
+            }).await;
+            let _ = cx.update(|cx| match result {
+                Ok(name) if kind == 8 => settings::update(cx, |s| s.theme_folder = name),
+                Ok(name) => notice_on(origin, t!("Tema dışa aktar"), name, cx),
+                Err(error) => notice_on(origin, t!("Tema klasörü"), error.to_string(), cx),
+            });
+            return;
+        }
         let _ = cx.update(|cx| match kind {
             0 => settings::update(cx, |s| s.background_image = Some(path)),
             1 => settings::update(cx, |s| s.ide_path = path.display().to_string()),

@@ -20977,5 +20977,41 @@
   "key": "Başlat panelinin ya da Dock menüsünün güç menüsünde Yeniden başlat ya da Kapat seçilince onay adımı atlanır",
   "tr": "Başlat panelinin ya da Dock menüsünün güç menüsünde Yeniden başlat ya da Kapat seçilince onay adımı atlanır",
   "en": "Skip the confirmation step when choosing Restart or Shut down in the power menu of the Start panel or Dock menu"
+ },
+ {
+  "id": "cb08789f",
+  "key": "Uzantılar",
+  "tr": "Uzantılar",
+  "en": "Extensions"
+ },
+ {
+  "id": "15015c50",
+  "key": "Uzantısız",
+  "tr": "Uzantısız",
+  "en": "No extension"
+ },
+ {
+  "id": "b5168813",
+  "key": "Tema içe aktar",
+  "tr": "Tema içe aktar",
+  "en": "Import theme"
+ },
+ {
+  "id": "07aa95a5",
+  "key": "Tema dışa aktar",
+  "tr": "Tema dışa aktar",
+  "en": "Export theme"
+ },
+ {
+  "id": "a1778684",
+  "key": "Geçerli temayı kaydet",
+  "tr": "Geçerli temayı kaydet",
+  "en": "Save current theme"
+ },
+ {
+  "id": "c18ffde0",
+  "key": "Sırada bekliyor",
+  "tr": "Sırada bekliyor",
+  "en": "Waiting in queue"
  }
 ]

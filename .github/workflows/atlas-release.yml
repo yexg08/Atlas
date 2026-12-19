@@ -1,9 +1,17 @@
 name: Atlas automatic release
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      version:
+        description: Atlas version
+        required: true
+        default: '2.0.0'
+        type: string
+      publish:
+        description: Publish the validated release
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -17,8 +25,26 @@ env:
   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 8
   CARGO_BUILD_JOBS: 2
   CARGO_TERM_COLOR: always
+  ATLAS_VERSION: ${{ inputs.version }}
 
 jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Audit locked dependencies
+        shell: pwsh
+        run: python ./packaging/audit-dependencies.py --output dependency-audit.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dependency-audit
+          path: dependency-audit.json
+          if-no-files-found: warn
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-2025
@@ -31,7 +57,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Reuse validated component output
+        id: component-cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ci-output/release
+          key: atlas-component-v1-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/**', matrix.component), 'atlas-runtime/**', 'branding/**', '.github/workflows/atlas-release.yml') }}
+      - name: Cache Cargo dependencies
+        if: steps.component-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: atlas-cargo-v1-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/Cargo.lock', matrix.component), 'atlas-runtime/Cargo.lock') }}
+          restore-keys: atlas-cargo-v1-${{ runner.os }}-${{ matrix.component }}-
       - name: Configure Rust
+        if: steps.component-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           rustup toolchain install 1.100.1 --profile minimal --no-self-update
@@ -39,6 +81,7 @@ jobs:
           rustup default 1.100.1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build and test
+        if: steps.component-cache.outputs.cache-hit != 'true'
         shell: pwsh
         env:
           COMPONENT: ${{ matrix.component }}
@@ -55,6 +98,8 @@ jobs:
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               cargo test --release --locked --target-dir $target -p argus-service --lib sensitive_requests_require_individual_confirmation
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p argus-core --lib full_executable_profile_waits_for_path_and_ignores_same_name_elsewhere
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
               cargo test --release --locked --target-dir $target -p argus-service --lib installer_previous_manager_preserves_text_and_registry_kind
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               $files = @('argus.exe')
@@ -90,7 +135,7 @@ jobs:
           retention-days: 2
 
   package:
-    needs: build
+    needs: [build, audit]
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -103,12 +148,15 @@ jobs:
           path: ci-artifacts
       - name: Test Windows integration recovery
         shell: powershell
-        run: ./packaging/test-integrations.ps1
+        run: |
+          ./packaging/test-integrations.ps1
+          ./packaging/test-candidate.ps1
       - name: Assemble and compile installer
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 3)"
+          $version = $env:ATLAS_VERSION
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Atlas release version' }
           $root = (Get-Location).Path
           $targets = @{}
           foreach ($name in @('argus','rustyfiles','updater')) {
@@ -136,6 +184,7 @@ jobs:
           retention-days: 2
 
   publish:
+    if: inputs.publish == true
     needs: package
     runs-on: windows-2025
     timeout-minutes: 15
@@ -154,7 +203,8 @@ jobs:
           ATLAS_SIGNING_KEY: ${{ secrets.ATLAS_SIGNING_KEY }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 3)"
+          $version = $env:ATLAS_VERSION
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Atlas release version' }
           $installer = "Atlas-$version-x64-setup.exe"
           if ($env:ATLAS_SIGNING_KEY -notmatch '^[0-9a-f]{64}$') { throw 'Signing secret is missing or invalid' }
           $key = $env:ATLAS_SIGNING_KEY
@@ -170,7 +220,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Set-Content -LiteralPath atlas-version.txt -Value '0.1.2' -NoNewline
           ./atlas-update.exe verify-installed manifest.json manifest.sig .
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }          $available = ./atlas-update.exe inspect-available manifest.json manifest.sig
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $available = ./atlas-update.exe inspect-available manifest.json manifest.sig
           if ($LASTEXITCODE -or ($available | ConvertFrom-Json).version -ne $version) { throw 'Update detection failed' }
           Set-Content -LiteralPath atlas-version.txt -Value $version -NoNewline
           $available = ./atlas-update.exe inspect-available manifest.json manifest.sig
@@ -182,7 +233,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 3)"
+          $version = $env:ATLAS_VERSION
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Atlas release version' }
           $tag = "v$version"
           $repo = $env:GITHUB_REPOSITORY
           $releases = gh release list --repo $repo --limit 100 --json tagName,isDraft,isPrerelease | ConvertFrom-Json

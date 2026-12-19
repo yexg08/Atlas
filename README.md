@@ -43,7 +43,7 @@ Cada paquete de instalación incluye un manifiesto firmado que se verifica media
 
 A partir de Atlas 0.1.1, el centro instalado busca una version publicada al abrirse y cada 30 minutos mientras permanece abierto. Descarga el instalador, verifica el manifiesto Ed25519 y el SHA-256, muestra el progreso y pide confirmacion antes de cerrar el centro. Windows solicita la elevacion para instalar y Atlas se vuelve a abrir con los permisos normales. Si hay modulos abiertos o integraciones activas, la instalacion puede aplazarse para proteger la sesion y el escritorio.
 
-Cada push en main inicia la compilacion y pruebas de GitHub Actions, prepara un instalador y publica una release con un numero de version creciente. El entorno de publicacion solo admite main y contiene la clave cifrada de firma. Las versiones se publican con todos sus archivos de actualizacion juntos. Si falla la configuracion administrativa o el registro de una actualizacion, el instalador intenta restaurar los componentes y accesos de la version anterior.
+La compilación y publicación de Atlas se solicitan desde GitHub Actions mediante `workflow_dispatch`, con una versión explícita. El parámetro `publish=false` genera un candidato para validación y `publish=true` publica la actualización firmada después de superar los controles. El entorno de publicacion solo admite main y contiene la clave cifrada de firma. Las versiones se publican con todos sus archivos de actualizacion juntos. Si falla la configuración administrativa o el registro de una actualización, el instalador intenta restaurar los componentes y accesos anteriores. El instalador comprueba la integridad y conserva una versión de recuperación.
 
 ## Estado
 

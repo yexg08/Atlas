@@ -284,6 +284,7 @@ fn handle_client(pipe: HANDLE, owner: &str, stop: HANDLE, context: &Context) -> 
         return Err(995);
     }
     let ordinary_rule = matches!(&request.operation, Operation::ApplyRule { pid, .. } if security::standard_owned_process(*pid, owner));
+    let audit = request.operation.audit_operation();
     let reply = if let Err(error) = request.operation.validate() {
         Reply::Error(error)
     } else if !ordinary_rule && !context.confirm(&request.operation, pid) {
@@ -296,6 +297,17 @@ fn handle_client(pipe: HANDLE, owner: &str, stop: HANDLE, context: &Context) -> 
         }
         execute(request.operation, context, pid)
     };
+    if let Some(operation) = audit {
+        use argus_core::actions::ActionError;
+        use atlas_runtime::AuditOutcome;
+        let outcome = match &reply {
+            Reply::Error(ActionError::Refused | ActionError::AccessDenied) => AuditOutcome::Refused,
+            Reply::Error(ActionError::Os { code } | ActionError::Shell { code }) => AuditOutcome::Failed(Some(*code)),
+            Reply::Error(_) => AuditOutcome::Failed(None),
+            _ => AuditOutcome::Completed,
+        };
+        atlas_runtime::audit_privileged("Atlas Task Manager", operation, outcome);
+    }
     send(pipe, &reply, Some(stop), Instant::now() + READ_TIMEOUT)
 }
 
@@ -762,6 +774,7 @@ pub(crate) mod tests {
                 create_time: ProcessBirthMs::from_raw(1),
                 priority: None,
                 efficiency: None,
+                cpu_sets: None,
             },
         ] {
             let raw = v13.connect();
@@ -825,6 +838,7 @@ pub(crate) mod tests {
                 create_time: ProcessBirthMs::from_raw(1),
                 priority: None,
                 efficiency: None,
+                cpu_sets: None,
             },
         ] {
             assert_eq!(
@@ -1303,7 +1317,8 @@ pub(crate) mod tests {
                     pid,
                     create_time: ProcessBirthMs::from_raw(time.raw() + 1),
                     priority: Some(argus_core::actions::Priority::AboveNormal),
-                    efficiency: Some(true)
+                    efficiency: Some(true),
+                    cpu_sets: None,
                 })
                 .unwrap(),
             Reply::Error(argus_core::actions::ActionError::NotFound)
@@ -1315,7 +1330,8 @@ pub(crate) mod tests {
                     pid,
                     create_time: time,
                     priority: Some(argus_core::actions::Priority::AboveNormal),
-                    efficiency: Some(true)
+                    efficiency: Some(true),
+                    cpu_sets: None,
                 })
                 .unwrap(),
             Reply::Done

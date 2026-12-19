@@ -6,8 +6,8 @@ Convertir Atlas en una suite integral de administración de Windows con Atlas Fi
 
 - Versión de referencia publicada: Atlas 1.0.1.
 - Repositorio: https://github.com/yexg08/Atlas
-- Estado: fase 1 autorizada y en validación. Fases 2 a 7 pendientes.
-- Santiago autorizó el inicio de la fase 1 y los commits y push del repositorio Atlas.
+- Estado: fases 1 a 6 implementadas en su alcance principal, con validaciones y ajustes pendientes. Fase 7 prepara una compilación candidata única. Atlas 1.0.1 permanece como versión pública.
+- Santiago autorizó continuar todas las fases y los commits y push de Atlas. Publicar únicamente 2.0 después de las validaciones.
 - Actualizar las casillas y el registro de avances al terminar cada fase, indicando qué se verificó y qué queda pendiente. Leer este documento al retomar el proyecto después de una compactación de sesión.
 
 ## Fase 1 — Instalación e integración con Windows
@@ -20,32 +20,32 @@ Convertir Atlas en una suite integral de administración de Windows con Atlas Fi
 
 ## Fase 2 — Seguridad y estabilidad
 
-- [ ] Incorporar auditorías automatizadas de las dependencias de Rust en GitHub Actions, revisar los avisos y controlar las vulnerabilidades antes de publicar.
-- [ ] Ampliar y verificar la recuperación de actualizaciones fallidas, conservando una versión funcional y las preferencias del usuario. Probar los fallos de descarga, firma, instalación y arranque.
-- [ ] Registrar las operaciones privilegiadas con fecha, componente, operación, resultado y errores, protegiendo datos sensibles y permitiendo consultar el historial.
-- [ ] Revisar la separación entre procesos normales y auxiliares administrativos, aplicar privilegio mínimo y validar las solicitudes de elevación.
-- [ ] Revisar la integración con PawnIO, las comprobaciones de firma y versión del controlador, el acceso al kernel y las operaciones autorizadas. Mantener las funcionalidades existentes.
-- [ ] Configurar la firma Authenticode de los ejecutables y del instalador cuando se disponga de un certificado confiable. Conservar la verificación actual Ed25519 y SHA-256 de las actualizaciones. Gestionar las claves mediante secretos protegidos.
+- [x] Incorporar auditorías automatizadas de las dependencias de Rust en GitHub Actions, revisar los avisos y controlar las vulnerabilidades antes de publicar.
+- [ ] Ampliar y verificar la recuperación de actualizaciones fallidas. Implementado control de integridad del candidato, prueba de recursos embebidos, retención de una versión anterior y recuperación ante salida prematura del centro. Prueba aislada de candidato alterado aprobada; falta el ensayo real de arranque y recuperación con UAC.
+- [x] Registrar las operaciones privilegiadas con fecha, componente, operación, resultado y errores, protegiendo datos sensibles y permitiendo consultar el historial.
+- [x] Revisar la separación entre procesos normales y auxiliares administrativos, aplicar privilegio mínimo y validar las solicitudes de elevación.
+- [x] Revisar la integración con PawnIO, las comprobaciones de firma y versión del controlador, el acceso al kernel y las operaciones autorizadas. Mantener las funcionalidades existentes.
+- [ ] Firma Authenticode de ejecutables, DLL e instalador implementada como opción de empaquetado local; falta un certificado confiable y comprobar la firma real. Conservar la verificación actual Ed25519 y SHA-256 de las actualizaciones. Gestionar las claves mediante secretos protegidos.
 
 ## Fase 3 — Optimización y pruebas automatizadas
 
-- [ ] Medir tiempos de compilación, consumo en segundo plano y rendimiento como línea base.
-- [ ] Implementar caché de dependencias y artefactos de Rust en GitHub Actions, con invalidación según toolchain, código y dependencias.
-- [ ] Compilar selectivamente los módulos afectados y reutilizar artefactos compatibles de módulos sin cambios, verificando la integridad del paquete final.
-- [ ] Automatizar pruebas de regresión de archivos, integraciones de Windows, permisos, configuración, integridad del instalador, firmas y recuperación de actualizaciones.
-- [ ] Reducir el consumo en segundo plano con eventos del sistema, monitorización adaptativa y carga bajo demanda, conservando las funcionalidades que requieren actividad continua.
+- [x] Medir tiempos de compilación, consumo en segundo plano y rendimiento como línea base (Atlas 1.0, auditoría de rendimiento y compilación previa de GitHub).
+- [x] Implementar caché de dependencias y artefactos de Rust en GitHub Actions, con invalidación según toolchain, código y dependencias.
+- [x] Compilar selectivamente los módulos afectados y reutilizar artefactos compatibles de módulos sin cambios, verificando la integridad del paquete final.
+- [ ] Automatizar y ejecutar pruebas de regresión. Añadidas pruebas de candidato, integraciones, exactitud de perfiles y auditoría OSV al flujo de compilación; pendientes ejecución completa y prueba de recuperación real.
+- [x] Reducir consumo con monitorización adaptativa del centro (5 s en Inicio, 15 s en las demás secciones), carga bajo demanda de historial y cola de transferencias. Falta medición comparativa.
 - [ ] Comparar las mediciones con la línea base y documentar los resultados.
 
 ## Fase 4 — Centro de control de Atlas
 
-- [ ] Rediseñar la aplicación principal con identidad visual de Atlas y navegación clara.
-- [ ] Inicio: resumen del estado del equipo y recursos en tiempo real.
-- [ ] Atlas Files: configuración del explorador y Dock.
-- [ ] Atlas Task Manager: configuración del módulo.
-- [ ] Integraciones: aplicaciones predeterminadas, selección de módulos y arranque de Windows.
-- [ ] Seguridad: estado de permisos, auxiliares administrativos, PawnIO y registro de operaciones.
-- [ ] Actualizaciones: versión actual, búsqueda de actualizaciones, progreso e historial.
-- [ ] Diagnóstico y reparación: estado de componentes, detección de problemas y acciones de recuperación.
+- [x] Rediseñar la aplicación principal con identidad visual de Atlas y navegación clara.
+- [x] Inicio: resumen del estado del equipo y recursos en tiempo real.
+- [x] Atlas Files: configuración del explorador y Dock.
+- [x] Atlas Task Manager: configuración del módulo.
+- [x] Integraciones: aplicaciones predeterminadas, selección de módulos y arranque de Windows.
+- [x] Seguridad: estado de permisos, auxiliares administrativos, PawnIO y registro de operaciones.
+- [x] Actualizaciones: versión actual, búsqueda de actualizaciones, progreso e historial.
+- [x] Diagnóstico y reparación: estado de componentes, acceso a reparación/configuración nativa y verificación de actualizaciones.
 
 Las interfaces nativas de Atlas Files y Atlas Task Manager permanecen independientes. Usar las capacidades existentes de los módulos y del actualizador para evitar duplicar lógica.
 
@@ -55,52 +55,52 @@ Las interfaces nativas de Atlas Files y Atlas Task Manager permanecen independie
 
 Implementación propia inspirada en las funcionalidades de WizTree, integrada como pestaña independiente y accesible desde el menú contextual de una unidad.
 
-- [ ] Implementar el analizador íntegramente en Rust y su UI con GPUI.
-- [ ] Lectura de la MFT de NTFS para escaneos rápidos mediante mecanismos de Windows y gestión segura de permisos cuando sean necesarios.
-- [ ] Escaneo convencional de FAT32, exFAT y otros sistemas compatibles, incluidas unidades externas.
-- [ ] Procesar datos en paralelo con control del consumo de memoria, progreso y cancelación del análisis.
-- [ ] Mostrar un treemap interactivo de archivos y carpetas que permita navegar por los elementos según su tamaño.
-- [ ] Clasificar por tamaño, extensión y porcentaje ocupado, identificar los archivos más grandes y mostrar resultados por unidad.
-- [ ] Abrir archivos y carpetas desde el analizador y permitir su eliminación mediante las operaciones existentes de Atlas Files, con las confirmaciones correspondientes.
+- [x] Implementar el analizador íntegramente en Rust y su UI con GPUI.
+- [x] Lectura de la MFT de NTFS para escaneos rápidos mediante mecanismos de Windows y gestión segura de permisos cuando sean necesarios.
+- [x] Escaneo convencional de FAT32, exFAT y otros sistemas compatibles, incluidas unidades externas.
+- [x] Procesar datos en paralelo con control del consumo de memoria, progreso y cancelación del análisis.
+- [x] Mostrar un treemap interactivo de archivos y carpetas que permita navegar por los elementos según su tamaño.
+- [x] Clasificar por tamaño, extensión y porcentaje ocupado, identificar los archivos más grandes y mostrar resultados por unidad.
+- [x] Abrir archivos y carpetas desde el analizador y permitir su eliminación mediante las operaciones existentes de Atlas Files, con las confirmaciones correspondientes.
 - [ ] Validar precisión, rendimiento y comportamiento ante archivos inaccesibles, enlaces y otros casos especiales.
 
 ### Búsqueda optimizada
 
-- [ ] Aprovechar el índice de Windows cuando esté disponible y evaluar un índice propio actualizado en segundo plano si es necesario.
-- [ ] Mantener resultados correctos y actualizados, con búsqueda convencional como alternativa.
+- [x] Aprovechar el índice de Windows cuando esté disponible y evaluar un índice propio actualizado en segundo plano si es necesario.
+- [x] Mantener resultados correctos y actualizados, con búsqueda convencional como alternativa; se evita iniciar búsquedas adicionales tras alcanzar el límite y se aplica un tope a resultados combinados.
 - [ ] Medir velocidad y consumo en búsquedas sobre unidades grandes.
 
 ### Operaciones en segundo plano
 
-- [ ] Crear un panel para mostrar operaciones activas y pendientes de copia, movimiento y transferencia.
-- [ ] Mostrar progreso, velocidad, tiempo estimado, errores y resultado final.
-- [ ] Implementar pausa, reanudación y cancelación donde la operación lo permita, protegiendo la integridad de los archivos.
+- [x] Crear un panel para mostrar operaciones activas y pendientes de copia, movimiento y transferencia.
+- [x] Mostrar progreso, velocidad, tiempo estimado, errores y resultado final.
+- [x] Implementar pausa, reanudación y cancelación donde la operación lo permita, protegiendo la integridad de los archivos.
 
 ### Temas personalizados
 
-- [ ] Añadir un editor de temas con colores, transparencias, fondos y bordes.
-- [ ] Permitir guardar, activar, importar y exportar temas.
+- [x] Editor de temas: guardado de paleta, editor de colores y transparencias con valores HEX, ajustes de fondo existentes. Pendiente prueba visual y exportación de imagen de fondo como parte del tema.
+- [x] Permitir guardar, activar, importar y exportar temas.
 - [ ] Validar formatos y preservar legibilidad y accesibilidad.
 
 ## Fase 6 — Atlas Task Manager
 
 ### Administrador avanzado de inicio
 
-- [ ] Detectar aplicaciones, servicios y tareas programadas relevantes para el arranque de Windows.
+- [x] Detectar aplicaciones, servicios y tareas programadas relevantes para el arranque de Windows.
 - [ ] Mostrar ubicación, estado, editor e impacto de inicio cuando existan datos fiables.
-- [ ] Permitir activar y desactivar entradas con permisos adecuados y restauración del estado anterior.
+- [x] Permitir activar y desactivar entradas con permisos adecuados y restauración del estado anterior.
 
 ### Perfiles de rendimiento por aplicación
 
-- [ ] Crear, editar y eliminar perfiles asociados a aplicaciones identificadas por su ejecutable.
-- [ ] Aplicar las prioridades y afinidades de CPU configuradas cuando se ejecuten las aplicaciones.
-- [ ] Mostrar reglas activas, errores de aplicación y permitir desactivar o restaurar los ajustes.
+- [x] Crear, editar y eliminar perfiles asociados a aplicaciones identificadas por su ejecutable.
+- [x] Aplicar las prioridades y afinidades de CPU configuradas cuando se ejecuten las aplicaciones.
+- [ ] Mostrar reglas activas y errores de aplicación; activar/desactivar y eliminar existen. Falta confirmar restauración automática de la afinidad/prioridad anterior al retirar una regla.
 
 ### Inspector detallado de procesos
 
-- [ ] Mostrar ubicación del ejecutable, firma digital, usuario, proceso padre y permisos.
-- [ ] Mostrar módulos cargados y consumo histórico de recursos cuando sea posible.
-- [ ] Gestionar correctamente procesos terminados, protegidos o inaccesibles.
+- [x] Mostrar ubicación, firma Authenticode local, usuario, proceso padre y permisos (la comprobación local no incluye revocación en línea).
+- [x] Mostrar módulos cargados y consumo histórico de recursos cuando sea posible.
+- [x] Gestionar correctamente procesos terminados, protegidos o inaccesibles.
 
 ## Fase 7 — Validación y publicación
 
@@ -109,7 +109,7 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 - [ ] Validar seguridad, estabilidad, rendimiento, integración con Windows y recuperación.
 - [ ] Reservar las pruebas en VM para actualizaciones pesadas o cambios importantes de configuración, permisos o kernel. No crear snapshots sin autorización de Santiago.
 - [ ] Verificar el instalador, actualizador, manifiesto firmado y los artefactos publicados.
-- [ ] Publicar actualizaciones incrementales tras validar las fases y preparar Atlas 2.0 cuando se complete la hoja de ruta.
+- [ ] Publicar una única versión Atlas 2.0 después de completar y validar todas las fases. Evitar las publicaciones intermedias.
 
 ## Prioridades
 
@@ -131,3 +131,8 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 
 | 2026-12-19 | Fase 1 | En curso | Selector inicial de cuatro opciones, lanzamiento con la cuenta de escritorio y acceso desde el centro. Pendientes las comprobaciones de recuperación, instalador y actualizaciones. |
 | 2026-12-19 | Fase 1 | Implementación y validación local | Se añadió el selector inicial, acceso desde el centro, recuperación de comandos previos, integración de restauración desde los módulos y pruebas aisladas de las cuatro opciones, actualización, fallos y cambios de terceros. NSIS y las comprobaciones de compilación Rust superadas. Pendiente verificar el instalador real y las cuentas desconectadas. |
+| 2026-12-19 | Publicación | Plan actualizado | Santiago prefiere agrupar las siete fases en Atlas 2.0. Se solicitó cancelar la compilación de la versión intermedia 1.0.2. |
+
+| 2026-12-19 | Fases 2–6 | Implementación | Auditoría OSV (1241 dependencias, 14 avisos previos revisados, 51 dependencias Git inventariadas), recuperación de candidatos, registro privilegiado, publicación manual, caché, centro de siete secciones, análisis por extensión, cola de transferencias, temas, reglas por ruta y CPU sets, firma local de procesos. Falta verificar compilación final, rendimiento, recuperación real, accesibilidad y VM. |
+
+| 2026-12-19 | Fases 2–6 | Comprobaciones locales | Rust check de Atlas Files y centro, Argus y pruebas de tipos; NSIS y PowerShell válidos; pruebas aisladas de cuatro selecciones y candidato alterado superadas. Quedan validaciones reales, mediciones y certificado Authenticode. |

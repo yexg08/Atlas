@@ -622,6 +622,7 @@ fn may_list(sd: &[u8], token: &ClientToken) -> bool {
 fn serve_mft(pipe: HANDLE, letter: char, token: &ClientToken) {
     let out = PipeIo { h: pipe, stop: None };
     if !is_fixed_ntfs(letter) {
+        atlas_runtime::audit_privileged("Atlas Files", "read NTFS file table", atlas_runtime::AuditOutcome::Refused);
         let _ = wire::write_error(out, wire::code::NOT_NTFS);
         return;
     }
@@ -651,6 +652,7 @@ fn serve_mft(pipe: HANDLE, letter: char, token: &ClientToken) {
         Ok(Ok(table)) => {
             // one folder for each security descriptor: its descriptor is asked of Windows by the folder's file id
             let Some(volume) = VolumeRoot::open(letter) else {
+                atlas_runtime::audit_privileged("Atlas Files", "read NTFS file table", atlas_runtime::AuditOutcome::Failed(None));
                 let _ = wire::write_error(out, wire::code::READ_FAILED);
                 return;
             };
@@ -663,13 +665,18 @@ fn serve_mft(pipe: HANDLE, letter: char, token: &ClientToken) {
             });
             drop(volume);
             // (a write that fails: the app went away; nothing left to do)
-            let _ = crate::send_table(&table, letter, &shown, out);
+            let result = crate::send_table(&table, letter, &shown, out);
+            atlas_runtime::audit_privileged("Atlas Files", "read NTFS file table", if result.is_ok() {
+                atlas_runtime::AuditOutcome::Completed
+            } else { atlas_runtime::AuditOutcome::Failed(None) });
         }
         Ok(Err(_)) => {
             let code = if cancel.load(Ordering::Relaxed) { wire::code::CANCELLED } else { wire::code::READ_FAILED };
+            atlas_runtime::audit_privileged("Atlas Files", "read NTFS file table", atlas_runtime::AuditOutcome::Failed(None));
             let _ = wire::write_error(out, code);
         }
         Err(_) => {
+            atlas_runtime::audit_privileged("Atlas Files", "read NTFS file table", atlas_runtime::AuditOutcome::Failed(None));
             let _ = wire::write_error(out, wire::code::READ_FAILED);
         }
     }
@@ -923,13 +930,25 @@ fn confirm_shared_delete(names: &[String]) -> bool {
 /// `deleteshared`: every path must lie directly in the Public Desktop (by its text and by its folder on the disk), or nothing is done;
 /// then the helper asks, and deletes what was named: a link as a link (what it points at stays), a folder with what is in it.
 /// Answers `ok`, `declined`, `err refused` or `err <n> left`.
+fn audited_reply(pipe: HANDLE, operation: &'static str, response: &str) {
+    use atlas_runtime::AuditOutcome;
+    let outcome = if response == "ok" || response.starts_with("ok ") {
+        AuditOutcome::Completed
+    } else if response == "declined" || response == "err refused" {
+        AuditOutcome::Refused
+    } else {
+        AuditOutcome::Failed(response.strip_prefix("err ").and_then(|value| value.parse().ok()))
+    };
+    atlas_runtime::audit_privileged("Atlas Files", operation, outcome);
+    write_line(pipe, response);
+}
 fn serve_delete_shared(pipe: HANDLE, paths: &[String]) {
     let Some(public) = public_desktop() else {
-        write_line(pipe, "err refused");
+        audited_reply(pipe, "delete public desktop items", "err refused");
         return;
     };
     let Ok(_root) = crate::pinned_delete::PinnedItem::directory(&public) else {
-        write_line(pipe, "err refused");
+        audited_reply(pipe, "delete public desktop items", "err refused");
         return;
     };
     let mut items = Vec::with_capacity(paths.len());
@@ -938,47 +957,47 @@ fn serve_delete_shared(pipe: HANDLE, paths: &[String]) {
         let p = PathBuf::from(raw);
         let parent_ok = p.parent().and_then(|d| std::fs::canonicalize(d).ok()).is_some_and(|d| crate::norm_win_path(&d) == crate::norm_win_path(&public));
         if !crate::is_direct_child_of(&p, &public) || !parent_ok {
-            write_line(pipe, "err refused");
+            audited_reply(pipe, "delete public desktop items", "err refused");
             return;
         }
         let Ok(item) = crate::pinned_delete::PinnedItem::for_delete(&p) else {
-            write_line(pipe, "err refused");
+            audited_reply(pipe, "delete public desktop items", "err refused");
             return;
         };
         names.push(p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
         items.push(item);
     }
     if !confirm_shared_delete(&names) {
-        write_line(pipe, "declined");
+        audited_reply(pipe, "delete public desktop items", "declined");
         return;
     }
     let left = items.into_iter().map(|item| item.delete()).filter(Result::is_err).count();
-    write_line(pipe, &if left == 0 { "ok".to_string() } else { format!("err {left} left") });
+    audited_reply(pipe, "delete public desktop items", &if left == 0 { "ok".to_string() } else { format!("err {left} left") });
 }
 
 fn serve_shortcut(pipe: HANDLE, req: &crate::ShortcutSave) {
     let raw = Path::new(&req.path);
     let ok_meta = std::fs::symlink_metadata(raw).is_ok_and(|m| m.is_file() && !m.file_type().is_symlink());
     if !ok_meta {
-        write_line(pipe, "err not a regular file");
+        audited_reply(pipe, "edit shared shortcut", "err not a regular file");
         return;
     }
     let Ok(canon) = std::fs::canonicalize(raw) else {
-        write_line(pipe, "err path not found");
+        audited_reply(pipe, "edit shared shortcut", "err path not found");
         return;
     };
     let roots = allowed_shortcut_roots();
     if !crate::is_allowed_shortcut_path(&canon, &roots) {
-        write_line(pipe, "err path outside common Start Menu or Desktop");
+        audited_reply(pipe, "edit shared shortcut", "err path outside common Start Menu or Desktop");
         return;
     }
     match save_shortcut_com(&canon, &req.details, &roots, confirm_shortcut_change) {
         Ok(()) => {
-            write_line(pipe, "ok");
+            audited_reply(pipe, "edit shared shortcut", "ok");
         }
         Err(e) => {
             let msg = format!("{e}").replace(['\r', '\n'], " ");
-            write_line(pipe, &format!("err {msg}"));
+            audited_reply(pipe, "edit shared shortcut", &format!("err {msg}"));
         }
     }
 }
@@ -1104,32 +1123,32 @@ fn confirm_usb_change(id: &str, enable: bool) -> bool {
 /// `err <code>`.
 fn serve_usb_stop(pipe: HANDLE, letter: char) {
     let Some(disk) = disk_node(letter) else {
-        write_line(pipe, &format!("err {}", CR_NO_SUCH_DEVNODE.0));
+        audited_reply(pipe, "disable USB device", &format!("err {}", CR_NO_SUCH_DEVNODE.0));
         return;
     };
     let Some(parent) = parent_of(disk) else {
-        write_line(pipe, &format!("err {}", CR_NO_SUCH_DEVNODE.0));
+        audited_reply(pipe, "disable USB device", &format!("err {}", CR_NO_SUCH_DEVNODE.0));
         return;
     };
     let id = id_of(parent);
     if !id.to_ascii_uppercase().starts_with("USB\\") {
-        write_line(pipe, &format!("err {}", CR_ACCESS_DENIED.0));
+        audited_reply(pipe, "disable USB device", &format!("err {}", CR_ACCESS_DENIED.0));
         return;
     }
     if !confirm_usb_change(&id, false) {
-        write_line(pipe, &format!("err {}", CR_ACCESS_DENIED.0));
+        audited_reply(pipe, "disable USB device", &format!("err {}", CR_ACCESS_DENIED.0));
         return;
     }
     if !id_of(parent).eq_ignore_ascii_case(&id) {
-        write_line(pipe, &format!("err {}", CR_NO_SUCH_DEVNODE.0));
+        audited_reply(pipe, "disable USB device", &format!("err {}", CR_NO_SUCH_DEVNODE.0));
         return;
     }
     // SAFETY: `parent` is a device node found by Windows' device manager; the flag keeps Windows from showing its own UI
     let r = unsafe { CM_Disable_DevNode(parent, CM_DISABLE_UI_NOT_OK) };
     if r == CR_SUCCESS {
-        write_line(pipe, &format!("ok {id}"));
+        audited_reply(pipe, "disable USB device", &format!("ok {id}"));
     } else {
-        write_line(pipe, &format!("err {}", r.0));
+        audited_reply(pipe, "disable USB device", &format!("err {}", r.0));
     }
 }
 
@@ -1141,28 +1160,28 @@ fn serve_usb_resume(pipe: HANDLE, id: &str) {
     // SAFETY: writes one node number; the id buffer is NUL-terminated by `wide_str`
     let r = unsafe { CM_Locate_DevNodeW(&mut node, PCWSTR(wide_id.as_ptr()), CM_LOCATE_DEVNODE_NORMAL) };
     if r != CR_SUCCESS {
-        write_line(pipe, &format!("err {}", r.0));
+        audited_reply(pipe, "enable USB device", &format!("err {}", r.0));
         return;
     }
     let resolved = id_of(node);
     if !resolved.eq_ignore_ascii_case(id) || !resolved.to_ascii_uppercase().starts_with("USB\\") {
-        write_line(pipe, &format!("err {}", CR_ACCESS_DENIED.0));
+        audited_reply(pipe, "enable USB device", &format!("err {}", CR_ACCESS_DENIED.0));
         return;
     }
     if !confirm_usb_change(&resolved, true) {
-        write_line(pipe, &format!("err {}", CR_ACCESS_DENIED.0));
+        audited_reply(pipe, "enable USB device", &format!("err {}", CR_ACCESS_DENIED.0));
         return;
     }
     if !id_of(node).eq_ignore_ascii_case(&resolved) {
-        write_line(pipe, &format!("err {}", CR_NO_SUCH_DEVNODE.0));
+        audited_reply(pipe, "enable USB device", &format!("err {}", CR_NO_SUCH_DEVNODE.0));
         return;
     }
     // SAFETY: `node` is a located device node and was checked to be a USB device
     let r = unsafe { CM_Enable_DevNode(node, 0) };
     if r == CR_SUCCESS {
-        write_line(pipe, "ok");
+        audited_reply(pipe, "enable USB device", "ok");
     } else {
-        write_line(pipe, &format!("err {}", r.0));
+        audited_reply(pipe, "enable USB device", &format!("err {}", r.0));
     }
 }
 

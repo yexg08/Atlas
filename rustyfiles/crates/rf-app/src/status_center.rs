@@ -1152,6 +1152,49 @@ fn copy_out_of_archive(cx: &mut App, sources: Vec<std::path::PathBuf>, dest: std
     );
 }
 
+#[derive(Default)]
+struct TransferQueue {
+    active: usize,
+    next: u64,
+    pending: std::collections::VecDeque<(u64, Arc<AtomicBool>)>,
+}
+static TRANSFER_QUEUE: std::sync::LazyLock<(std::sync::Mutex<TransferQueue>, std::sync::Condvar)> =
+    std::sync::LazyLock::new(|| (std::sync::Mutex::new(TransferQueue::default()), std::sync::Condvar::new()));
+
+struct TransferSlot;
+impl TransferSlot {
+    fn wait(tracker: &Tracker) -> Option<Self> {
+        let (lock, changed) = &*TRANSFER_QUEUE;
+        let mut queue = lock.lock().unwrap();
+        let ticket = queue.next;
+        queue.next += 1;
+        queue.pending.push_back((ticket, tracker.paused.clone()));
+        (tracker.on_progress)(0, 0, Some(t!("Sırada bekliyor").to_string()));
+        loop {
+            if tracker.cancel.load(Ordering::Relaxed) {
+                queue.pending.retain(|(pending, _)| *pending != ticket);
+                changed.notify_all();
+                return None;
+            }
+            let next = queue.pending.iter().position(|(_, paused)| !paused.load(Ordering::Relaxed));
+            if queue.active < 2 && next.is_some_and(|index| queue.pending[index].0 == ticket) {
+                queue.pending.remove(next.expect("eligible ticket"));
+                queue.active += 1;
+                changed.notify_all();
+                (tracker.on_progress)(0, 0, None);
+                return Some(Self);
+            }
+            queue = changed.wait_timeout(queue, Duration::from_millis(200)).unwrap().0;
+        }
+    }
+}
+impl Drop for TransferSlot {
+    fn drop(&mut self) {
+        let (lock, changed) = &*TRANSFER_QUEUE;
+        lock.lock().unwrap().active -= 1;
+        changed.notify_all();
+    }
+}
 fn transfer_now(
     cx: &mut App,
     kind: Transfer,
@@ -1234,6 +1277,7 @@ fn transfer_now(
     let marker = mark.clone();
     let listed = sources.clone();
     let id = start_with_id(cx, title, move |t| {
+        let Some(_slot) = TransferSlot::wait(&t) else { return Ok(false); };
         let _arriving = Arriving::bringing(&dest, &sources);
         noted.note(kind, &sources, &dest);
         t.set_verify(verify);

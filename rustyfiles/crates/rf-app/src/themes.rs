@@ -44,6 +44,156 @@ pub fn dir() -> Option<PathBuf> {
     crate::settings::app_dir().map(|d| d.join("themes"))
 }
 
+fn plain(path: &Path, directory: bool) -> anyhow::Result<std::fs::Metadata> {
+    let metadata = std::fs::symlink_metadata(path)?;
+    anyhow::ensure!(!metadata.file_type().is_symlink() && metadata.is_dir() == directory, "Invalid theme entry");
+    #[cfg(windows)] {
+        use std::os::windows::fs::MetadataExt;
+        anyhow::ensure!(metadata.file_attributes() & 0x400 == 0, "Theme entries cannot be reparse points");
+    }
+    Ok(metadata)
+}
+
+/// Save the visible palette using the same portable theme format as imported folders.
+pub fn save_palette(mut palette: Palette) -> anyhow::Result<String> {
+    let base = dir().ok_or_else(|| anyhow::anyhow!("Theme folder unavailable"))?;
+    std::fs::create_dir_all(&base)?;
+    plain(&base, true)?;
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_millis();
+    let name = format!("Atlas-{stamp}");
+    let folder = base.join(&name);
+    let mode = if palette.dark { "dark" } else { "light" };
+    let mut text = format!("[{mode}]\n");
+    let channel = |number: f32| (number.clamp(0., 1.) * 255.).round() as u8;
+    for key in COLOR_KEYS {
+        if let Some(color) = field(&mut palette, key) {
+            let c: gpui_kit::Rgba = (*color).into();
+            text.push_str(&format!("{key} = \"#{:02x}{:02x}{:02x}{:02x}\"\n", channel(c.r), channel(c.g), channel(c.b), channel(c.a)));
+        }
+    }
+    std::fs::create_dir(&folder)?;
+    if let Err(error) = std::fs::write(folder.join("theme.toml"), text) {
+        let _ = std::fs::remove_dir(&folder);
+        return Err(error.into());
+    }
+    Ok(name)
+}
+pub fn palette_colors(mut palette: Palette) -> Vec<(&'static str, String)> {
+    let channel = |value: f32| (value.clamp(0., 1.) * 255.).round() as u8;
+    COLOR_KEYS.iter().filter_map(|&key| {
+        let color: gpui_kit::Rgba = (*field(&mut palette, key)?).into();
+        Some((key, format!("#{:02x}{:02x}{:02x}{:02x}", channel(color.r), channel(color.g), channel(color.b), channel(color.a))))
+    }).collect()
+}
+
+pub fn edit_color(name: &str, dark: bool, key: &str, value: &str) -> anyhow::Result<()> {
+    anyhow::ensure!(!name.is_empty() && !name.contains(['/', '\\', ':']) && name != "." && name != "..", "Invalid theme name");
+    anyhow::ensure!(COLOR_KEYS.contains(&key) && parse_hex(value).is_some(), "Use #RRGGBB or #RRGGBBAA");
+    let folder = dir().ok_or_else(|| anyhow::anyhow!("Theme folder unavailable"))?.join(name);
+    plain(&folder, true)?;
+    let file = folder.join("theme.toml");
+    let mut table = if file.exists() {
+        anyhow::ensure!(plain(&file, false)?.len() <= 128 * 1024, "Theme palette is too large");
+        toml_text(&std::fs::read(&file)?).ok_or_else(|| anyhow::anyhow!("Invalid palette encoding"))?.parse::<toml::Table>()?
+    } else { toml::Table::new() };
+    let mode = if dark { "dark" } else { "light" };
+    let colors = table.entry(mode).or_insert_with(|| toml::Value::Table(toml::Table::new()))
+        .as_table_mut().ok_or_else(|| anyhow::anyhow!("Invalid mode"))?;
+    colors.insert(key.to_owned(), toml::Value::String(value.trim().to_owned()));
+    if matches!(key, "text" | "window_bg" | "content_bg") {
+        let base = if dark { Palette::dark() } else { Palette::light() };
+        let get = |key: &str, default: Hsla| colors.get(key).and_then(|v| v.as_str()).and_then(parse_hex).unwrap_or(default);
+        let foreground = gpui_kit::Rgba::from(get("text", base.text));
+        for background in [get("window_bg", base.window_bg), get("content_bg", base.content_bg)] {
+            let background = gpui_kit::Rgba::from(background);
+            if foreground.a >= 0.99 && background.a >= 0.99 {
+                let luminance = |color: gpui_kit::Rgba| {
+                    let linear = |v: f32| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
+                    0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+                };
+                let (a,b) = (luminance(foreground), luminance(background));
+                anyhow::ensure!((a.max(b) + 0.05) / (a.min(b) + 0.05) >= 4.5, "Text contrast must be at least 4.5:1");
+            }
+        }
+    }
+    let temporary = folder.join(format!(".theme-{}.tmp", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_nanos()));
+    let result = (|| -> anyhow::Result<()> {
+        use std::io::Write;
+        let mut output = std::fs::OpenOptions::new().write(true).create_new(true).open(&temporary)?;
+        output.write_all(toml::to_string_pretty(&table)?.as_bytes())?;
+        output.sync_all()?;
+        drop(output);
+        std::fs::rename(&temporary, &file)?;
+        Ok(())
+    })();
+    if result.is_err() { let _ = std::fs::remove_file(&temporary); }
+    result?;
+    set("");
+    set(name);
+    Ok(())
+}
+/// Copy a theme into a new folder without overwriting any existing theme or copying executable content.
+pub fn transfer(source: &Path, destination_parent: &Path) -> anyhow::Result<String> {
+    plain(source, true)?;
+    plain(destination_parent, true)?;
+    let name = source.file_name().and_then(|name| name.to_str()).ok_or_else(|| anyhow::anyhow!("Invalid theme folder name"))?;
+    anyhow::ensure!(!name.is_empty() && !name.contains(['/', '\\', ':']) && name != "." && name != "..", "Invalid theme name");
+    let mut entries = Vec::new();
+    let palette = source.join("theme.toml");
+    if std::fs::symlink_metadata(&palette).is_ok() {
+        let metadata = plain(&palette, false)?;
+        anyhow::ensure!(metadata.len() <= 128 * 1024, "Theme palette is too large");
+        let colors = std::fs::read(&palette)?;
+        let text = toml_text(&colors).ok_or_else(|| anyhow::anyhow!("Invalid palette encoding"))?;
+        let table: toml::Table = text.parse()?;
+        for mode in ["dark", "light"] {
+            if let Some(value) = table.get(mode) {
+                let colors = value.as_table().ok_or_else(|| anyhow::anyhow!("Invalid palette mode"))?;
+                for (key, value) in colors {
+                    anyhow::ensure!(COLOR_KEYS.contains(&key.as_str()) && value.as_str().and_then(parse_hex).is_some(), "Invalid theme color: {key}");
+                }
+            }
+        }
+        parse_colors(&text).map_err(anyhow::Error::msg)?;
+        entries.push((PathBuf::from("theme.toml"), colors));
+    }
+    let icons = source.join("icons");
+    if std::fs::symlink_metadata(&icons).is_ok() {
+        plain(&icons, true)?;
+        let mut size = 0u64;
+        for entry in std::fs::read_dir(&icons)? {
+            let entry = entry?;
+            let path = entry.path();
+            let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or_default().to_ascii_lowercase();
+            if !ICON_EXTS.contains(&extension.as_str()) { continue; }
+            let metadata = plain(&path, false)?;
+            size = size.saturating_add(metadata.len());
+            anyhow::ensure!(entries.len() < 512 && size <= 32 * 1024 * 1024 && metadata.len() <= 4 * 1024 * 1024, "Theme icons exceed size limits");
+            let data = std::fs::read(&path)?;
+            anyhow::ensure!(data.len() as u64 == metadata.len(), "Theme entry changed during import");
+            entries.push((PathBuf::from("icons").join(entry.file_name()), data));
+        }
+    }
+    anyhow::ensure!(!entries.is_empty(), "No theme palette or supported icons found");
+    let destination = destination_parent.join(name);
+    std::fs::create_dir(&destination)?;
+    let result = (|| -> anyhow::Result<()> {
+        use std::io::Write;
+        if entries.iter().any(|(path, _)| path.starts_with("icons")) { std::fs::create_dir(destination.join("icons"))?; }
+        for (path, data) in &entries {
+            let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(destination.join(path))?;
+            file.write_all(data)?;
+        }
+        Ok(())
+    })();
+    if result.is_err() {
+        for (path, _) in &entries { let _ = std::fs::remove_file(destination.join(path)); }
+        let _ = std::fs::remove_dir(destination.join("icons"));
+        let _ = std::fs::remove_dir(&destination);
+    }
+    result?;
+    Ok(name.to_owned())
+}
 /// The theme folders there, by name.
 pub fn list() -> Vec<String> {
     let Some(d) = dir() else { return Vec::new() };

@@ -24,6 +24,23 @@ foreach ($entry in $manifest) {
     if ($item.Length -ne $entry.size -or (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $entry.sha256) { throw "Bundle integrity mismatch: $($entry.file)" }
 }
 
+if ($SignTool) {
+    $signedBundle = Join-Path $output 'signed-bundle'
+    New-Item -ItemType Directory -Path $signedBundle | Out-Null
+    foreach ($entry in $manifest) {
+        $source = Join-Path $Bundle $entry.file
+        $destination = Join-Path $signedBundle $entry.file
+        Copy-Item -LiteralPath $source -Destination $destination
+        if ([IO.Path]::GetExtension($destination) -in @('.exe','.dll')) {
+            & $SignTool sign /sha1 $CodeSigningCertificateThumbprint /fd SHA256 /tr 'http://timestamp.digicert.com' /td SHA256 $destination
+            if ($LASTEXITCODE -ne 0 -or (Get-AuthenticodeSignature -LiteralPath $destination).Status -ne 'Valid') { throw "Authenticode validation failed: $($entry.file)" }
+        }
+        $entry.size = (Get-Item -LiteralPath $destination).Length
+        $entry.sha256 = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    [IO.File]::WriteAllText((Join-Path $signedBundle 'SHA256.json'), (ConvertTo-Json -InputObject @($manifest) -Depth 5), [Text.UTF8Encoding]::new($false))
+    $Bundle = $signedBundle
+}
 $updater = Join-Path $Bundle 'atlas-update.exe'
 $publicKey = Join-Path $output 'release-public.key'
 $versionFile = Join-Path $output 'atlas-version.txt'

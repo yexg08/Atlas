@@ -200,6 +200,11 @@ pub(crate) fn helper(action: &'static str, run: impl FnOnce() -> Result<()>) -> 
     let started = Instant::now();
     let result = run();
     let code = result.err().unwrap_or(0);
+    atlas_runtime::audit_privileged("Atlas Task Manager", action, if code == 0 {
+        atlas_runtime::AuditOutcome::Completed
+    } else {
+        atlas_runtime::AuditOutcome::Failed(Some(code))
+    });
     if code != 0 {
         log::warn(action, log::code(code));
     }

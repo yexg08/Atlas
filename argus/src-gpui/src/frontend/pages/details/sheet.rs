@@ -300,6 +300,13 @@ impl Desktop {
             ),
             Fact::selectable("details-integrity", label("details.integrity"), integrity),
             Fact::selectable(
+                "details-signature", "Firma Authenticode (local)".into(),
+                info.and_then(|info| info.signature.as_deref()).map(|status| {
+                    if status == "verified" { "Verificada localmente".to_owned() }
+                    else { format!("No verificada ({status})") }
+                }).unwrap_or_else(missing),
+            ),
+            Fact::selectable(
                 "details-architecture",
                 label("details.architecture"),
                 architecture,

@@ -624,6 +624,7 @@ mod tests {
             name: "contoso.exe".into(),
             priority: Some(argus_core::actions::Priority::BelowNormal),
             efficiency: Some(true),
+            cpu_sets: None,
             enabled: true,
         });
 

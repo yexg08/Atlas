@@ -30,6 +30,8 @@ pub enum Operation {
         create_time: ProcessBirthMs,
         priority: Option<Priority>,
         efficiency: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cpu_sets: Option<CpuSets>,
     },
     Terminate {
         pid: u32,
@@ -208,6 +210,7 @@ pub(crate) struct ApplyRuleOp {
     pub create_time: ProcessBirthMs,
     pub priority: Option<Priority>,
     pub efficiency: Option<bool>,
+    pub cpu_sets: Option<CpuSets>,
 }
 impl RpcOperation for ApplyRuleOp {
     type Output = Result<(), ActionError>;
@@ -217,6 +220,7 @@ impl RpcOperation for ApplyRuleOp {
             create_time: self.create_time,
             priority: self.priority,
             efficiency: self.efficiency,
+            cpu_sets: self.cpu_sets,
         }
     }
     fn parse_reply(reply: Reply) -> crate::util::Result<Self::Output> {
@@ -229,15 +233,36 @@ impl RpcOperation for ApplyRuleOp {
 }
 
 impl Operation {
+    pub(crate) fn audit_operation(&self) -> Option<&'static str> {
+        Some(match self {
+            Self::RestoreTaskManager => "restore task manager",
+            Self::ApplyRule { .. } => "apply process rule",
+            Self::Terminate { .. } => "terminate process",
+            Self::Priority { .. } => "process priority",
+            Self::Efficiency { .. } => "efficiency mode",
+            Self::IoPriority { .. } => "I/O priority",
+            Self::MemoryPriority { .. } => "memory priority",
+            Self::CpuSets { .. } => "CPU affinity",
+            Self::Suspend { .. } => "suspend or resume process",
+            Self::ControlService { .. } => "control service",
+            Self::ServiceStartType { .. } | Self::ServiceStartTypeRegistry { .. } => "service startup type",
+            Self::DeleteService { .. } => "delete service",
+            Self::CloseConnection { .. } => "close connection",
+            Self::FindHandles { .. } => "find handles",
+            Self::DiskDetails { .. } => "read disk details",
+            _ => return None,
+        })
+    }
     pub(crate) fn confirmation_prompt(&self) -> Option<String> {
         let description = match self {
             Self::ApplyRule {
                 pid,
                 priority,
                 efficiency,
+                cpu_sets,
                 ..
             } => format!(
-                "Apply process rule to PID {pid} (priority {priority:?}, efficiency {efficiency:?})"
+                "Apply process rule to PID {pid} (priority {priority:?}, efficiency {efficiency:?}, CPU sets {cpu_sets:?})"
             ),
             Self::Terminate { pid, .. } => format!("Terminate process PID {pid}"),
             Self::Suspend { pid, suspend, .. } => format!(
@@ -280,6 +305,9 @@ impl Operation {
     }
 
     pub fn validate(&self) -> Result<(), ActionError> {
+        if let Self::ApplyRule { cpu_sets: Some(sets), .. } = self {
+            if !sets.settable() { return Err(ActionError::Refused); }
+        }
         match self {
             Self::DiskDetails { index } => {
                 if *index > 4095 {

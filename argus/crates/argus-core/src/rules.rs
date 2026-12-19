@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(windows)]
 use crate::actions;
-use crate::actions::{ActionError, Priority};
+use crate::actions::{ActionError, CpuSets, Priority};
 use crate::identity::ProcessBirthMs;
 #[cfg(windows)]
 use crate::process::ProcessRow;
@@ -23,6 +23,8 @@ pub struct ProcessRule {
     pub priority: Option<Priority>,
     /// `Some(true)` turns efficiency mode on, `Some(false)` off.
     pub efficiency: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpu_sets: Option<CpuSets>,
 }
 
 /// What a rule has done since Argus started (or since it was last edited).
@@ -41,6 +43,8 @@ pub struct RuleEngine {
     rules: Vec<ProcessRule>,
     /// Active rule (index into `rules`) by lowercase executable name.
     by_name: HashMap<String, usize>,
+    by_path: HashMap<String, usize>,
+    path_names: HashSet<String>,
     /// Process instances already checked.
     seen: HashSet<(u32, ProcessBirthMs)>,
     scratch_seen: HashSet<(u32, ProcessBirthMs)>,
@@ -52,12 +56,18 @@ pub struct RuleEngine {
 impl RuleEngine {
     pub fn set_rules(&mut self, rules: Vec<ProcessRule>) {
         self.by_name.clear();
+        self.by_path.clear();
+        self.path_names.clear();
         for (i, r) in rules.iter().enumerate() {
-            if r.enabled && (r.priority.is_some() || r.efficiency.is_some()) {
+            if r.enabled && (r.priority.is_some() || r.efficiency.is_some() || r.cpu_sets.is_some()) {
                 // The first rule for a name wins.
-                self.by_name
-                    .entry(r.name.trim().to_lowercase())
-                    .or_insert(i);
+                let name = r.name.trim().trim_matches('"').replace('/', "\\").to_lowercase();
+                if name.contains('\\') {
+                    if let Some(basename) = name.rsplit('\\').next() { self.path_names.insert(basename.to_owned()); }
+                    self.by_path.entry(name).or_insert(i);
+                } else {
+                    self.by_name.entry(name).or_insert(i);
+                }
             }
         }
         // An edited rule starts counting again.
@@ -71,6 +81,7 @@ impl RuleEngine {
                             && o.enabled == r.enabled
                             && o.priority == r.priority
                             && o.efficiency == r.efficiency
+                            && o.cpu_sets == r.cpu_sets
                     })
             })
         });
@@ -85,7 +96,7 @@ impl RuleEngine {
         self.apply_with(
             processes
                 .iter()
-                .map(|p| (p.pid, p.create_time, p.name.as_ref())),
+                .map(|p| (p.pid, p.create_time, p.name.as_ref(), p.path.as_deref())),
             apply_rule,
         );
     }
@@ -94,10 +105,10 @@ impl RuleEngine {
     /// route them through a privileged service without changing matching.
     pub fn apply_with<'a>(
         &mut self,
-        processes: impl IntoIterator<Item = (u32, ProcessBirthMs, &'a str)>,
+        processes: impl IntoIterator<Item = (u32, ProcessBirthMs, &'a str, Option<&'a str>)>,
         mut execute: impl FnMut(&ProcessRule, u32, ProcessBirthMs) -> Result<(), ActionError>,
     ) {
-        if self.by_name.is_empty() {
+        if self.by_name.is_empty() && self.by_path.is_empty() {
             // Nothing to do; adding a rule rechecks everything anyway.
             self.seen.clear();
             if self.seen.capacity() > 64 {
@@ -114,7 +125,7 @@ impl RuleEngine {
         self.scratch_seen.clear();
         self.scratch_seen.reserve(processes.size_hint().0);
         let mut name = String::new();
-        for (pid, created, process_name) in processes {
+        for (pid, created, process_name, process_path) in processes {
             let key = (pid, created);
             self.scratch_seen.insert(key);
             if !self.recheck && self.seen.contains(&key) {
@@ -129,7 +140,12 @@ impl RuleEngine {
                 // context-sensitive letters such as Greek final sigma.
                 name = process_name.to_lowercase();
             }
-            let Some(&i) = self.by_name.get(&name) else {
+            let matching_path = process_path.and_then(|path| self.by_path.get(&path.replace('/', "\\").to_lowercase()));
+            if process_path.is_none() && self.path_names.contains(&name) {
+                self.scratch_seen.remove(&key);
+                continue;
+            }
+            let Some(&i) = matching_path.or_else(|| self.by_name.get(&name)) else {
                 continue;
             };
             let rule = &self.rules[i];
@@ -180,6 +196,9 @@ pub fn apply_rule(
     if let Some(priority) = rule.priority {
         actions::set_priority(pid, create_time, priority)?;
     }
+    if let Some(sets) = rule.cpu_sets {
+        actions::set_cpu_sets(pid, create_time, sets)?;
+    }
     Ok(())
 }
 
@@ -188,6 +207,21 @@ mod tests {
     use super::{ProcessRule, RuleEngine};
     use crate::ProcessBirthMs;
 
+    #[test]
+    fn full_executable_profile_waits_for_path_and_ignores_same_name_elsewhere() {
+        let mut engine = RuleEngine::default();
+        engine.set_rules(vec![ProcessRule {
+            id: "game".into(), name: r"C:\Games\game.exe".into(), enabled: true,
+            priority: None, efficiency: None, cpu_sets: Some(crate::actions::CpuSets::Performance),
+        }]);
+        let mut applied = Vec::new();
+        engine.apply_with([(10, ProcessBirthMs::from_raw(1), "game.exe", None)], |_, pid, _| { applied.push(pid); Ok(()) });
+        engine.apply_with([
+            (10, ProcessBirthMs::from_raw(1), "game.exe", Some(r"c:\games\GAME.EXE")),
+            (11, ProcessBirthMs::from_raw(2), "game.exe", Some(r"C:\Other\game.exe")),
+        ], |_, pid, _| { applied.push(pid); Ok(()) });
+        assert_eq!(applied, [10]);
+    }
     #[test]
     fn unicode_case_variants_match_stored_rules_once_per_process() {
         for (saved, running) in [
@@ -203,14 +237,15 @@ mod tests {
                 enabled: true,
                 priority: None,
                 efficiency: Some(true),
+                cpu_sets: None,
             }]);
             let mut applied = Vec::new();
             for _ in 0..2 {
                 engine.apply_with(
                     [
-                        (1, ProcessBirthMs::from_raw(1), saved),
-                        (2, ProcessBirthMs::from_raw(2), running),
-                        (3, ProcessBirthMs::from_raw(3), "unrelated.exe"),
+                        (1, ProcessBirthMs::from_raw(1), saved, None),
+                        (2, ProcessBirthMs::from_raw(2), running, None),
+                        (3, ProcessBirthMs::from_raw(3), "unrelated.exe", None),
                     ],
                     |_, pid, _| {
                         applied.push(pid);

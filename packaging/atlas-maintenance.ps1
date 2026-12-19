@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('Check', 'Refresh', 'Remove', 'Rebind')][string]$Mode,
+    [Parameter(Mandatory)][ValidateSet('Check', 'Refresh', 'Remove', 'Rebind', 'Verify')][string]$Mode,
     [Parameter(Mandatory)][string]$ApplicationDirectory,
     [string]$PreviousDirectory
 )
@@ -23,6 +23,18 @@ function Invoke-AtlasHelper([string]$Name, [string[]]$Arguments) {
     if ($child.ExitCode -ne 0) { throw "$Name returned $($child.ExitCode)" }
 }
 
+function Test-CandidatePackage {
+    $expected = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll','atlas-update.exe')
+    $manifest = Get-Content -LiteralPath (Join-Path $application 'SHA256.json') -Raw | ConvertFrom-Json
+    foreach ($name in $expected) {
+        $entries = @($manifest | Where-Object file -eq $name)
+        if ($entries.Count -ne 1) { throw "Missing or duplicate package entry: $name" }
+        $item = Get-Item -LiteralPath (Join-Path $application $name)
+        if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -ne $entries[0].size) { throw "Invalid package entry: $name" }
+        if ((Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash -ine $entries[0].sha256) { throw "Package hash mismatch: $name" }
+    }
+    Invoke-AtlasHelper 'atlas.exe' @('--atlas-health-check')
+}
 function Get-AtlasTasks {
     $prefix = 'Atlas Files helper '
     $tasks = @(Get-ScheduledTask -TaskPath '\' | Where-Object { $_.TaskName.StartsWith($prefix, [StringComparison]::Ordinal) })
@@ -181,6 +193,7 @@ function Remove-AtlasStartupEntries {
 
 try {
     switch ($Mode) {
+        'Verify' { Test-CandidatePackage }
         'Check' {
             Assert-AtlasClosed
             Assert-WindowsIntegrationsDisabled -Upgrade

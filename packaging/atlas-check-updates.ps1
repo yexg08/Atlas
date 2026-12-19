@@ -1,4 +1,4 @@
-﻿param([switch]$Automatic, [switch]$SingleCheck, [int]$LauncherPid)
+param([switch]$Automatic, [switch]$SingleCheck, [int]$LauncherPid)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -107,9 +107,42 @@ function Start-RegisteredAtlas {
     $installed = Get-RegisteredApplication
     $executable = Join-Path $installed.Directory 'atlas.exe'
     if ((Get-Item -LiteralPath $executable).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Ejecutable de Atlas inseguro.' }
-    Start-Process -FilePath $executable
+    return (Start-Process -FilePath $executable -PassThru)
 }
 
+function Add-UpdateHistory([string]$Version, [ValidateSet('installed','recovered','failed')][string]$Outcome) {
+    if ($Version -notmatch '^\d+\.\d+\.\d+$') { return }
+    try {
+        $folder = Join-Path $env:LOCALAPPDATA 'Atlas'
+        [IO.Directory]::CreateDirectory($folder) | Out-Null
+        $path = Join-Path $folder 'update-history.txt'
+        $lines = if (Test-Path -LiteralPath $path -PathType Leaf) { @(Get-Content -LiteralPath $path -Tail 99 -ErrorAction SilentlyContinue) } else { @() }
+        $lines = @($lines) + ("$([DateTime]::UtcNow.ToString('o')) | $Version | $Outcome")
+        [IO.File]::WriteAllLines($path, [string[]]$lines, [Text.UTF8Encoding]::new($false))
+    } catch { }
+}
+function Start-VerifiedAtlas {
+    try { $process = Start-RegisteredAtlas } catch { return $false }
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+        $process.Refresh()
+        if ($process.HasExited) { return $false }
+        if ($process.MainWindowHandle -ne [IntPtr]::Zero) { return $true }
+        Start-Sleep -Milliseconds 500
+    }
+    # a slow launch is left running and cannot authorize a rollback
+    return $true
+}
+
+function Invoke-StartupRecovery {
+    $installed = Get-RegisteredApplication
+    $script = Join-Path $installed.Directory 'atlas-recovery.ps1'
+    if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { return $false }
+    if ((Get-Item -LiteralPath $script).Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+    $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $arguments = '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $script + '" -Apply'
+    $result = Start-Process -FilePath $powershell -Verb RunAs -ArgumentList $arguments -Wait -PassThru
+    return ($result.ExitCode -eq 0)
+}
 function Start-RegisteredFiles {
     $installed = Get-RegisteredApplication
     $executable = Join-Path $installed.Directory 'rustyfiles.exe'
@@ -191,22 +224,30 @@ function Invoke-UpdateCheck {
         $updated = Get-RegisteredApplication
         if ($updated.Version -ne $release.version) { throw 'La version registrada no coincide con la actualizacion.' }
         $progress.Form.Hide()
-        Show-Notice "Atlas $($updated.Version) se actualizo correctamente."
         $restart = $false
+        if (-not (Start-VerifiedAtlas)) {
+            if (-not (Invoke-StartupRecovery)) { throw 'La nueva version no inicio y no se pudo recuperar la anterior.' }
+            Add-UpdateHistory $updated.Version 'recovered'
+            Show-Notice 'Atlas recupero la version anterior porque la actualizacion no pudo iniciar.'
+            [void](Start-RegisteredAtlas)
+        } else {
+            Add-UpdateHistory $updated.Version 'installed'
+            Show-Notice "Atlas $($updated.Version) se actualizo correctamente."
+        }
         if ($restartFiles) {
             $restartFiles = $false
-            try { Start-RegisteredFiles } catch { Show-Notice 'La actualizacion termino. Abre Atlas Files desde el menu Inicio para continuar.' }
+            try { Start-RegisteredFiles } catch { Show-Notice 'Abre Atlas Files desde el menu Inicio para continuar.' }
         }
-        Start-RegisteredAtlas
         return 'Stop'
     } catch {
+        if ($release -and $release.version) { Add-UpdateHistory $release.version 'failed' }
         if ($progress) { $progress.Form.Hide() }
         if (-not $Automatic -or $package -or $restart) { Show-Notice "No se pudo actualizar Atlas. $($_.Exception.Message)" }
         if ($restartFiles) {
             try { Start-RegisteredFiles } catch { Show-Notice 'Abre Atlas Files desde el menu Inicio para continuar.' }
         }
         if ($restart) {
-            try { Start-RegisteredAtlas } catch { Show-Notice 'Abre Atlas desde el menu Inicio para continuar.' }
+            try { [void](Start-RegisteredAtlas) } catch { Show-Notice 'Abre Atlas desde el menu Inicio para continuar.' }
             return 'Stop'
         }
         return 'Continue'

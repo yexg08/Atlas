@@ -79,6 +79,7 @@ impl Executor for ServiceExecutor {
                 create_time: created,
                 priority: rule.priority,
                 efficiency: rule.efficiency,
+                cpu_sets: rule.cpu_sets,
             },
             Duration::from_secs(60),
         ) {
@@ -111,6 +112,7 @@ struct Target {
     pid: u32,
     created: ProcessBirthMs,
     name: Arc<str>,
+    path: Option<Arc<str>>,
 }
 
 #[derive(Default)]
@@ -189,7 +191,7 @@ impl RuleRunner {
                         }
                     }
                     engine.apply_with(
-                        targets.iter().map(|p| (p.pid, p.created, p.name.as_ref())),
+                        targets.iter().map(|p| (p.pid, p.created, p.name.as_ref(), p.path.as_deref())),
                         |rule, pid, created| {
                             let stale = {
                                 let control = state.0.lock().unwrap();
@@ -245,6 +247,7 @@ impl RuleRunner {
                     pid: p.pid,
                     created: p.create_time,
                     name: p.name.clone(),
+                    path: p.path.clone(),
                 })
                 .collect(),
         );
@@ -516,6 +519,7 @@ mod tests {
             enabled: true,
             priority: Some(Priority::Idle),
             efficiency: None,
+            cpu_sets: None,
         }
     }
 
@@ -524,6 +528,7 @@ mod tests {
             pid,
             created: ProcessBirthMs::from_raw(10),
             name: "EXAMPLE.EXE".into(),
+            path: None,
         }
     }
 

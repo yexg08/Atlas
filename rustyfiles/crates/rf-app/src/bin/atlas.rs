@@ -4,6 +4,7 @@ use atlas_runtime::{FILES_PRODUCT, Module, PRODUCT, SYSTEM_PRODUCT};
 use std::sync::Arc;
 use std::mem::size_of;
 use gpui_kit::*;
+use gpui_kit::prelude::FluentBuilder;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct IntegrationState {
@@ -11,6 +12,9 @@ struct IntegrationState {
     files_startup: bool,
     task_manager_default: bool,
     system_service: bool,
+    pawnio: bool,
+    files_helper: bool,
+    can_recover: bool,
 }
 
 #[cfg(windows)]
@@ -26,7 +30,33 @@ fn integration_state() -> IntegrationState {
         files_startup: rf_win::dialogs::starts_with_windows(),
         task_manager_default: expected.is_some_and(|path| taskmgr.eq_ignore_ascii_case(&format!("\"{}\" --task-manager", path.display()))),
         system_service: LOCAL_MACHINE.open(r"SYSTEM\CurrentControlSet\Services\AtlasSystemPrivileged").is_ok(),
+        pawnio: LOCAL_MACHINE.open(r"SYSTEM\CurrentControlSet\Services\PawnIO").is_ok(),
+        files_helper: files_helper_registered(),
+        can_recover: LOCAL_MACHINE.open(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Atlas").and_then(|key| key.get_string("PreviousInstallLocation")).is_ok_and(|path| !path.is_empty()),
     }
+}
+
+#[cfg(windows)]
+fn files_helper_registered() -> bool {
+    use std::{sync::{Mutex, OnceLock}, time::{Duration, Instant}};
+    static CACHE: OnceLock<Mutex<(Instant, bool)>> = OnceLock::new();
+    let now = Instant::now();
+    let mut cached = CACHE.get_or_init(|| Mutex::new((now - Duration::from_secs(60), false))).lock().unwrap();
+    if cached.0.elapsed() >= Duration::from_secs(60) {
+        cached.1 = rf_elevate::win::user_sid().is_some_and(|sid| rf_elevate::win::task_exists(&sid));
+        cached.0 = now;
+    }
+    cached.1
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Section { #[default] Home, Files, System, Integrations, Security, Updates, Diagnostics }
+impl Section {
+    const ALL: [(Self, &'static str); 7] = [
+        (Self::Home, "Inicio"), (Self::Files, "Atlas Files"), (Self::System, "Atlas Task Manager"),
+        (Self::Integrations, "Integraciones"), (Self::Security, "Seguridad"),
+        (Self::Updates, "Actualizaciones"), (Self::Diagnostics, "Diagnóstico"),
+    ];
+    fn title(self) -> &'static str { Self::ALL.iter().find(|(section, _)| *section == self).unwrap().1 }
 }
 
 struct AtlasHome {
@@ -37,18 +67,24 @@ struct AtlasHome {
     version: String,
     logo: Option<Arc<RenderImage>>,
     integration: IntegrationState,
+    section: Section,
+    history: Vec<String>,
+    sampling: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl AtlasHome {
     fn new(cx: &mut Context<Self>) -> Self {
+        let sampling = Arc::new(std::sync::atomic::AtomicBool::new(true));
         #[cfg(windows)]
         {
             use futures::StreamExt;
             let (mut tx, mut rx) = futures::channel::mpsc::channel(1);
+            let active = sampling.clone();
             std::thread::spawn(move || {
                 let mut previous = system_times();
                 loop {
-                    std::thread::sleep(std::time::Duration::from_secs(5));
+                    let interval = if active.load(std::sync::atomic::Ordering::Relaxed) { 5 } else { 15 };
+                    std::thread::sleep(std::time::Duration::from_secs(interval));
                     let current = system_times();
                     let cpu = previous.zip(current).and_then(|(a, b)| cpu_usage(a, b));
                     previous = current;
@@ -87,7 +123,17 @@ impl AtlasHome {
         let integration = integration_state();
         #[cfg(not(windows))]
         let integration = IntegrationState::default();
-        Self { status: "Listo".into(), launching: false, cpu: None, memory, version, logo, integration }
+        Self { status: "Listo".into(), launching: false, cpu: None, memory, version, logo, integration, section: Section::Home, history: Vec::new(), sampling }
+    }
+
+    fn load_history(&mut self, cx: &mut Context<Self>) {
+        self.history = vec!["Consultando historial…".into()];
+        let updates = self.section == Section::Updates;
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let values = cx.background_executor().spawn(async move { if updates { read_update_history() } else { read_audit_history() } }).await;
+            let _ = this.update(cx, |view, cx| { view.history = values; cx.notify(); });
+        }).detach();
     }
 
     fn open(&mut self, module: Module, cx: &mut Context<Self>) {
@@ -111,81 +157,139 @@ impl AtlasHome {
 
 impl Render for AtlasHome {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let surface = rgb(0x202020);
-        let text = rgb(0xf4f4f4);
-        let muted = rgb(0xb9b9b9);
-        let line = rgb(0x414141);
-        let metric = |label: &'static str, value: Option<f32>| {
-            div().flex().flex_col().gap_2().flex_1().min_w_0()
-                .child(div().text_sm().text_color(muted).child(label))
-                .child(div().text_size(px(30.)).font_weight(FontWeight::SEMIBOLD)
-                    .child(value.map_or_else(|| "—".into(), |v| format!("{v:.0}%"))))
-                .child(div().h(px(6.)).rounded_full().bg(line).child(
-                    div().h_full().rounded_full().bg(text).w(relative(value.unwrap_or(0.) / 100.))))
-        };
-        let module = |id: &'static str, title: &'static str, description: &'static str, integration: String, target: Module, cx: &mut Context<Self>| {
-            div().id(id).flex().flex_col().flex_1().min_w_0().gap_3().p_5().rounded(px(12.))
-                .bg(surface).border_1().border_color(line).hover(|s| s.border_color(text))
-                .cursor_pointer().role(Role::Button).aria_label(title).tab_index(0)
-                .child(div().text_size(px(25.)).font_weight(FontWeight::SEMIBOLD).child(title))
-                .child(div().text_sm().text_color(muted).child(description))
-                .child(div().text_xs().text_color(muted).child(integration))
-                .child(div().mt_auto().pt_3().text_sm().font_weight(FontWeight::SEMIBOLD).child("Abrir módulo"))
-                .on_click(cx.listener(move |view, _, _, cx| view.open(target, cx)))
-        };
-        let shortcut = |id: &'static str, title: &'static str, target: Module, cx: &mut Context<Self>| {
-            div().id(id).role(Role::Button).aria_label(title).px_3().py_2().rounded(px(6.))
-                .border_1().border_color(line).text_sm().cursor_pointer().tab_index(0)
-                .hover(|s| s.bg(surface)).child(title)
-                .on_click(cx.listener(move |view, _, _, cx| view.open(target, cx)))
-        };
-        let mut header = div().flex().items_center().gap_3();
-        if let Some(logo) = &self.logo {
-            header = header.child(img(logo.clone()).size(px(56.)).flex_shrink_0());
+        self.sampling.store(self.section == Section::Home, std::sync::atomic::Ordering::Relaxed);
+        let surface = rgb(0x1c1e22);
+        let text = rgb(0xf4f5f6);
+        let muted = rgb(0xb2b7c1);
+        let line = rgb(0x32363e);
+        let accent = rgb(0x9ec4ff);
+        let yes = |value| if value { "Configurado" } else { "Sin configurar" };
+        let metric = |label: &'static str, value: Option<f32>| div().flex().flex_col().gap_3().flex_1().min_w_0().p_4().bg(surface).rounded(px(8.))
+            .child(div().text_sm().text_color(muted).child(label))
+            .child(div().text_size(px(34.)).font_weight(FontWeight::SEMIBOLD).child(value.map_or_else(|| "—".into(), |v| format!("{v:.0}%"))))
+            .child(div().h(px(5.)).rounded_full().bg(line).child(div().h_full().rounded_full().bg(accent).w(relative(value.unwrap_or(0.) / 100.))));
+        let button = |id: &'static str, title: &'static str, target: Module, cx: &mut Context<Self>| div().id(id).role(Role::Button).aria_label(title).tab_index(0).cursor_pointer().px_3().py_2().rounded(px(6.))
+            .border_1().border_color(line).hover(|s| s.bg(surface).border_color(accent)).text_sm().child(title)
+            .on_click(cx.listener(move |view, _, _, cx| view.open(target, cx)));
+        let row = |label: &'static str, value: String| div().flex().items_center().justify_between().gap_4().py_3().border_b_1().border_color(line)
+            .child(div().text_sm().child(label)).child(div().text_sm().text_color(muted).child(value));
+        let mut nav = div().w(px(205.)).flex_shrink_0().bg(rgb(0x141619)).p_4().flex().flex_col().gap_1();
+        let mut brand = div().flex().items_center().gap_2().pb_5().pt_2();
+        if let Some(logo) = &self.logo { brand = brand.child(img(logo.clone()).size(px(36.))); }
+        nav = nav.child(brand.child(div().text_size(px(24.)).font_weight(FontWeight::BOLD).child(PRODUCT)));
+        for (index, (section, title)) in Section::ALL.into_iter().enumerate() {
+            let selected = self.section == section;
+            nav = nav.child(div().id(("atlas-nav", index)).role(Role::Button).aria_label(title).tab_index(0)
+                .px_3().py_2().rounded(px(6.)).cursor_pointer().text_sm()
+                .when(selected, |d| d.bg(rgb(0x293747)).text_color(accent).font_weight(FontWeight::SEMIBOLD))
+                .when(!selected, |d| d.text_color(muted).hover(|s| s.bg(surface)))
+                .child(title).on_click(cx.listener(move |view, _, _, cx| {
+                    view.section = section;
+                    if matches!(section, Section::Security | Section::Updates) { view.load_history(cx); }
+                    cx.notify();
+                })));
         }
-        div().size_full().flex().flex_col().bg(rgb(0x111111)).text_color(text).p_8().gap_5()
-            .child(div().flex().items_center().justify_between()
-                .child(header.child(div().text_size(px(34.)).font_weight(FontWeight::BOLD).child(PRODUCT)))
-                .child(div().text_sm().text_color(muted).child(format!("Versión {}", self.version))))
-            .child(div().flex().flex_col().gap_2()
-                .child(div().text_size(px(23.)).font_weight(FontWeight::SEMIBOLD).child("Estado del equipo"))
-                .child(div().flex().gap_6().p_5().rounded(px(10.)).border_1().border_color(line)
-                    .child(metric("Procesador", self.cpu)).child(metric("Memoria", self.memory))))
-            .child(div().flex().gap_4()
-                .child(module("files", FILES_PRODUCT, "Explorador, búsqueda, Dock y vista previa de archivos.", format!("{} / {}", if self.integration.files_default { "Explorador principal" } else { "Explorador opcional" }, if self.integration.files_startup { "Inicio activado" } else { "Inicio manual" }), Module::Files, cx))
-                .child(module("system", SYSTEM_PRODUCT, "Procesos, rendimiento, servicios, sensores y red.", format!("{} / {}", if self.integration.task_manager_default { "Administrador principal" } else { "Administrador opcional" }, if self.integration.system_service { "Servicio configurado" } else { "Servicio sin configurar" }), Module::System, cx)))
-            .child(div().flex().flex_col().gap_2().border_t_1().border_color(line).pt_4()
-                .child(div().font_weight(FontWeight::SEMIBOLD).child("Configuración y permisos"))
-                .child(div().text_sm().text_color(muted).child("Gestiona las funciones administrativas y la integración con Windows."))
-                .child(div().flex().gap_2()
-                    .child(shortcut("files-permissions", "Atlas Files", Module::FilesPermissions, cx))
-                    .child(shortcut("system-permissions", "Atlas Task Manager", Module::SystemPermissions, cx))
-                    .child(shortcut("dock-settings", "Dock y escritorio", Module::DockSettings, cx))
-                    .child(div().id("default-applications").role(Role::Button).aria_label("Aplicaciones predeterminadas")
-                        .px_3().py_2().rounded(px(6.)).border_1().border_color(line).text_sm().cursor_pointer().tab_index(0)
-                        .hover(|s| s.bg(surface)).child("Predeterminadas")
-                        .on_click(cx.listener(|view, _, _, cx| {
-                            #[cfg(windows)]
-                            {
-                                view.status = match open_default_applications() {
-                                    Ok(()) => "Configuración de aplicaciones abierta".into(),
-                                    Err(error) => format!("No se pudo abrir la configuración. {error}"),
-                                };
-                                cx.notify();
-                            }
-                        })))))
-            .child(div().mt_auto().flex().items_center().justify_between().border_t_1().border_color(line).pt_3()
-                .child(div().text_sm().text_color(muted).child(self.status.clone()))
-                .child(div().id("check-updates").role(Role::Button).aria_label("Buscar actualizaciones")
-                    .tab_index(0).cursor_pointer().text_sm().px_3().py_2().rounded(px(6.))
-                    .hover(|s| s.bg(surface)).child("Buscar actualizaciones")
-                    .on_click(|_, _, _| {
-                        #[cfg(windows)]
-                        start_update_monitor(false);
-                    })))
+        nav = nav.child(div().mt_auto().text_xs().text_color(muted).child(format!("Atlas {}", self.version)));
+        let integration_button = |cx: &mut Context<Self>| div().id("default-applications").role(Role::Button).aria_label("Cambiar aplicaciones predeterminadas")
+            .px_3().py_2().rounded(px(6.)).border_1().border_color(line).cursor_pointer().tab_index(0).hover(|s| s.bg(surface))
+            .text_sm().child("Cambiar aplicaciones predeterminadas")
+            .on_click(cx.listener(|view, _, _, cx| {
+                #[cfg(windows)] { view.status = match open_default_applications() { Ok(()) => "Configuración abierta".into(), Err(error) => error.to_string() }; cx.notify(); }
+            }));
+        let update_button = || div().id("check-updates").role(Role::Button).aria_label("Buscar actualizaciones").tab_index(0).cursor_pointer()
+            .px_3().py_2().rounded(px(6.)).border_1().border_color(line).hover(|s| s.bg(surface)).text_sm().child("Buscar actualizaciones")
+            .on_click(|_, _, _| { #[cfg(windows)] start_update_monitor(false); });
+        let mut body = div().id("atlas-content").flex_1().min_w_0().min_h_0().overflow_y_scroll().flex().flex_col().gap_4().p_6()
+            .child(div().text_size(px(28.)).font_weight(FontWeight::SEMIBOLD).child(self.section.title()));
+        let history = |lines: &[String]| {
+            let mut list = div().flex().flex_col().gap_1();
+            for item in lines.iter().take(30) { list = list.child(div().py_2().border_b_1().border_color(line).text_xs().text_color(muted).child(item.clone())); }
+            list
+        };
+        match self.section {
+            Section::Home => {
+                body = body.child(div().text_sm().text_color(muted).child("Estado del equipo"))
+                    .child(div().flex().gap_3().child(metric("Procesador", self.cpu)).child(metric("Memoria", self.memory)))
+                    .child(row(FILES_PRODUCT, if self.integration.files_default { "Explorador predeterminado" } else { "Explorador opcional" }.into()))
+                    .child(button("home-files", "Abrir Atlas Files", Module::Files, cx))
+                    .child(row(SYSTEM_PRODUCT, if self.integration.task_manager_default { "Administrador predeterminado" } else { "Administrador opcional" }.into()))
+                    .child(button("home-system", "Abrir Atlas Task Manager", Module::System, cx));
+            }
+            Section::Files => {
+                body = body.child(row("Explorador predeterminado", yes(self.integration.files_default).into()))
+                    .child(row("Inicio con Windows", yes(self.integration.files_startup).into()))
+                    .child(button("files-open", "Abrir explorador", Module::Files, cx))
+                    .child(button("files-settings", "Configuración avanzada", Module::FilesPermissions, cx))
+                    .child(button("files-dock", "Dock y escritorio", Module::DockSettings, cx))
+                    .child(button("files-appearance", "Apariencia y temas", Module::FilesAppearance, cx));
+            }
+            Section::System => {
+                body = body.child(row("Administrador predeterminado", yes(self.integration.task_manager_default).into()))
+                    .child(row("Servicio privilegiado", yes(self.integration.system_service).into()))
+                    .child(button("system-open", "Abrir administrador de tareas", Module::System, cx))
+                    .child(button("system-startup", "Aplicaciones de inicio", Module::SystemStartup, cx))
+                    .child(button("system-services", "Servicios de Windows", Module::SystemServices, cx))
+                    .child(button("system-settings", "Configuración y perfiles", Module::SystemPermissions, cx));
+            }
+            Section::Integrations => {
+                body = body.child(row("Atlas Files", yes(self.integration.files_default).into()))
+                    .child(row("Atlas Task Manager", yes(self.integration.task_manager_default).into()))
+                    .child(row("Inicio de Atlas Files", yes(self.integration.files_startup).into()))
+                    .child(integration_button(cx)).child(button("integration-dock", "Configurar arranque y Dock", Module::DockSettings, cx))
+                    .child(button("integration-system", "Configurar arranque del administrador", Module::SystemPermissions, cx));
+            }
+            Section::Security => {
+                body = body.child(row("Auxiliar de Atlas Files", yes(self.integration.files_helper).into()))
+                    .child(row("Servicio administrativo", yes(self.integration.system_service).into()))
+                    .child(row("Registro de PawnIO", yes(self.integration.pawnio).into()))
+                    .child(button("security-files", "Permisos de Atlas Files", Module::FilesPermissions, cx))
+                    .child(button("security-system", "Permisos y sensores", Module::SystemPermissions, cx))
+                    .child(div().font_weight(FontWeight::SEMIBOLD).child("Operaciones privilegiadas recientes"))
+                    .child(history(&self.history));
+            }
+            Section::Updates => {
+                body = body.child(row("Versión instalada", self.version.clone())).child(update_button())
+                    .child(div().text_sm().text_color(muted).child("Las actualizaciones verifican la firma y conservan una versión de recuperación cuando está disponible."))
+                    .child(div().font_weight(FontWeight::SEMIBOLD).child("Historial de actualizaciones"))
+                    .child(history(&self.history));
+                if self.integration.can_recover {
+                    body = body.child(div().text_sm().text_color(muted).child("Para recuperar la versión anterior, cierra Atlas y sus módulos y usa Recuperar versión anterior en el menú Inicio."));
+                }
+            }
+            Section::Diagnostics => {
+                body = body.child(row("Auxiliar de Atlas Files", yes(self.integration.files_helper).into()))
+                    .child(row("Servicio de sistema", yes(self.integration.system_service).into()))
+                    .child(row("PawnIO registrado", yes(self.integration.pawnio).into()))
+                    .child(button("diagnostics-system", "Diagnóstico y reparación de servicio", Module::SystemPermissions, cx))
+                    .child(button("diagnostics-files", "Diagnóstico y reparación de archivos", Module::FilesPermissions, cx))
+                    .child(integration_button(cx)).child(update_button());
+            }
+        }
+        body = body.child(div().mt_auto().pt_3().border_t_1().border_color(line).text_xs().text_color(muted).child(self.status.clone()));
+        div().size_full().flex().bg(rgb(0x101215)).text_color(text).child(nav).child(body)
     }
 }
 
+fn read_update_history() -> Vec<String> {
+    let lines: Vec<_> = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from)
+        .map(|root| root.join("Atlas/update-history.txt"))
+        .filter(|path| std::fs::metadata(path).is_ok_and(|meta| meta.len() <= 128 * 1024))
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .map(|text| text.lines().rev().take(30).map(str::to_owned).collect()).unwrap_or_default();
+    if lines.is_empty() { vec!["No hay actualizaciones registradas.".into()] } else { lines }
+}
+#[cfg(windows)]
+fn read_audit_history() -> Vec<String> {
+    use std::{os::windows::process::CommandExt, path::PathBuf, process::Command};
+    let Some(root) = std::env::var_os("SystemRoot").map(PathBuf::from) else { return vec!["No se puede consultar el historial".into()] };
+    let command = r#"[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Atlas Privileged'} -MaxEvents 30 -ErrorAction SilentlyContinue | ForEach-Object { [string]$_.TimeCreated + '  ' + [string]$_.Properties[0].Value }"#;
+    let output = Command::new(root.join("System32/WindowsPowerShell/v1.0/powershell.exe"))
+        .args(["-NoProfile", "-NonInteractive", "-Command", command]).creation_flags(0x08000000).output();
+    let lines: Vec<_> = output.ok().map(|result| String::from_utf8_lossy(&result.stdout).lines().filter(|line| !line.trim().is_empty()).map(str::to_owned).collect()).unwrap_or_default();
+    if lines.is_empty() { vec!["No hay operaciones registradas.".into()] } else { lines }
+}
+#[cfg(not(windows))]
+fn read_audit_history() -> Vec<String> { vec!["Historial disponible en Windows.".into()] }
 #[cfg(windows)]
 fn system_times() -> Option<[u64; 3]> {
     use windows::Win32::{Foundation::FILETIME, System::Threading::GetSystemTimes};
@@ -242,6 +346,12 @@ fn start_update_monitor(automatic: bool) {
     let _ = command.creation_flags(0x08000000).spawn();
 }
 fn main() {
+    if std::env::args().skip(1).eq(["--atlas-health-check"]) {
+        use gpui_kit::{AssetSource, assets::AllAssets};
+        let valid = ["icons/folder.svg", "icons/search.svg", "icons/settings.svg", "icons/recycle.svg"].into_iter()
+            .all(|path| AllAssets.load(path).ok().flatten().is_some_and(|data| !data.is_empty()));
+        std::process::exit(if valid { 0 } else { 1 });
+    }
     #[cfg(windows)]
     if let Err(error) = atlas_runtime::require_standard_token() {
         rf_win::single_instance::notice(PRODUCT, &format!("Abre Atlas con permisos normales de usuario. {error}"));

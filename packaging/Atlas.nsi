@@ -24,6 +24,8 @@ Var NewCreated
 Var RefreshStarted
 Var RegistrationStarted
 Var RebindStarted
+Var PreviousBackup
+Var PreviousBackupVersion
 
 !define MUI_ICON "${__FILEDIR__}\..\branding\atlas.ico"
 !define MUI_UNICON "${__FILEDIR__}\..\branding\atlas.ico"
@@ -57,12 +59,15 @@ Var RebindStarted
     Delete "${DIR}\atlas-maintenance.ps1"
     Delete "${DIR}\atlas-integrations.ps1"
     Delete "${DIR}\atlas-check-updates.ps1"
+    Delete "${DIR}\atlas-recovery.ps1"
     Delete "${DIR}\uninstall.exe"
     RMDir /REBOOTOK "${DIR}"
 !macroend
 
 !macro RegisterAtlas DIR VERSION
     WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "Atlas"
+    WriteRegExpandStr HKLM "SYSTEM\CurrentControlSet\Services\EventLog\Application\Atlas Privileged" "EventMessageFile" "%SystemRoot%\System32\EventCreate.exe"
+    WriteRegDWORD HKLM "SYSTEM\CurrentControlSet\Services\EventLog\Application\Atlas Privileged" "TypesSupported" 7
     WriteRegStr HKLM "${UNINSTALL_KEY}" "Publisher" "Atlas contributors"
     WriteRegStr HKLM "${UNINSTALL_KEY}" "MainBinaryName" "argus.exe"
     WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayIcon" "${DIR}\atlas.exe"
@@ -110,6 +115,8 @@ Function .onInit
     StrCpy $RebindStarted 0
     ReadRegStr $OldDirectory HKLM "${UNINSTALL_KEY}" "InstallLocation"
     ReadRegStr $OldVersion HKLM "${UNINSTALL_KEY}" "DisplayVersion"
+    ReadRegStr $PreviousBackup HKLM "${UNINSTALL_KEY}" "PreviousInstallLocation"
+    ReadRegStr $PreviousBackupVersion HKLM "${UNINSTALL_KEY}" "PreviousDisplayVersion"
     System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR") i.r0'
     ${If} $0 != -1
         IntOp $1 $0 & 0x400
@@ -142,6 +149,16 @@ Function .onInit
         Abort
     ${EndIf}
     System::Call 'kernel32::GetFileAttributesW(w "$NewDirectory") i.r0'
+    ${If} $0 != -1
+        ReadRegStr $1 HKLM "${UNINSTALL_KEY}" "FailedInstallLocation"
+        ${If} $1 == $NewDirectory
+            IntOp $1 $0 & 0x400
+            ${If} $1 == 0
+                !insertmacro RemoveKnownFiles "$NewDirectory"
+                System::Call 'kernel32::GetFileAttributesW(w "$NewDirectory") i.r0'
+            ${EndIf}
+        ${EndIf}
+    ${EndIf}
     ${If} $0 != -1
         MessageBox MB_ICONSTOP "Ya existe la carpeta de esta version."
         Abort
@@ -200,9 +217,17 @@ Section "Atlas" SEC_MAIN
     File "${__FILEDIR__}\atlas-maintenance.ps1"
     File "${__FILEDIR__}\atlas-integrations.ps1"
     File "${__FILEDIR__}\atlas-check-updates.ps1"
+    File "${__FILEDIR__}\atlas-recovery.ps1"
     IfErrors InstallFailed
     WriteUninstaller "$NewDirectory\uninstall.exe"
     IfErrors InstallFailed
+    ClearErrors
+    StrCpy $0 1
+    ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "$NewDirectory\atlas-maintenance.ps1" -Mode Verify -ApplicationDirectory "$NewDirectory"' $0
+    ${If} $0 != 0
+    ${OrIf} ${Errors}
+        Goto InstallFailed
+    ${EndIf}
 
     ${If} $OldDirectory != ""
         StrCpy $RefreshStarted 1
@@ -226,8 +251,23 @@ Section "Atlas" SEC_MAIN
     ClearErrors
     !insertmacro RegisterAtlas "$NewDirectory" "${ATLAS_VERSION}"
     IfErrors InstallFailed
+    DeleteRegValue HKLM "${UNINSTALL_KEY}" "FailedInstallLocation"
+    DeleteRegValue HKLM "${UNINSTALL_KEY}" "FailedDisplayVersion"
     ${If} $OldDirectory != ""
-        !insertmacro RemoveKnownFiles "$OldDirectory"
+        WriteRegStr HKLM "${UNINSTALL_KEY}" "PreviousInstallLocation" "$OldDirectory"
+        WriteRegStr HKLM "${UNINSTALL_KEY}" "PreviousDisplayVersion" "$OldVersion"
+        CreateShortCut "$SMPROGRAMS\Atlas\Recuperar version anterior.lnk" "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "$NewDirectory\atlas-recovery.ps1" -Apply'
+        ${If} $PreviousBackup != ""
+        ${AndIf} $PreviousBackup == "$PROGRAMFILES64\Atlas\app-$PreviousBackupVersion"
+        ${AndIf} $PreviousBackup != $OldDirectory
+        ${AndIf} $PreviousBackup != $NewDirectory
+            System::Call 'kernel32::GetFileAttributesW(w "$PreviousBackup") i.r0'
+            IntOp $1 $0 & 0x400
+            ${If} $0 != -1
+            ${AndIf} $1 == 0
+                !insertmacro RemoveKnownFiles "$PreviousBackup"
+            ${EndIf}
+        ${EndIf}
     ${ElseIfNot} ${Silent}
         ClearErrors
         StrCpy $0 1
@@ -270,6 +310,7 @@ Section "Atlas" SEC_MAIN
                 Delete "$SMPROGRAMS\Atlas\Atlas Files.lnk"
                 Delete "$SMPROGRAMS\Atlas\Atlas Task Manager.lnk"
                 Delete "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk"
+    Delete "$SMPROGRAMS\Atlas\Recuperar version anterior.lnk"
                 Delete "$DESKTOP\Atlas.lnk"
                 RMDir "$SMPROGRAMS\Atlas"
             ${EndIf}
@@ -296,6 +337,8 @@ Function un.onInit
     SetShellVarContext all
     ReadRegStr $NewDirectory HKLM "${UNINSTALL_KEY}" "InstallLocation"
     ReadRegStr $OldVersion HKLM "${UNINSTALL_KEY}" "DisplayVersion"
+    ReadRegStr $PreviousBackup HKLM "${UNINSTALL_KEY}" "PreviousInstallLocation"
+    ReadRegStr $PreviousBackupVersion HKLM "${UNINSTALL_KEY}" "PreviousDisplayVersion"
     ${If} $NewDirectory != "$PROGRAMFILES64\Atlas\app-$OldVersion"
     ${OrIf} $NewDirectory != $INSTDIR
         MessageBox MB_ICONSTOP "La ruta del desinstalador no coincide con Atlas."
@@ -331,8 +374,19 @@ Section "Uninstall"
     Delete "$SMPROGRAMS\Atlas\Atlas Files.lnk"
     Delete "$SMPROGRAMS\Atlas\Atlas Task Manager.lnk"
     Delete "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk"
+    Delete "$SMPROGRAMS\Atlas\Recuperar version anterior.lnk"
     RMDir "$SMPROGRAMS\Atlas"
     Delete "$DESKTOP\Atlas.lnk"
+    ${If} $PreviousBackup != ""
+    ${AndIf} $PreviousBackup == "$PROGRAMFILES64\Atlas\app-$PreviousBackupVersion"
+    ${AndIf} $PreviousBackup != $NewDirectory
+        System::Call 'kernel32::GetFileAttributesW(w "$PreviousBackup") i.r0'
+        IntOp $1 $0 & 0x400
+        ${If} $0 != -1
+        ${AndIf} $1 == 0
+            !insertmacro RemoveKnownFiles "$PreviousBackup"
+        ${EndIf}
+    ${EndIf}
     DeleteRegKey HKLM "${UNINSTALL_KEY}"
     !insertmacro RemoveKnownFiles "$NewDirectory"
     RMDir "$PROGRAMFILES64\Atlas"

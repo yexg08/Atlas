@@ -325,6 +325,7 @@ mod tests {
             enabled: true,
             priority: None,
             efficiency: Some(true),
+            cpu_sets: None,
         }
     }
 

@@ -87,6 +87,7 @@ pub struct ProcessDetails {
     /// False when the process could not be opened (usually needs admin).
     pub accessible: bool,
     pub command_line: Option<String>,
+    pub signature: Option<String>,
     pub user: Option<String>,
     pub integrity: Option<Integrity>,
     pub elevated: Option<bool>,
@@ -176,6 +177,7 @@ mod native {
         d.command_line = command_line(handle.0);
         d.architecture = architecture(handle.0);
         d.priority_class = priority_class(handle.0);
+        d.signature = image_path(handle.0).map(|image| image_signature(&image));
 
         let mut token = HANDLE::default();
         if unsafe { OpenProcessToken(handle.0, TOKEN_QUERY, &mut token) }.is_ok() {
@@ -191,11 +193,15 @@ mod native {
     pub fn image_path_of(pid: u32) -> Option<String> {
         let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
         let handle = OwnedHandle(handle);
+        image_path(handle.0)
+    }
+
+    fn image_path(handle: HANDLE) -> Option<String> {
         let mut image = vec![0u16; 32768];
         let mut len = image.len() as u32;
         unsafe {
             QueryFullProcessImageNameW(
-                handle.0,
+                handle,
                 PROCESS_NAME_WIN32,
                 PWSTR(image.as_mut_ptr()),
                 &mut len,
@@ -205,6 +211,31 @@ mod native {
         Some(String::from_utf16_lossy(&image[..len as usize]))
     }
 
+    fn image_signature(path: &str) -> String {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::Security::WinTrust::*;
+        let name: Vec<u16> = path.encode_utf16().chain(Some(0)).collect();
+        let mut info = WINTRUST_FILE_INFO {
+            cbStruct: size_of::<WINTRUST_FILE_INFO>() as u32,
+            pcwszFilePath: PCWSTR(name.as_ptr()),
+            ..Default::default()
+        };
+        let mut data = WINTRUST_DATA {
+            cbStruct: size_of::<WINTRUST_DATA>() as u32,
+            dwUIChoice: WTD_UI_NONE,
+            fdwRevocationChecks: WTD_REVOKE_NONE,
+            dwUnionChoice: WTD_CHOICE_FILE,
+            Anonymous: WINTRUST_DATA_0 { pFile: &mut info },
+            dwStateAction: WTD_STATEACTION_VERIFY,
+            dwProvFlags: WTD_CACHE_ONLY_URL_RETRIEVAL,
+            ..Default::default()
+        };
+        let mut action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+        let result = unsafe { WinVerifyTrust(HWND(std::ptr::null_mut()), &mut action, (&mut data as *mut WINTRUST_DATA).cast()) };
+        data.dwStateAction = WTD_STATEACTION_CLOSE;
+        unsafe { WinVerifyTrust(HWND(std::ptr::null_mut()), &mut action, (&mut data as *mut WINTRUST_DATA).cast()); }
+        if result == 0 { "verified".into() } else { format!("0x{:08X}", result as u32) }
+    }
     pub(crate) fn command_line(process: HANDLE) -> Option<String> {
         let mut buf = AlignedBuf::with_capacity(1024);
         for _ in 0..3 {
