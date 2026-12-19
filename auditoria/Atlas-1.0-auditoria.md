@@ -4,7 +4,18 @@
 
 Atlas utiliza la marca monocromática seleccionada por Santiago. Los ejecutables de Atlas, Atlas Files y Atlas Task Manager incluyen recursos de icono de Windows y nombres de producto propios. Las atribuciones originales se conservan en los recursos y las licencias.
 
-El centro mide CPU y memoria mediante GetSystemTimes y GlobalMemoryStatusEx. Se elimina la dependencia de Argus Core del espacio de trabajo de Files y se reduce la frecuencia de las muestras de dos a cinco segundos. La comprobación periódica de actualizaciones pasa a un temporizador del centro, que ejecuta el monitor de PowerShell durante cada consulta, dejando de mantenerlo residente durante sus 30 minutos de espera. Estos cambios reducen trabajo e inicialización adicional del centro. La medición comparativa de ejecutables release debe registrarse después de la compilación.
+El centro mide CPU y memoria mediante GetSystemTimes y GlobalMemoryStatusEx. Se elimina la dependencia de Argus Core del espacio de trabajo de Files y se reduce la frecuencia de las muestras de dos a cinco segundos. La comprobación periódica de actualizaciones pasa a un temporizador del centro, que ejecuta el monitor de PowerShell durante cada consulta, dejando de mantenerlo residente durante sus 30 minutos de espera.
+
+La medición local comparó tres arranques de los centros release anterior y nuevo, sin ejecutar los módulos ni los monitores de actualización. Se informa la mediana de cada serie. El CPU se midió durante diez segundos tras cinco segundos de estabilización.
+
+| Métrica | Centro anterior | Centro 1.0.0 |
+| --- | --- | --- |
+| CPU total del equipo, atribuible al proceso | 0,078 % | 0,026 % |
+| Memoria física (working set) | 86,72 MiB | 86,36 MiB |
+| Memoria privada | 123,03 MiB | 127,63 MiB |
+| Tiempo hasta aparecer la ventana | 1.409 ms | 1.722 ms |
+
+El muestreo más ligero redujo el CPU observado aproximadamente un 67 %. La memoria física se mantuvo similar. El centro nuevo consumió 4,60 MiB adicionales de memoria privada y la mediana de arranque fue 313 ms mayor; por tanto, esta prueba no demuestra una mejora de memoria privada o de tiempo de arranque. El ahorro de memoria correspondiente al monitor de actualización que ya no permanece residente no está incluido en esta medición.
 
 ## Configuración e integración
 
@@ -29,4 +40,6 @@ El inventario detallado se encuentra en `osv-final.json`. Las dependencias de Gi
 - Prueba de confirmación individual de operaciones administrativas de Argus y dos pruebas del actualizador aprobadas.
 - Compilación de una muestra NSIS 1.0.0, validación de sintaxis de scripts y prueba de los comandos de migración de rutas exactas.
 - La prueba en modo Plan identificó las entradas originales de inicio y las tareas que corresponden a la cuenta actual sin modificar el equipo.
-- Por validar con los ejecutables de producción: identidad visual, medición comparativa, actualización de una instalación con el Dock y el inicio activos, recuperación ante fallos, y migración real de los valores predeterminados y tareas del equipo. Se debe conservar la copia de recuperación de las instalaciones originales.
+- GitHub Actions completó las compilaciones de los tres componentes, las pruebas, la creación del instalador y la publicación firmada de [Atlas 1.0.0](https://github.com/yexg08/Atlas/releases/tag/v1.0.0). El actualizador instalado de 0.1.2 detectó y verificó el paquete de producción y la instalación de 1.0.0 terminó con código cero.
+- En el equipo autorizado, los recursos de Windows confirman los tres nombres de producto. Se comprobó que la invocación del Administrador de tareas inicia Atlas Task Manager, que el centro abre y que el servicio privilegiado permanece activo. Atlas Files reemplaza los comandos de carpetas y Win+E; su proceso Dock se encuentra en ejecución. Los dos módulos tienen entradas de arranque propias y los auxiliares elevados de Atlas están habilitados. Las tres tareas originales quedaron desactivadas, sus dos entradas de inicio se retiraron y se comprobó que no quedan procesos de las instalaciones originales en ejecución. Se conserva localmente la copia de recuperación previa a la migración.
+- No se repitió la prueba en VM por decisión del usuario. No se reinició el equipo para comprobar el siguiente inicio de sesión. Queda por probar una actualización posterior con el Dock activo y la recuperación bajo fallo inducido en una instalación real.
