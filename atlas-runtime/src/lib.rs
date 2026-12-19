@@ -3,6 +3,9 @@ use std::{io, path::{Path, PathBuf}, process::{Child, Command}};
 pub const PRODUCT: &str = "Atlas";
 pub const FILES_PRODUCT: &str = "Atlas Files";
 pub const SYSTEM_PRODUCT: &str = "Atlas Task Manager";
+pub const CENTER_APP_ID: &str = "dev.atlas.center";
+pub const FILES_APP_ID: &str = "dev.atlas.files";
+pub const DIRECTLOOK_APP_ID: &str = "dev.atlas.files.directlook";
 pub const SYSTEM_ID: &str = "dev.atlas.system";
 pub const SYSTEM_SERVICE: &str = "AtlasSystemPrivileged";
 pub const SYSTEM_SERVICE_DEV: &str = "AtlasSystemPrivilegedDev";
@@ -138,6 +141,9 @@ mod tests {
 
     #[test]
     fn fixed_module_names_and_system_identity() {
+        assert_eq!(CENTER_APP_ID, "dev.atlas.center");
+        assert_eq!(FILES_APP_ID, "dev.atlas.files");
+        assert_eq!(DIRECTLOOK_APP_ID, "dev.atlas.files.directlook");
         assert_eq!(Module::Home.executable(), "atlas.exe");
         assert_eq!(Module::Files.executable(), "rustyfiles.exe");
         assert_eq!(Module::System.arguments(), ["--identifier", SYSTEM_ID]);

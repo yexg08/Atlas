@@ -103,7 +103,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 2)"
+          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 3)"
           $root = (Get-Location).Path
           $targets = @{}
           foreach ($name in @('argus','rustyfiles','updater')) {
@@ -149,7 +149,7 @@ jobs:
           ATLAS_SIGNING_KEY: ${{ secrets.ATLAS_SIGNING_KEY }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 2)"
+          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 3)"
           $installer = "Atlas-$version-x64-setup.exe"
           if ($env:ATLAS_SIGNING_KEY -notmatch '^[0-9a-f]{64}$') { throw 'Signing secret is missing or invalid' }
           $key = $env:ATLAS_SIGNING_KEY
@@ -177,7 +177,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 2)"
+          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 3)"
           $tag = "v$version"
           $repo = $env:GITHUB_REPOSITORY
           $releases = gh release list --repo $repo --limit 100 --json tagName,isDraft,isPrerelease | ConvertFrom-Json

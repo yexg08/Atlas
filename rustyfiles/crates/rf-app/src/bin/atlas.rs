@@ -226,6 +226,8 @@ fn main() {
             std::thread::sleep(std::time::Duration::from_secs(1800));
         }
     });
+    #[cfg(windows)]
+    rf_win::window::set_app_id(atlas_runtime::CENTER_APP_ID);
     gpui_kit::application().with_assets(gpui_kit::assets::AllAssets).run(|cx| {
         gpui_kit::init(cx);
         let bounds = WindowBounds::centered(None, size(px(900.), px(700.)), cx);
@@ -233,6 +235,7 @@ fn main() {
             window_bounds: Some(bounds),
             window_min_size: Some(size(px(780.), px(665.))),
             titlebar: Some(TitlebarOptions { title: Some(PRODUCT.into()), ..Default::default() }),
+            app_id: Some(atlas_runtime::CENTER_APP_ID.into()),
             ..Default::default()
         };
         if cx.open_window_sync(options, |_, cx| cx.new(AtlasHome::new)).is_err() {
