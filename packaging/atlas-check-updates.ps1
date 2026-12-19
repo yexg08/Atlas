@@ -1,4 +1,4 @@
-﻿param([switch]$Automatic, [int]$LauncherPid)
+﻿param([switch]$Automatic, [switch]$SingleCheck, [int]$LauncherPid)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -110,6 +110,13 @@ function Start-RegisteredAtlas {
     Start-Process -FilePath $executable
 }
 
+function Start-RegisteredFiles {
+    $installed = Get-RegisteredApplication
+    $executable = Join-Path $installed.Directory 'rustyfiles.exe'
+    if ((Get-Item -LiteralPath $executable).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Ejecutable de archivos inseguro.' }
+    Start-Process -FilePath $executable -ArgumentList '--background' -WindowStyle Hidden
+}
+
 function Invoke-UpdateCheck {
     $installed = Get-RegisteredApplication
     if ($installed.Directory -ine $PSScriptRoot) { return 'Stop' }
@@ -117,6 +124,7 @@ function Invoke-UpdateCheck {
     $progress = $null
     $package = $null
     $restart = $false
+    $restartFiles = $false
     try {
         New-Item -ItemType Directory -Path $directory | Out-Null
         $manifest = Join-Path $directory 'manifest.json'
@@ -149,13 +157,25 @@ function Invoke-UpdateCheck {
             $centers = @($processes | Where-Object { $_.Name -eq 'atlas.exe' })
             if ($centers.Count -eq 1) { $mainPid = [int]$centers[0].ProcessId }
         }
-        $modules = @($processes | Where-Object { $_.Name -ne 'atlas.exe' -or $_.ProcessId -ne $mainPid })
+        $files = @($processes | Where-Object { $_.Name -in @('rustyfiles.exe','directlook.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe') })
+        $modules = @($processes | Where-Object { ($_.Name -eq 'atlas.exe' -and $_.ProcessId -ne $mainPid) -or $_.Name -eq 'argus.exe' })
         if ($modules.Count) {
             Show-Notice "Atlas $($release.version) esta disponible. Cierra los demas modulos y el Dock para poder actualizar. La comprobacion se repetira al abrir Atlas."
             return 'Continue'
         }
-        $answer = [Windows.Forms.MessageBox]::Show("Atlas $($release.version) esta descargado y verificado. Se cerrara Atlas, Windows solicitara autorizacion y Atlas se abrira de nuevo al terminar. ¿Actualizar ahora?", 'Atlas', 'YesNo', 'Question')
+        $answer = [Windows.Forms.MessageBox]::Show("Atlas $($release.version) esta descargado y verificado. Atlas y el Dock se cerraran temporalmente, Windows solicitara autorizacion y se volveran a abrir al terminar. ¿Actualizar ahora?", 'Atlas', 'YesNo', 'Question')
         if ($answer -ne 'Yes') { return 'Continue' }
+        if ($files.Count) {
+            $restartFiles = $true
+            $closer = Start-Process -FilePath (Join-Path $PSScriptRoot 'rustyfiles.exe') -ArgumentList '--atlas-close-files' -WindowStyle Hidden -PassThru -Wait
+            if ($closer.ExitCode -ne 0) { throw 'Atlas Files no se pudo cerrar.' }
+            for ($i = 0; $i -lt 30; $i++) {
+                $remaining = @(Get-AtlasProcesses | Where-Object { $_.Name -in @('rustyfiles.exe','directlook.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe') })
+                if (-not $remaining.Count) { break }
+                Start-Sleep -Seconds 1
+            }
+            if ($remaining.Count) { throw 'Atlas Files sigue ocupado. Vuelve a intentar cuando terminen las operaciones.' }
+        }
         if ($mainPid -gt 0) {
             $launcher = Get-Process -Id $mainPid -ErrorAction SilentlyContinue
             if ($launcher -and $launcher.Path -ieq (Join-Path $PSScriptRoot 'atlas.exe')) {
@@ -173,11 +193,18 @@ function Invoke-UpdateCheck {
         $progress.Form.Hide()
         Show-Notice "Atlas $($updated.Version) se actualizo correctamente."
         $restart = $false
+        if ($restartFiles) {
+            $restartFiles = $false
+            try { Start-RegisteredFiles } catch { Show-Notice 'La actualizacion termino. Abre Atlas Files desde el menu Inicio para continuar.' }
+        }
         Start-RegisteredAtlas
         return 'Stop'
     } catch {
         if ($progress) { $progress.Form.Hide() }
         if (-not $Automatic -or $package -or $restart) { Show-Notice "No se pudo actualizar Atlas. $($_.Exception.Message)" }
+        if ($restartFiles) {
+            try { Start-RegisteredFiles } catch { Show-Notice 'Abre Atlas Files desde el menu Inicio para continuar.' }
+        }
         if ($restart) {
             try { Start-RegisteredAtlas } catch { Show-Notice 'Abre Atlas desde el menu Inicio para continuar.' }
             return 'Stop'
@@ -198,7 +225,7 @@ try {
         try {
             try { $ownsMutex = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $ownsMutex = $true }
             if ($ownsMutex) {
-                if ((Invoke-UpdateCheck) -eq 'Stop' -or -not $Automatic) { break }
+                if ((Invoke-UpdateCheck) -eq 'Stop' -or -not $Automatic -or $SingleCheck) { break }
             } elseif (-not $Automatic) {
                 Show-Notice 'Atlas ya esta comprobando actualizaciones.'
                 break

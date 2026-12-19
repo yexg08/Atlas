@@ -106,6 +106,7 @@ fn command(program: &Path, args: &str) -> String {
 /// The argus.exe the installer put in place: per machine, so recorded under
 /// HKLM, which only administrators can change.
 pub(crate) fn installed(product: &str) -> Option<PathBuf> {
+    let product = if product == "Atlas Task Manager" { "Atlas" } else { product };
     let key = wide(&format!(
         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{product}"
     ));

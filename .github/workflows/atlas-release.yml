@@ -53,12 +53,16 @@ jobs:
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               cargo build --release --locked --target-dir $target -p argus --bin argus
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p argus-service --lib sensitive_requests_require_individual_confirmation
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
               $files = @('argus.exe')
             }
             'rustyfiles' {
               cargo build --release --locked --target-dir $target -p rf-app -p rf-elevate -p rf-dialog -p rf-shellguard -p rf-launcher
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               cargo test --release --locked --target-dir $target -p rf-app --bin atlas
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p rf-win --lib default_fm -- --test-threads=1
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               $files = @('atlas.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll')
             }
@@ -99,7 +103,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = "0.1.$([int]$env:GITHUB_RUN_NUMBER + 1)"
+          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 2)"
           $root = (Get-Location).Path
           $targets = @{}
           foreach ($name in @('argus','rustyfiles','updater')) {
@@ -145,7 +149,7 @@ jobs:
           ATLAS_SIGNING_KEY: ${{ secrets.ATLAS_SIGNING_KEY }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = "0.1.$([int]$env:GITHUB_RUN_NUMBER + 1)"
+          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 2)"
           $installer = "Atlas-$version-x64-setup.exe"
           if ($env:ATLAS_SIGNING_KEY -notmatch '^[0-9a-f]{64}$') { throw 'Signing secret is missing or invalid' }
           $key = $env:ATLAS_SIGNING_KEY
@@ -159,7 +163,7 @@ jobs:
           } finally { $key = $null }
           ./atlas-update.exe verify release-public.key 0.0.0 windows-x64 manifest.json manifest.sig .
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Set-Content -LiteralPath atlas-version.txt -Value '0.1.0' -NoNewline
+          Set-Content -LiteralPath atlas-version.txt -Value '0.1.2' -NoNewline
           ./atlas-update.exe verify-installed manifest.json manifest.sig .
           if ($LASTEXITCODE) { exit $LASTEXITCODE }          $available = ./atlas-update.exe inspect-available manifest.json manifest.sig
           if ($LASTEXITCODE -or ($available | ConvertFrom-Json).version -ne $version) { throw 'Update detection failed' }
@@ -173,7 +177,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = "0.1.$([int]$env:GITHUB_RUN_NUMBER + 1)"
+          $version = "1.0.$([int]$env:GITHUB_RUN_NUMBER - 2)"
           $tag = "v$version"
           $repo = $env:GITHUB_REPOSITORY
           $releases = gh release list --repo $repo --limit 100 --json tagName,isDraft,isPrerelease | ConvertFrom-Json

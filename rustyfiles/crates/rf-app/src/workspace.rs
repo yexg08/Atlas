@@ -6941,7 +6941,7 @@ impl Workspace {
             .child(self.nav_button("refresh", L::RotateCw, nav_px, true, p, cx, |this, _, cx| this.with_tab(cx, |v, cx| v.refresh(cx))))
             .child(omnibar)
             .when(cfg!(windows) && atlas_runtime::bundled(), |d| {
-                d.child(div().id("atlas-system").role(Role::Button).aria_label("Atlas System")
+                d.child(div().id("atlas-system").role(Role::Button).aria_label("Atlas")
                     .px_2().h(px(nav_px)).flex().items_center().justify_center().flex_shrink_0()
                     .rounded(theme::RADIUS_SM).text_sm().text_color(p.accent).hover(|s| s.bg(p.hover))
                     .child("Atlas")

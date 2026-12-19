@@ -58,7 +58,6 @@ unicode-bidi = "0.3"
 unicode-segmentation = "1"
 
 [target.'cfg(windows)'.dependencies]
-argus-core = { path = "../../../argus/crates/argus-core" }
 rf-win.workspace = true
 rf-elevate = { path = "../rf-elevate" }
 # installer and auto-update (GitHub Releases)

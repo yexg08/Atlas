@@ -5912,7 +5912,7 @@ fn look(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             move |_, cx| {
                 look_update(cx, |s| s.look_system_wide = !on);
                 if let Some(exe) = crate::look::ipc::exe() {
-                    if let Err(e) = rf_win::dialogs::set_start_with_windows_as("DirectLook", &exe, &["--background"], !on) {
+                    if let Err(e) = rf_win::dialogs::set_start_with_windows_as("Atlas DirectLook", &exe, &["--background"], !on) {
                         log::warn!("DirectLook start with Windows: {e}");
                     }
                 }

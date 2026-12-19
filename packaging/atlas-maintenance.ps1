@@ -1,6 +1,7 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('Check', 'Refresh', 'Remove')][string]$Mode,
-    [Parameter(Mandatory)][string]$ApplicationDirectory
+    [Parameter(Mandatory)][ValidateSet('Check', 'Refresh', 'Remove', 'Rebind')][string]$Mode,
+    [Parameter(Mandatory)][string]$ApplicationDirectory,
+    [string]$PreviousDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,7 +47,7 @@ function Assert-AtlasClosed {
     if ($running.Count) { throw 'Close Atlas, Files, System, DirectLook and the Dock before continuing.' }
 }
 
-function Assert-WindowsIntegrationsDisabled {
+function Assert-WindowsIntegrationsDisabled([switch]$Upgrade) {
     # only inspect loaded profiles and commands pointing to this installation
     $keys = @(
         'Software\Classes\Folder\shell\open\command',
@@ -60,6 +61,7 @@ function Assert-WindowsIntegrationsDisabled {
     )
     foreach ($profile in [Microsoft.Win32.Registry]::Users.GetSubKeyNames() | Where-Object { $_ -match '^S-1-5-21-(\d+-){3}\d+$' }) {
         foreach ($key in $keys) {
+            if ($Upgrade -and $key -notlike '*InprocServer32') { continue }
             $reg = [Microsoft.Win32.Registry]::Users.OpenSubKey("$profile\$key")
             if ($null -eq $reg) { continue }
             try { $value = [string]$reg.GetValue('') } finally { $reg.Dispose() }
@@ -72,6 +74,96 @@ function Assert-WindowsIntegrationsDisabled {
             try { $value = [string]$shell.GetValue('Shell') } finally { $shell.Dispose() }
             if (Test-AtlasCommand $value) { throw 'Restore Explorer as the Windows shell and sign in again before continuing.' }
         }
+    }
+}
+
+function Get-VersionedCommand([string]$Value, [string]$From, [string]$To) {
+    if ([string]::IsNullOrWhiteSpace($Value)) { return $null }
+    $pattern = '^("?)' + [regex]::Escape($From + '\') + '(atlas\.exe|argus\.exe|rustyfiles\.exe|directlook\.exe|rustyfiles-launcher\.exe|rustyfiles-open\.exe)(?="|,|\s|$)'
+    $match = [regex]::Match($Value, $pattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    if (-not $match.Success) { return $null }
+    $match.Groups[1].Value + (Join-Path $To $match.Groups[2].Value) + $Value.Substring($match.Length)
+}
+
+function Get-AtlasStartupTasks([string]$Directory) {
+    Get-ScheduledTask -TaskPath '\' | Where-Object {
+        $_.TaskName -match '^(Atlas Files|rustyfiles) start \(.+\)$' -and
+        @($_.Actions).Count -eq 1 -and $_.Actions[0].Execute -ieq (Join-Path $Directory 'rustyfiles.exe')
+    }
+}
+
+function Move-AtlasStartupNames([string]$Profile) {
+    $current = [version](Split-Path -Leaf $application).Substring(4)
+    $forward = $current -ge [version]'1.0.0'
+    $pairs = @(@('rustyfiles','Atlas Files'), @('DirectLook','Atlas DirectLook'), @('Atlas System','Atlas Task Manager'))
+    $key = [Microsoft.Win32.Registry]::Users.OpenSubKey("$Profile\Software\Microsoft\Windows\CurrentVersion\Run", $true)
+    if (-not $key) { return }
+    $approved = [Microsoft.Win32.Registry]::Users.OpenSubKey("$Profile\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", $true)
+    try {
+        foreach ($pair in $pairs) {
+            $from = if ($forward) { $pair[0] } else { $pair[1] }
+            $to = if ($forward) { $pair[1] } else { $pair[0] }
+            $value = [string]$key.GetValue($from)
+            if (-not $value) { continue }
+            $stableManager = $pair[0] -eq 'Atlas System' -and $value.TrimStart('"').StartsWith((Join-Path $programFiles 'Atlas System Privileged\runtime\dev.atlas.system\'), [StringComparison]::OrdinalIgnoreCase)
+            if (-not (Test-AtlasCommand $value) -and -not $stableManager) { continue }
+            $existing = $key.GetValue($to)
+            if ($null -ne $existing -and [string]$existing -cne $value) { throw 'Conflicting Atlas startup entry' }
+            $key.SetValue($to, $value, $key.GetValueKind($from))
+            if ($approved) {
+                $approval = $approved.GetValue($from)
+                if ($null -ne $approval) {
+                    $approved.SetValue($to, $approval, $approved.GetValueKind($from))
+                    $approved.DeleteValue($from, $false)
+                }
+            }
+            $key.DeleteValue($from, $false)
+        }
+    } finally {
+        if ($approved) { $approved.Dispose() }
+        $key.Dispose()
+    }
+}
+
+function Move-AtlasIntegrationCommands {
+    $previous = [IO.Path]::GetFullPath($PreviousDirectory).TrimEnd('\')
+    if ((Split-Path -Parent $previous) -ine $root -or (Split-Path -Leaf $previous) -notmatch '^app-\d+\.\d+\.\d+$' -or $previous -ieq $application) { throw 'Invalid previous Atlas installation' }
+    $item = Get-Item -LiteralPath $previous
+    if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unsafe previous Atlas installation' }
+    $keys = @(
+        'Software\Classes\Folder\shell\open\command',
+        'Software\Classes\Folder\shell\explore\command',
+        'Software\Classes\Directory\shell\open\command',
+        'Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command',
+        'Software\Classes\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell\open\command',
+        'Software\Classes\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\open\command',
+        'Software\Classes\Atlas.Files.Archive\shell\open\command',
+        'Software\Classes\Atlas.Files.Archive\Application',
+        'Software\Classes\rustyfiles.Archive\shell\open\command',
+        'Software\Classes\rustyfiles.Archive\Application',
+        'Software\Microsoft\Windows\CurrentVersion\Run'
+    )
+    foreach ($profile in [Microsoft.Win32.Registry]::Users.GetSubKeyNames() | Where-Object { $_ -match '^S-1-5-21-(\d+-){3}\d+$' }) {
+        foreach ($path in $keys) {
+            $key = [Microsoft.Win32.Registry]::Users.OpenSubKey("$profile\$path", $true)
+            if ($null -eq $key) { continue }
+            try {
+                foreach ($name in $key.GetValueNames()) {
+                    $type = $key.GetValueKind($name)
+                    if ($type -notin @([Microsoft.Win32.RegistryValueKind]::String, [Microsoft.Win32.RegistryValueKind]::ExpandString)) { continue }
+                    $value = [string]$key.GetValue($name, '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                    $replacement = Get-VersionedCommand $value $previous $application
+                    if ($null -ne $replacement) { $key.SetValue($name, $replacement, $type) }
+                }
+            } finally { $key.Dispose() }
+        }
+        Move-AtlasStartupNames $profile
+    }
+    foreach ($task in @(Get-AtlasStartupTasks $previous)) {
+        $action = $task.Actions[0]
+        if ($task.Principal.RunLevel -ne 'Limited' -or $task.Principal.LogonType -ne 'Interactive' -or $action.Arguments -ne '--background') { throw 'Unexpected Atlas startup task configuration' }
+        $newAction = New-ScheduledTaskAction -Execute (Join-Path $application 'rustyfiles.exe') -Argument '--background'
+        Set-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath -Action $newAction | Out-Null
     }
 }
 
@@ -91,17 +183,9 @@ try {
     switch ($Mode) {
         'Check' {
             Assert-AtlasClosed
-            Assert-WindowsIntegrationsDisabled
-            foreach ($profile in [Microsoft.Win32.Registry]::Users.GetSubKeyNames() | Where-Object { $_ -match '^S-1-5-21-(\d+-){3}\d+$' }) {
-                $key = [Microsoft.Win32.Registry]::Users.OpenSubKey("$profile\Software\Microsoft\Windows\CurrentVersion\Run")
-                if ($null -eq $key) { continue }
-                try {
-                    foreach ($name in $key.GetValueNames()) {
-                        if (Test-AtlasCommand ([string]$key.GetValue($name))) { throw 'Disable Atlas automatic startup before updating.' }
-                    }
-                } finally { $key.Dispose() }
-            }
+            Assert-WindowsIntegrationsDisabled -Upgrade
         }
+        'Rebind' { Move-AtlasIntegrationCommands }
         'Refresh' {
             Invoke-AtlasHelper 'argus.exe' @('--argus-admin-refresh')
             if (Get-Service -Name 'AtlasSystemPrivileged' -ErrorAction SilentlyContinue) {
@@ -126,6 +210,9 @@ try {
             }
             if (@(Get-AtlasTasks).Count) { throw 'Atlas helper tasks remain' }
             Remove-AtlasStartupEntries
+            foreach ($task in @(Get-AtlasStartupTasks $application)) {
+                Unregister-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath -Confirm:$false
+            }
         }
     }
     exit 0

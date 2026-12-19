@@ -23,7 +23,10 @@ Var NewDirectory
 Var NewCreated
 Var RefreshStarted
 Var RegistrationStarted
+Var RebindStarted
 
+!define MUI_ICON "${__FILEDIR__}\..\branding\atlas.ico"
+!define MUI_UNICON "${__FILEDIR__}\..\branding\atlas.ico"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${ATLAS_BUNDLE}\LICENSE-Argus.txt"
 !insertmacro MUI_PAGE_INSTFILES
@@ -67,6 +70,8 @@ Var RegistrationStarted
     WriteRegDWORD HKLM "${UNINSTALL_KEY}" "NoRepair" 1
     CreateDirectory "$SMPROGRAMS\Atlas"
     CreateShortCut "$SMPROGRAMS\Atlas\Atlas.lnk" "${DIR}\atlas.exe"
+    CreateShortCut "$SMPROGRAMS\Atlas\Atlas Files.lnk" "${DIR}\rustyfiles.exe"
+    CreateShortCut "$SMPROGRAMS\Atlas\Atlas Task Manager.lnk" "${DIR}\argus.exe"
     ${If} "${VERSION}" == "0.1.0"
         CreateShortCut "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk" "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy RemoteSigned -File "${DIR}\atlas-check-updates.ps1"'
     ${Else}
@@ -101,6 +106,7 @@ Function .onInit
     StrCpy $NewCreated 0
     StrCpy $RefreshStarted 0
     StrCpy $RegistrationStarted 0
+    StrCpy $RebindStarted 0
     ReadRegStr $OldDirectory HKLM "${UNINSTALL_KEY}" "InstallLocation"
     ReadRegStr $OldVersion HKLM "${UNINSTALL_KEY}" "DisplayVersion"
     System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR") i.r0'
@@ -205,6 +211,14 @@ Section "Atlas" SEC_MAIN
         ${OrIf} ${Errors}
             Goto InstallFailed
         ${EndIf}
+        StrCpy $RebindStarted 1
+        ClearErrors
+        StrCpy $0 1
+        ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$NewDirectory\atlas-maintenance.ps1" -Mode Rebind -ApplicationDirectory "$NewDirectory" -PreviousDirectory "$OldDirectory"' $0
+        ${If} $0 != 0
+        ${OrIf} ${Errors}
+            Goto InstallFailed
+        ${EndIf}
     ${EndIf}
     StrCpy $RegistrationStarted 1
     ClearErrors
@@ -215,6 +229,15 @@ Section "Atlas" SEC_MAIN
     ${EndIf}
     Goto InstallDone
     InstallFailed:
+        ${If} $RebindStarted == 1
+            ClearErrors
+            StrCpy $0 1
+            ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$NewDirectory\atlas-maintenance.ps1" -Mode Rebind -ApplicationDirectory "$OldDirectory" -PreviousDirectory "$NewDirectory"' $0
+            ${If} $0 != 0
+            ${OrIf} ${Errors}
+                Goto RollbackFailed
+            ${EndIf}
+        ${EndIf}
         ${If} $RefreshStarted == 1
             ClearErrors
             StrCpy $0 1
@@ -234,6 +257,8 @@ Section "Atlas" SEC_MAIN
             ${Else}
                 DeleteRegKey HKLM "${UNINSTALL_KEY}"
                 Delete "$SMPROGRAMS\Atlas\Atlas.lnk"
+                Delete "$SMPROGRAMS\Atlas\Atlas Files.lnk"
+                Delete "$SMPROGRAMS\Atlas\Atlas Task Manager.lnk"
                 Delete "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk"
                 Delete "$DESKTOP\Atlas.lnk"
                 RMDir "$SMPROGRAMS\Atlas"
@@ -293,6 +318,8 @@ Section "Uninstall"
         Abort
     ${EndIf}
     Delete "$SMPROGRAMS\Atlas\Atlas.lnk"
+    Delete "$SMPROGRAMS\Atlas\Atlas Files.lnk"
+    Delete "$SMPROGRAMS\Atlas\Atlas Task Manager.lnk"
     Delete "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk"
     RMDir "$SMPROGRAMS\Atlas"
     Delete "$DESKTOP\Atlas.lnk"

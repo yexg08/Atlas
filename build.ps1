@@ -12,7 +12,11 @@ $flags = if ($Release) { @('--release') } else { @() }
 $buildRoot = Join-Path $root 'build'
 
 function Get-AtlasTarget([string]$Component) {
-    if ($TargetDirectories.ContainsKey($Component)) { return $TargetDirectories[$Component] }
+    if ($TargetDirectories.ContainsKey($Component)) {
+        $target = $TargetDirectories[$Component]
+        if (-not [IO.Path]::IsPathRooted($target)) { $target = Join-Path $root $target }
+        return [IO.Path]::GetFullPath($target)
+    }
     return Join-Path $buildRoot $Component
 }
 

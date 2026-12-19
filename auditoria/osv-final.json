@@ -1,0 +1,271 @@
+{
+  "source": "https://api.osv.dev/v1/querybatch",
+  "checked_at": "2026-12-19T04:11:22.688097+00:00",
+  "packages": 1241,
+  "findings": [
+    {
+      "name": "bincode",
+      "version": "1.3.3",
+      "components": [
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2025-0141"
+      ]
+    },
+    {
+      "name": "chrono",
+      "version": "0.4.45",
+      "components": [
+        "argus"
+      ],
+      "advisories": [
+        "RUSTSEC-2026-0543"
+      ]
+    },
+    {
+      "name": "chrono",
+      "version": "0.4.46",
+      "components": [
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2026-0543"
+      ]
+    },
+    {
+      "name": "curve25519-dalek",
+      "version": "4.1.3",
+      "components": [
+        "updater"
+      ],
+      "advisories": [
+        "RUSTSEC-2026-0620"
+      ]
+    },
+    {
+      "name": "derivative",
+      "version": "2.2.0",
+      "components": [
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2024-0388"
+      ]
+    },
+    {
+      "name": "instant",
+      "version": "0.1.13",
+      "components": [
+        "argus"
+      ],
+      "advisories": [
+        "RUSTSEC-2024-0384"
+      ]
+    },
+    {
+      "name": "paste",
+      "version": "1.0.15",
+      "components": [
+        "argus",
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2024-0436"
+      ]
+    },
+    {
+      "name": "rustls-pemfile",
+      "version": "2.2.0",
+      "components": [
+        "argus"
+      ],
+      "advisories": [
+        "RUSTSEC-2025-0134"
+      ]
+    },
+    {
+      "name": "rustybuzz",
+      "version": "0.20.1",
+      "components": [
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2026-0206"
+      ]
+    },
+    {
+      "name": "ttf-parser",
+      "version": "0.25.1",
+      "components": [
+        "argus",
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2026-0192"
+      ]
+    },
+    {
+      "name": "yaml-rust",
+      "version": "0.4.5",
+      "components": [
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2024-0320"
+      ]
+    },
+    {
+      "name": "zbus_names",
+      "version": "4.3.5",
+      "components": [
+        "argus",
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2026-0371"
+      ]
+    },
+    {
+      "name": "zvariant",
+      "version": "5.15.1",
+      "components": [
+        "argus",
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2026-0370"
+      ]
+    },
+    {
+      "name": "zvariant_derive",
+      "version": "5.15.1",
+      "components": [
+        "argus",
+        "rustyfiles"
+      ],
+      "advisories": [
+        "RUSTSEC-2026-0372"
+      ]
+    }
+  ],
+  "advisories": [
+    {
+      "id": "RUSTSEC-2024-0320",
+      "summary": "yaml-rust is unmaintained.",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2024-0384",
+      "summary": "`instant` is unmaintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2024-0388",
+      "summary": "`derivative` is unmaintained; consider using an alternative",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2024-0436",
+      "summary": "paste - no longer maintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2025-0134",
+      "summary": "rustls-pemfile is unmaintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2025-0141",
+      "summary": "Bincode is unmaintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2026-0192",
+      "summary": "`ttf-parser` is unmaintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2026-0206",
+      "summary": "`rustybuzz` is unmaintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2026-0370",
+      "summary": "`zvariant` is unmaintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2026-0371",
+      "summary": "`zbus_names` is unmaintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2026-0372",
+      "summary": "`zvariant_derive` is unmaintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2026-0543",
+      "summary": "chrono is unmaintained",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "RUSTSEC-2026-0620",
+      "summary": "Scalar Multiplication Arithmetic Bug in AVX-512 Backend",
+      "severity": [],
+      "database_specific": {
+        "license": "CC0-1.0"
+      },
+      "withdrawn": null
+    }
+  ]
+}

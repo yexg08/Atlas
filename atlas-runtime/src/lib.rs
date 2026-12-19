@@ -1,6 +1,8 @@
 use std::{io, path::{Path, PathBuf}, process::{Child, Command}};
 
 pub const PRODUCT: &str = "Atlas";
+pub const FILES_PRODUCT: &str = "Atlas Files";
+pub const SYSTEM_PRODUCT: &str = "Atlas Task Manager";
 pub const SYSTEM_ID: &str = "dev.atlas.system";
 pub const SYSTEM_SERVICE: &str = "AtlasSystemPrivileged";
 pub const SYSTEM_SERVICE_DEV: &str = "AtlasSystemPrivilegedDev";

@@ -1,6 +1,8 @@
 # Atlas
 
-Proyecto de integración y revisión de seguridad de Argus y RustyFiles para Windows.
+![Marca de Atlas](branding/atlas-logo.png)
+
+Centro de trabajo de Windows con Atlas Files y Atlas Task Manager, integrado a partir de Argus y RustyFiles.
 
 ## Código de origen
 
@@ -45,4 +47,4 @@ Cada push en main inicia la compilacion y pruebas de GitHub Actions, prepara un 
 
 ## Estado
 
-La auditoría y los cambios previos a la integración se encuentran en `auditoria/`. La versión portátil fue probada en una VM de Windows 10, incluidos los componentes elevados y la carga de iconos corregida. La prueba de instalación y del mecanismo de actualización automática se realizará en ese entorno.
+La auditoría y los cambios previos a la integración se encuentran en `auditoria/`. La versión portátil fue probada en una VM de Windows 10, incluidos los componentes elevados y la carga de iconos corregida. La instalación y actualización de 0.1.1 a 0.1.2 fueron comprobadas por Santiago en Windows 10 y en su equipo principal. La identidad, el rendimiento y los cambios de integración de 1.0 se validan independientemente.

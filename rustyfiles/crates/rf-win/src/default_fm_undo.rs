@@ -25,9 +25,10 @@ pub const ARCHIVE_VERBS: [&str; 2] = [r"CompressedFolder\shell\open", r"ArchiveF
 /// app opens them is the user's choice (Windows keeps it signed; no program may set it).
 /// (Windows types a file by its last extension: a `.tar.gz` is a `.gz` to it.)
 pub const ARCHIVE_EXTS: [&str; 13] = [".zip", ".7z", ".rar", ".tar", ".tgz", ".txz", ".tzst", ".tbz2", ".tbz", ".gz", ".bz2", ".xz", ".zst"];
-pub const PROGID: &str = "rustyfiles.Archive";
+pub const PROGID: &str = "Atlas.Files.Archive";
 /// Name under RegisteredApplications (`ms-settings:defaultapps?registeredAppUser=rustyfiles`).
-pub const APP_NAME: &str = "rustyfiles";
+pub const APP_NAME: &str = "Atlas Files";
+pub const APP_KEY: &str = "AtlasFiles";
 
 /// `Software` for `Software\Classes` (tests use a scratch root).
 pub fn software_root(classes_root: &str) -> &str {
@@ -44,7 +45,7 @@ pub fn unregister_app(classes_root: &str) {
         }
     }
     let root = software_root(classes_root);
-    let _ = CURRENT_USER.remove_tree(format!(r"{root}\rustyfiles"));
+    let _ = CURRENT_USER.remove_tree(format!(r"{root}\{APP_KEY}"));
     if let Ok(k) = CURRENT_USER.options().read().write().open(format!(r"{root}\RegisteredApplications")) {
         let _ = k.remove_value(APP_NAME);
     }
@@ -54,8 +55,36 @@ pub fn verb_command(classes_root: &str, verb: &str) -> Option<String> {
     CURRENT_USER.open(format!(r"{classes_root}\{verb}\command")).and_then(|k| k.get_string("")).ok()
 }
 
+pub fn command_program(command: &str) -> Option<std::path::PathBuf> {
+    let text = command.trim();
+    let executable = match text.strip_prefix('"') {
+        Some(rest) => rest.split('"').next()?,
+        None => text.split(' ').next()?,
+    };
+    (!executable.is_empty()).then(|| executable.into())
+}
+
+pub fn atlas_command(classes_root: &str, command: &str) -> bool {
+    let Some(executable) = command_program(command) else { return false };
+    let normalized = executable.to_string_lossy().to_ascii_lowercase();
+    if let Some(registered) = verb_command(classes_root, &format!(r"{PROGID}\shell\open"))
+        .and_then(|value| command_program(&value))
+    {
+        if normalized == registered.to_string_lossy().to_ascii_lowercase() { return true; }
+    }
+    if CURRENT_USER.open(backup_key(classes_root)).and_then(|key| key.get_string("AtlasExecutable"))
+        .is_ok_and(|value| normalized == value.to_ascii_lowercase())
+    { return true; }
+    let Some(program_files) = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")) else { return false };
+    let atlas = std::path::PathBuf::from(program_files).join("Atlas");
+    let Some(parent) = executable.parent() else { return false };
+    parent.parent().is_some_and(|directory| directory.to_string_lossy().eq_ignore_ascii_case(&atlas.to_string_lossy()))
+        && parent.file_name().is_some_and(|name| name.to_string_lossy().starts_with("app-"))
+        && executable.file_name().is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("rustyfiles.exe"))
+}
+
 pub fn ours(classes_root: &str, verb: &str) -> bool {
-    verb_command(classes_root, verb).is_some_and(|v| v.to_lowercase().contains("rustyfiles"))
+    verb_command(classes_root, verb).is_some_and(|value| atlas_command(classes_root, &value))
 }
 
 /// Our old archive verb overrides go (another app's own ones stay).
@@ -72,7 +101,7 @@ pub fn remove_archive_verbs(classes_root: &str) -> bool {
 
 /// Where the other handler's values are kept while ours stand in their place (see [`take_over_folders`]).
 pub fn backup_key(classes_root: &str) -> String {
-    format!(r"{}\rustyfiles\FolderHandlerBackup", software_root(classes_root))
+    format!(r"{}\{APP_KEY}\FolderHandlerBackup", software_root(classes_root))
 }
 
 /// Puts back what [`take_over_folders`] replaced (nothing when it never ran).
@@ -100,26 +129,23 @@ pub fn give_back_folders(classes_root: &str) {
 /// had taken its place.
 pub fn disable(classes_root: &str) -> anyhow::Result<()> {
     let base = CURRENT_USER.create(classes_root)?;
-    for sub in [r"Folder\shell\open", r"Folder\shell\explore", WIN_E_CLSID] {
-        // missing keys are fine
-        let _ = base.remove_tree(sub);
+    for sub in [r"Folder\shell\open", r"Folder\shell\explore"] {
+        if ours(classes_root, sub) { let _ = base.remove_tree(sub); }
     }
+    let win_e = format!(r"{WIN_E_CLSID}\shell\opennewwindow");
+    if ours(classes_root, &win_e) { let _ = base.remove_tree(win_e); }
     // Only our open verbs go. The rest of each class may hold a choice of the user.
     for (clsid, _) in SHELL_CLASS_VERBS {
         if ours(classes_root, &format!(r"{clsid}\shell\open")) {
             let _ = base.remove_tree(format!(r"{clsid}\shell\open"));
         }
     }
-    give_back_folders(classes_root);
+    if ours(classes_root, r"Directory\shell\open") { give_back_folders(classes_root); }
     remove_archive_verbs(classes_root);
     unregister_app(classes_root);
     Ok(())
 }
 
 pub fn is_enabled(classes_root: &str) -> bool {
-    CURRENT_USER
-        .open(format!(r"{classes_root}\Folder\shell\open\command"))
-        .and_then(|k| k.get_string(""))
-        .map(|v| v.to_lowercase().contains("rustyfiles"))
-        .unwrap_or(false)
+    ours(classes_root, r"Folder\shell\open")
 }

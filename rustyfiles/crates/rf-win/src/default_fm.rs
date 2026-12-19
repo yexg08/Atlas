@@ -53,16 +53,16 @@ pub fn register_app(exe: &str, classes_root: &str) -> anyhow::Result<()> {
     base.create(format!(r"{PROGID}\shell\open\command"))?.set_string("", format!("\"{exe}\" \"%1\""))?;
     // the name and icon "Open with" / Default apps show for this handler
     let app = base.create(format!(r"{PROGID}\Application"))?;
-    app.set_string("ApplicationName", "rustyfiles")?;
+    app.set_string("ApplicationName", "Atlas Files")?;
     app.set_string("ApplicationIcon", format!("\"{exe}\",0"))?;
-    app.set_string("ApplicationCompany", "rustyfiles")?;
+    app.set_string("ApplicationCompany", "Atlas contributors")?;
     for e in ARCHIVE_EXTS {
         base.create(format!(r"{e}\OpenWithProgids"))?.set_string(PROGID, "")?;
     }
     let root = software_root(classes_root);
-    let caps_path = format!(r"{root}\rustyfiles\Capabilities");
+    let caps_path = format!(r"{root}\{APP_KEY}\Capabilities");
     let caps = CURRENT_USER.create(&caps_path)?;
-    caps.set_string("ApplicationName", "rustyfiles")?;
+    caps.set_string("ApplicationName", "Atlas Files")?;
     caps.set_string("ApplicationDescription", crate::tr::tr("Hızlı dosya yöneticisi"))?;
     let fa = caps.create("FileAssociations")?;
     for e in ARCHIVE_EXTS {
@@ -89,7 +89,7 @@ fn app_registered(exe: &str, classes_root: &str) -> bool {
         && CURRENT_USER.open(format!(r"{classes_root}\{PROGID}")).and_then(|k| k.get_string("")).is_ok_and(|d| d == type_name())
         // written before a type was added to `ARCHIVE_EXTS`: written again
         && CURRENT_USER
-            .open(format!(r"{}\rustyfiles\Capabilities\FileAssociations", software_root(classes_root)))
+            .open(format!(r"{}\{APP_KEY}\Capabilities\FileAssociations", software_root(classes_root)))
             .is_ok_and(|k| ARCHIVE_EXTS.iter().all(|e| k.get_string(e).is_ok_and(|p| p == PROGID)))
 }
 
@@ -147,7 +147,7 @@ pub fn other_folder_handler(classes_root: &str) -> Option<OtherHandler> {
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| "open".into());
     let command = verb_command(classes_root, &format!(r"Directory\shell\{verb}"))?;
-    if command.to_lowercase().contains("rustyfiles") {
+    if atlas_command(classes_root, &command) {
         return None;
     }
     let program = program_of(&command);
@@ -168,6 +168,7 @@ pub fn take_over_folders(exe: &str, classes_root: &str) -> anyhow::Result<()> {
         backup.set_string("OpenCommand", verb_command(classes_root, r"Directory\shell\open").unwrap_or_default())?;
         backup.set_string("Saved", "1")?;
     }
+    backup.set_string("AtlasExecutable", exe)?;
     shell.set_string("", "open")?;
     set_command(&base, r"Directory\shell\open\command", &format!("\"{exe}\" \"%1\""))?;
     Ok(())
@@ -183,7 +184,7 @@ pub fn registered_exe(classes_root: &str) -> Option<std::path::PathBuf> {
         Some(rest) => rest.split('"').next()?,
         None => v.split(' ').next()?,
     };
-    exe.to_lowercase().contains("rustyfiles").then(|| exe.into())
+    atlas_command(classes_root, &v).then(|| exe.into())
 }
 
 /// While we are the default, a registered exe that no longer exists (moved, rebuilt elsewhere,
@@ -200,7 +201,7 @@ pub fn heal(current: &str, classes_root: &str) -> bool {
     match registered_exe(classes_root) {
         Some(old) if !old.exists() => enable(current, classes_root).is_ok(),
         Some(_) => false,
-        None if verb_command(classes_root, r"Folder\shell\explore").is_some_and(|c| c.to_lowercase().contains("rustyfiles")) => {
+        None if ours(classes_root, r"Folder\shell\explore") => {
             enable(current, classes_root).is_ok()
         }
         None => false,
@@ -315,7 +316,7 @@ mod tests {
         // Windows' own archive handlers stay Explorer's
         assert!(!ARCHIVE_VERBS.iter().any(|v| ours(&root, v)));
         assert!(app_registered(r"C:\x\rustyfiles.exe", &root));
-        let fa = CURRENT_USER.open(format!(r"Software\rustyfiles-test-{}\rustyfiles\Capabilities\FileAssociations", std::process::id())).unwrap();
+        let fa = CURRENT_USER.open(format!(r"Software\rustyfiles-test-{}\{APP_KEY}\Capabilities\FileAssociations", std::process::id())).unwrap();
         assert_eq!(fa.get_string(".zip").unwrap(), PROGID);
         // an older registration: its archive verb overrides go
         let base = CURRENT_USER.create(&root).unwrap();
@@ -364,7 +365,7 @@ mod tests {
     #[test]
     fn a_registration_from_before_an_archive_type_was_added_gains_it() {
         let root = format!(r"Software\rustyfiles-types-{}\Classes", std::process::id());
-        let fa = format!(r"Software\rustyfiles-types-{}\rustyfiles\Capabilities\FileAssociations", std::process::id());
+        let fa = format!(r"Software\rustyfiles-types-{}\{APP_KEY}\Capabilities\FileAssociations", std::process::id());
         let progids = format!(r"{root}\.gz\OpenWithProgids");
         enable(r"C:\x\rustyfiles.exe", &root).unwrap();
         assert_eq!(CURRENT_USER.open(&fa).unwrap().get_string(".gz").unwrap(), PROGID);
@@ -426,6 +427,19 @@ mod tests {
         disable(&root).unwrap();
         assert!(CURRENT_USER.open(format!(r"{root}\.zip\OpenWithProgids")).and_then(|k| k.get_string(PROGID)).is_err(), "the .zip OpenWithProgids value stays");
         assert!(CURRENT_USER.open(format!(r"{software}\RegisteredApplications")).and_then(|k| k.get_string(APP_NAME)).is_err(), "the RegisteredApplications entry stays");
+        let _ = CURRENT_USER.remove_tree(software);
+    }
+
+    #[test]
+    fn disabling_atlas_does_not_remove_another_file_manager() {
+        let software = format!(r"Software\atlas-files-ownership-{}", std::process::id());
+        let root = format!(r"{software}\Classes");
+        let base = CURRENT_USER.create(&root).unwrap();
+        let original = r#""C:\Original\rustyfiles.exe" "%1""#;
+        set_command(&base, r"Folder\shell\open\command", original).unwrap();
+        assert!(!is_enabled(&root));
+        disable(&root).unwrap();
+        assert_eq!(verb_command(&root, r"Folder\shell\open").as_deref(), Some(original));
         let _ = CURRENT_USER.remove_tree(software);
     }
 }

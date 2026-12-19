@@ -1097,6 +1097,52 @@ pub(crate) fn start_mark(step: &str) {
     }
 }
 
+#[cfg(windows)]
+pub fn configure_atlas_desktop(enable: bool) -> anyhow::Result<()> {
+    atlas_runtime::require_standard_token()?;
+    anyhow::ensure!(atlas_runtime::bundled(), "Atlas installation missing");
+    let executable = std::env::current_exe()?;
+    let directory = executable.parent().ok_or_else(|| anyhow::anyhow!("missing Atlas directory"))?;
+    anyhow::ensure!(directory.join("atlas-version.txt").is_file(), "Atlas installation required");
+    let executable_text = executable.to_str().ok_or_else(|| anyhow::anyhow!("invalid executable path"))?;
+    let mut settings = settings::Settings::load();
+    let previous_dock = settings.dock_enabled;
+    let previous_background = settings.run_in_background;
+    let previous_start = rf_win::dialogs::starts_with_windows();
+    let previous_default = rf_win::default_fm::is_enabled(rf_win::default_fm::CLASSES);
+    if enable {
+        anyhow::ensure!(previous_default || rf_win::default_fm::verb_command(rf_win::default_fm::CLASSES, r"Folder\shell\open").is_none_or(|value| value.trim().is_empty()), "another file manager still owns the Folder handler");
+        anyhow::ensure!(rf_win::default_fm::other_folder_handler(rf_win::default_fm::CLASSES).is_none(), "another file manager still owns the Directory handler");
+    }
+    let configure = (|| -> anyhow::Result<()> {
+        if enable {
+            rf_win::default_fm::enable(executable_text, rf_win::default_fm::CLASSES)?;
+        } else {
+            rf_win::default_fm::disable(rf_win::default_fm::CLASSES)?;
+        }
+        rf_win::dialogs::set_start_with_windows(&executable, enable)?;
+        settings.dock_enabled = enable;
+        if enable { settings.run_in_background = true; }
+        settings.save();
+        let saved = settings::Settings::load_readonly().ok_or_else(|| anyhow::anyhow!("could not read saved settings"))?;
+        anyhow::ensure!(saved.dock_enabled == enable, "Dock settings were not saved");
+        Ok(())
+    })();
+    if let Err(error) = configure {
+        if previous_default {
+            let _ = rf_win::default_fm::enable(executable_text, rf_win::default_fm::CLASSES);
+        } else {
+            let _ = rf_win::default_fm::disable(rf_win::default_fm::CLASSES);
+        }
+        let _ = rf_win::dialogs::set_start_with_windows(&executable, previous_start);
+        settings.dock_enabled = previous_dock;
+        settings.run_in_background = previous_background;
+        settings.save();
+        return Err(error);
+    }
+    Ok(())
+}
+
 pub fn main() {
     // `--delete-shared-desktop <path>...`: the elevated copy that deletes items of the Public Desktop after Windows' administrator
     // prompt, and nothing else: before the wait for an older copy and every other start-up step (see rf_win::desktop::shared_delete)
