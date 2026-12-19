@@ -7924,7 +7924,7 @@ impl Workspace {
         cx: &mut Context<Self>,
         theme_names: &'static [&'static str],
     ) -> impl IntoElement + use<> {
-        self.sidebar_item_with_shell_icon(id, icon, icon_color, label, target, active, pin_indicator, extra, p, cx, theme_names, None)
+        self.sidebar_item_with_shell_icon(id, icon, icon_color, label, target, active, pin_indicator, extra, p, cx, theme_names, None, None)
     }
 
     /// [`sidebar_item`](Self::sidebar_item) whose picture in the Windows look is the one of `shell_icon` (a name the shell takes)
@@ -7945,6 +7945,7 @@ impl Workspace {
         cx: &mut Context<Self>,
         theme_names: &'static [&'static str],
         shell_icon: Option<&str>,
+        label_suffix: Option<String>,
     ) -> impl IntoElement + use<> {
         let target2 = target.clone();
         let target3 = target.clone();
@@ -8096,7 +8097,7 @@ impl Workspace {
             .id(id)
             // (a place the screen reader reads by its name, the open one selected)
             .role(Role::ListItem)
-            .aria_label(label.clone())
+            .aria_label(label_suffix.as_ref().map_or_else(|| label.clone(), |suffix| format!("{label} {suffix}")))
             .aria_selected(active)
             // A row of the scrolling sidebar never shrinks: squeezed to its least height, a drive's second line ran into the next row.
             .flex_shrink_0()
@@ -8167,7 +8168,18 @@ impl Workspace {
                         .flex_1()
                         .overflow_hidden()
                         // (room for the eject button, which stands over the name's line so the drive's bar keeps its full width)
-                        .child(div().whitespace_nowrap().overflow_hidden().text_ellipsis().when(eject_letter.is_some(), |d| d.pr(px(22.))).child(label))
+                        .child(if let Some(suffix) = label_suffix {
+                            h_flex()
+                                .w_full()
+                                .min_w_0()
+                                .gap_2()
+                                .when(eject_letter.is_some(), |d| d.pr(px(22.)))
+                                .child(div().flex_1().min_w_0().whitespace_nowrap().overflow_hidden().text_ellipsis().child(label))
+                                .child(div().flex_shrink_0().whitespace_nowrap().text_color(p.text_secondary).child(suffix))
+                                .into_any_element()
+                        } else {
+                            div().whitespace_nowrap().overflow_hidden().text_ellipsis().when(eject_letter.is_some(), |d| d.pr(px(22.))).child(label).into_any_element()
+                        })
                         .children(extra),
                 )
             })
@@ -8708,6 +8720,7 @@ impl Workspace {
                     cx,
                     crate::icon_theme::FOLDER_NAMES,
                     Some(known.this_pc_name()),
+                    None,
                 );
                 col = col.child(row);
             }
@@ -8752,7 +8765,8 @@ impl Workspace {
                     .child(div().mt(px(2.)).text_xs().text_color(p.text_tertiary).whitespace_nowrap().child(drive_space_text(d.total, d.free, free_numbers)))
                     .into_any_element()
             });
-            let row = self.sidebar_item(
+            let percent = (d.total > 0).then(|| format!("{:.0}%", frac.clamp(0.0, 1.0) * 100.0));
+            let row = self.sidebar_item_with_shell_icon(
                 ("sb-drive", i).into(),
                 places::drive_icon(&d),
                 p.text_secondary,
@@ -8764,6 +8778,8 @@ impl Workspace {
                 p,
                 cx,
                 places::drive_icon_names(d.kind),
+                None,
+                percent,
             );
             if is_net(&d) {
                 net_drive_rows.push(row.into_any_element());
@@ -8902,6 +8918,7 @@ impl Workspace {
                     cx,
                     names,
                     c.shell_icon.as_deref(),
+                    None,
                 ));
             }
         }
