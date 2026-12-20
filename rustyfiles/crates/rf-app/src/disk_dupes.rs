@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use gpui_kit::assets::IconName as L;
+use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -513,11 +514,21 @@ impl DupesView {
         let body = if has {
             let pal = p;
             let pal = *pal;
-            uniform_list("dup-rows", self.rows.len(), cx.processor(move |v, range: std::ops::Range<usize>, _, cx| v.render_rows(range, &pal, cx)))
+            let rows = uniform_list("dup-rows", self.rows.len(), cx.processor(move |v, range: std::ops::Range<usize>, _, cx| v.render_rows(range, &pal, cx)))
                 .track_scroll(&self.scroll)
                 .flex_1()
                 .min_h_0()
                 .p_1()
+                .pr_3();
+            div()
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .child(rows)
+                .child(Scrollbar::vertical(&self.scroll).id("dup-scrollbar").mode(ScrollbarMode::Always))
                 .into_any_element()
         } else {
             div().flex_1().into_any_element()
