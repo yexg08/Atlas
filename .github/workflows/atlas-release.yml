@@ -12,6 +12,10 @@ on:
         description: Publish the validated release
         default: false
         type: boolean
+      benchmark_rebuild:
+        description: Measure an Atlas Files source edit without reusing the final executable (no packaging or publishing)
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -36,6 +40,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Reject publication from benchmark runs
+        if: inputs.benchmark_rebuild && inputs.publish
+        shell: pwsh
+        run: throw 'Benchmark runs cannot publish a release.'
       - name: Audit locked dependencies
         shell: pwsh
         run: python ./packaging/audit-dependencies.py --output dependency-audit.json
@@ -52,12 +60,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [argus, rustyfiles, updater]
+        component: ${{ fromJSON(inputs.benchmark_rebuild && '["rustyfiles"]' || '["argus","rustyfiles","updater"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Reuse validated component output
+        if: '!inputs.benchmark_rebuild'
         id: component-cache
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
         with:
@@ -80,11 +89,26 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           rustup default 1.100.1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Configure compiler cache
+        if: steps.component-cache.outputs.cache-hit != 'true'
+        id: sccache
+        continue-on-error: true
+        uses: Mozilla-Actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba
+        with:
+          version: v0.16.0
+      - name: Simulate an Atlas Files source edit
+        if: inputs.benchmark_rebuild
+        shell: pwsh
+        run: Add-Content -LiteralPath 'rustyfiles/crates/rf-app/src/disk_dupes.rs' -Encoding utf8 -Value '// atlas cache benchmark'
       - name: Build and test
         if: steps.component-cache.outputs.cache-hit != 'true'
         shell: pwsh
         env:
           COMPONENT: ${{ matrix.component }}
+          CARGO_INCREMENTAL: '0'
+          RUSTC_WRAPPER: ${{ steps.sccache.outcome == 'success' && 'sccache' || '' }}
+          SCCACHE_GHA_ENABLED: 'true'
+          SCCACHE_GHA_VERSION: atlas-rust-v1
         run: |
           $ErrorActionPreference = 'Stop'
           $root = (Get-Location).Path
@@ -127,7 +151,23 @@ jobs:
           $output = Join-Path $root 'ci-output/release'
           New-Item -ItemType Directory -Path $output -Force | Out-Null
           foreach ($file in $files) { Copy-Item -LiteralPath "$target/release/$file" -Destination $output }
+      - name: Report compiler cache statistics
+        if: always() && steps.sccache.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        env:
+          SCCACHE_GHA_ENABLED: 'true'
+          SCCACHE_GHA_VERSION: atlas-rust-v1
+        run: |
+          $stats = sccache --show-stats
+          $stats
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '## Rust compiler cache'
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '~~~text'
+          $stats | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value '~~~'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: '!inputs.benchmark_rebuild'
         with:
           name: atlas-${{ matrix.component }}
           path: ci-output/release/
@@ -135,6 +175,7 @@ jobs:
           retention-days: 2
 
   package:
+    if: '!inputs.benchmark_rebuild'
     needs: [build, audit]
     runs-on: windows-2025
     timeout-minutes: 30
@@ -184,7 +225,7 @@ jobs:
           retention-days: 2
 
   publish:
-    if: inputs.publish == true
+    if: inputs.publish && !inputs.benchmark_rebuild
     needs: package
     runs-on: windows-2025
     timeout-minutes: 15
