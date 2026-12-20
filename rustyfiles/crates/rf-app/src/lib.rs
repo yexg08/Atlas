@@ -639,6 +639,9 @@ fn open_main_window_handle(
     bounds: Option<WindowBounds>,
     cx: &mut App,
 ) -> Option<(AnyWindowHandle, Entity<Workspace>)> {
+    if atlas_runtime::bundled() {
+        let _ = atlas_runtime::request_background_updates();
+    }
     activate_main_services(cx);
     let (bounds, display_id) = match bounds {
         Some(bounds) => (bounds, None),
@@ -1217,6 +1220,15 @@ pub fn main() {
     }
     // Velopack (installer / updater): first, it may run an install hook and exit
     installer::startup();
+    if atlas_runtime::bundled() {
+        let first = std::env::args().nth(1);
+        if first.as_deref().is_none_or(|arg| {
+            !arg.starts_with("--") || arg.starts_with("--settings=")
+                || matches!(arg, "--disk-usage" | "--new-window" | "--win-e")
+        }) {
+            let _ = atlas_runtime::request_background_updates();
+        }
+    }
     // A folder opened while rustyfiles already runs: handed over before anything else of the start is done (see `early_handover`)
     if early_handover() {
         return;

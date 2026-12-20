@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidateSet('Configure','LaunchSetup','TaskManager','FilesRestore','FilesJournalRestore','Restore','Library')][string]$Mode = 'Configure',
+    [ValidateSet('Configure','LaunchSetup','TaskManager','ConfigureUpdates','RemoveUpdates','FilesRestore','FilesJournalRestore','Restore','Library')][string]$Mode = 'Configure',
     [switch]$Initial,
     [switch]$Enable
 )
@@ -364,6 +364,58 @@ function Start-UserConfiguration([string]$Sid, [ValidateSet('Configure','FilesRe
     } finally { Unregister-ScheduledTask -TaskName $name -Confirm:$false }
 }
 
+function Get-UpdateTaskAction {
+    $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
+    $dispatcher = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas\atlas-update-dispatch.ps1'
+    $arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "' + $dispatcher + '"'
+    [pscustomobject]@{ Execute=$powershell; Arguments=$arguments; WorkingDirectory=[Environment]::SystemDirectory }
+}
+
+function Test-AtlasUpdateTask($Task) {
+    $expected = Get-UpdateTaskAction
+    $Task.TaskPath -eq '\' -and $Task.TaskName -match '^Atlas Updates S-1-\d+(-\d+)+$' -and
+        @($Task.Actions).Count -eq 1 -and $Task.Actions[0].Execute -ieq $expected.Execute -and
+        $Task.Actions[0].Arguments -ceq $expected.Arguments
+}
+
+function Register-AtlasUpdateTask([string]$Sid) {
+    $name = "Atlas Updates $Sid"
+    $existing = Get-ScheduledTask -TaskPath '\' -TaskName $name -ErrorAction SilentlyContinue
+    if ($existing -and -not (Test-AtlasUpdateTask $existing)) { throw 'Unexpected update task' }
+    $installRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas'
+    if ((Split-Path -Parent $application) -ine $installRoot) { throw 'Unexpected Atlas installation root' }
+    $source = Join-Path $application 'atlas-update-dispatch.ps1'
+    $destination = Join-Path $installRoot 'atlas-update-dispatch.ps1'
+    foreach ($path in @($source, $destination)) {
+        if (Test-Path -LiteralPath $path) {
+            $item = Get-Item -LiteralPath $path -Force
+            if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unsafe update dispatcher' }
+        }
+    }
+    Copy-Item -LiteralPath $source -Destination $destination -Force
+    if (-not $existing) {
+        $definition = Get-UpdateTaskAction
+        $action = New-ScheduledTaskAction -Execute $definition.Execute -Argument $definition.Arguments -WorkingDirectory $definition.WorkingDirectory
+        $principal = New-ScheduledTaskPrincipal -UserId $Sid -LogonType Interactive -RunLevel Limited
+        $logon = New-ScheduledTaskTrigger -AtLogOn -User $Sid
+        $periodic = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 30)
+        $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+        Register-ScheduledTask -TaskPath '\' -TaskName $name -Action $action -Principal $principal -Trigger @($logon,$periodic) -Settings $settings -Force | Out-Null
+    }
+    $scheduler = New-Object -ComObject 'Schedule.Service'
+    $scheduler.Connect()
+    $task = $scheduler.GetFolder('\').GetTask($name)
+    $task.SetSecurityDescriptor("D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGX;;;$Sid)", 0)
+}
+
+function Remove-AtlasUpdateTasks {
+    foreach ($task in @(Get-ScheduledTask -TaskPath '\' -TaskName 'Atlas Updates *' -ErrorAction SilentlyContinue)) {
+        if (Test-AtlasUpdateTask $task) { Unregister-ScheduledTask -InputObject $task -Confirm:$false }
+    }
+    $dispatcher = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas\atlas-update-dispatch.ps1'
+    if (Test-Path -LiteralPath $dispatcher -PathType Leaf) { Remove-Item -LiteralPath $dispatcher -Force }
+}
+
 if ($Mode -eq 'Library') { return }
 try {
     $root = Join-Path $programFiles 'Atlas'
@@ -382,6 +434,8 @@ try {
     } else {
         if (-not $elevated) { throw 'Administrator rights required' }
         switch ($Mode) {
+            'ConfigureUpdates' { Register-AtlasUpdateTask (Get-DesktopUser).Sid }
+            'RemoveUpdates' { Remove-AtlasUpdateTasks }
             'LaunchSetup' { Start-UserConfiguration (Get-DesktopUser).Sid 'Configure' }
             'TaskManager' {
                 $mutex = New-Object Threading.Mutex($false, 'Global\AtlasDefaultTaskManager')
@@ -406,6 +460,7 @@ try {
                     if ($managed) { Start-UserConfiguration $sid 'FilesRestore' }
                 }
                 Restore-Manager
+                Remove-AtlasUpdateTasks
             }
         }
     }

@@ -15,5 +15,8 @@
     "Personalización de Atlas Task Manager con colores de acento, materiales de Windows, fondos estáticos y GIF, y controles de visibilidad.",
     "Supervisión de versiones de RustyFiles con comparación de código y revisión de cambios sensibles.",
     "Aislamiento de los diálogos Abrir y Guardar de Atlas Files respecto a la instalación original de RustyFiles."
+  ],
+  "2.0.3": [
+    "Búsqueda automática de actualizaciones al abrir Atlas Files o Atlas Task Manager y cada 30 minutos sin abrir el centro de Atlas."
   ]
 }

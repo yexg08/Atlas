@@ -133,6 +133,63 @@ pub fn require_standard_token() -> io::Result<()> {
 #[cfg(not(windows))]
 pub fn require_standard_token() -> io::Result<()> { Ok(()) }
 
+#[cfg(windows)]
+pub fn request_background_updates() -> io::Result<()> {
+    use std::{os::windows::process::CommandExt, process::Stdio};
+    use windows_sys::Win32::{
+        Foundation::{CloseHandle, LocalFree},
+        Security::{Authorization::ConvertSidToStringSidW, GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser},
+        System::{SystemInformation::GetSystemDirectoryW, Threading::{GetCurrentProcess, OpenProcessToken}},
+    };
+
+    static LAST_REQUEST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    let mut last_request = LAST_REQUEST.lock().map_err(|_| io::Error::other("update request lock unavailable"))?;
+    if last_request.is_some_and(|last| last.elapsed().as_secs() < 60) { return Ok(()); }
+
+    let mut token = std::ptr::null_mut();
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut length = 0;
+    unsafe { GetTokenInformation(token, TokenUser, std::ptr::null_mut(), 0, &mut length); }
+    let mut buffer = vec![0usize; (length as usize).div_ceil(size_of::<usize>())];
+    let result = unsafe { GetTokenInformation(token, TokenUser, buffer.as_mut_ptr().cast(), length, &mut length) };
+    let error = (result == 0).then(io::Error::last_os_error);
+    unsafe { CloseHandle(token); }
+    if let Some(error) = error { return Err(error); }
+
+    let user = unsafe { &*buffer.as_ptr().cast::<TOKEN_USER>() };
+    let mut sid = std::ptr::null_mut();
+    if unsafe { ConvertSidToStringSidW(user.User.Sid, &mut sid) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let sid_text = unsafe {
+        let mut length = 0;
+        while *sid.add(length) != 0 { length += 1; }
+        let value = String::from_utf16_lossy(std::slice::from_raw_parts(sid, length));
+        LocalFree(sid.cast());
+        value
+    };
+
+    let mut system = [0u16; 32768];
+    let length = unsafe { GetSystemDirectoryW(system.as_mut_ptr(), system.len() as u32) } as usize;
+    if length == 0 || length >= system.len() {
+        return Err(io::Error::last_os_error());
+    }
+    let system = PathBuf::from(String::from_utf16_lossy(&system[..length]));
+    Command::new(system.join("schtasks.exe"))
+        .current_dir(&system)
+        .args(["/Run", "/TN", &format!("Atlas Updates {sid_text}")])
+        .creation_flags(0x08000000)
+        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+        .spawn()?;
+    *last_request = Some(std::time::Instant::now());
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn request_background_updates() -> io::Result<()> { Ok(()) }
+
 pub fn launch(module: Module) -> io::Result<Child> {
     require_standard_token()?;
     let path = installed_module(module)?;

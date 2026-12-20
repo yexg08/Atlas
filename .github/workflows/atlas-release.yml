@@ -195,6 +195,7 @@ jobs:
         shell: powershell
         run: |
           ./packaging/test-integrations.ps1
+          ./packaging/test-update-monitor.ps1
           ./packaging/test-candidate.ps1
       - name: Assemble and compile installer
         shell: pwsh

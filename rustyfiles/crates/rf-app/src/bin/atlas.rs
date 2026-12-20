@@ -145,7 +145,7 @@ impl AtlasHome {
         cx.notify();
         cx.spawn(async move |this, cx| {
             let result = cx.background_executor().spawn(async move {
-                start_update_monitor(false).and_then(|mut child| child.wait())
+                start_update_monitor().and_then(|mut child| child.wait())
             }).await;
             let _ = this.update(cx, |view, cx| {
                 view.checking_updates = false;
@@ -410,7 +410,7 @@ fn open_default_applications() -> std::io::Result<()> {
     Ok(())
 }
 #[cfg(windows)]
-fn start_update_monitor(automatic: bool) -> std::io::Result<std::process::Child> {
+fn start_update_monitor() -> std::io::Result<std::process::Child> {
     use std::{os::windows::process::CommandExt, path::PathBuf, process::Command};
     let executable = std::env::current_exe()?;
     let directory = executable.parent().ok_or_else(|| std::io::Error::other("Directorio de Atlas no disponible"))?;
@@ -421,7 +421,6 @@ fn start_update_monitor(automatic: bool) -> std::io::Result<std::process::Child>
     let mut command = Command::new(powershell);
     command.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-File"])
         .arg(script).args(["-LauncherPid", &std::process::id().to_string()]);
-    if automatic { command.args(["-Automatic", "-SingleCheck"]); }
     command.creation_flags(0x08000000).spawn()
 }
 fn main() {
@@ -437,13 +436,7 @@ fn main() {
         return;
     }
     #[cfg(windows)]
-    std::thread::spawn(|| {
-        std::thread::sleep(std::time::Duration::from_secs(3));
-        loop {
-            if let Ok(mut child) = start_update_monitor(true) { let _ = child.wait(); }
-            std::thread::sleep(std::time::Duration::from_secs(1800));
-        }
-    });
+    let _ = atlas_runtime::request_background_updates();
     #[cfg(windows)]
     rf_win::window::set_app_id(atlas_runtime::CENTER_APP_ID);
     gpui_kit::application().with_assets(gpui_kit::assets::AllAssets).run(|cx| {

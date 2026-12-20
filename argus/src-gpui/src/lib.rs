@@ -218,6 +218,9 @@ pub fn run() -> anyhow::Result<()> {
     }
     let launch_args = std::env::args().collect::<Vec<_>>();
     restart::wait_for_previous(&launch_args);
+    if !options.test && !options.hidden && options.identifier == atlas_runtime::SYSTEM_ID {
+        let _ = atlas_runtime::request_background_updates();
+    }
     if !restart::has_after_exit(&launch_args) && admin::route(&options.identifier, &launch_args) {
         return Ok(());
     }

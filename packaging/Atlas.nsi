@@ -59,6 +59,7 @@ Var PreviousBackupVersion
     Delete "${DIR}\atlas-maintenance.ps1"
     Delete "${DIR}\atlas-integrations.ps1"
     Delete "${DIR}\atlas-check-updates.ps1"
+    Delete "${DIR}\atlas-update-dispatch.ps1"
     Delete "${DIR}\atlas-recovery.ps1"
     Delete "${DIR}\uninstall.exe"
     RMDir /REBOOTOK "${DIR}"
@@ -217,6 +218,7 @@ Section "Atlas" SEC_MAIN
     File "${__FILEDIR__}\atlas-maintenance.ps1"
     File "${__FILEDIR__}\atlas-integrations.ps1"
     File "${__FILEDIR__}\atlas-check-updates.ps1"
+    File "${__FILEDIR__}\atlas-update-dispatch.ps1"
     File "${__FILEDIR__}\atlas-recovery.ps1"
     IfErrors InstallFailed
     WriteUninstaller "$NewDirectory\uninstall.exe"
@@ -275,6 +277,16 @@ Section "Atlas" SEC_MAIN
         ${If} $0 != 0
         ${OrIf} ${Errors}
             MessageBox MB_ICONEXCLAMATION "Atlas se instalo. Puedes elegir tus aplicaciones predeterminadas desde el centro de Atlas."
+        ${EndIf}
+    ${EndIf}
+    ClearErrors
+    StrCpy $0 1
+    ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "$NewDirectory\atlas-integrations.ps1" -Mode ConfigureUpdates' $0
+    ${If} $0 != 0
+    ${OrIf} ${Errors}
+        DetailPrint "No se pudo registrar la busqueda automatica de actualizaciones."
+        ${IfNot} ${Silent}
+            MessageBox MB_ICONEXCLAMATION "Atlas se instalo, pero Windows no pudo configurar la busqueda automatica de actualizaciones. Puedes buscar manualmente desde Atlas."
         ${EndIf}
     ${EndIf}
     Goto InstallDone
