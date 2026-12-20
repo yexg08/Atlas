@@ -10852,15 +10852,17 @@ impl Render for Workspace {
             h.a = if p.dark { 0.22 } else { 0.16 };
             backdrop_layers.push(div().absolute().inset_0().bg(h).into_any_element());
         }
-        let has_background_image = bg_image.is_some();
-        if let Some(path) = bg_image {
+        let bg_opacity = bg_opacity.clamp(0.0, 1.0);
+        let has_background_image = bg_image.is_some() && bg_opacity > 0.0;
+        if let Some(path) = bg_image.filter(|_| has_background_image) {
             backdrop_layers.push(
                 img(path)
+                    .id("atlas-background")
                     .absolute()
                     .inset_0()
                     .size_full()
                     .object_fit(ObjectFit::Cover)
-                    .opacity(bg_opacity.clamp(0.05, 0.6))
+                    .opacity(bg_opacity)
                     .into_any_element(),
             );
         }

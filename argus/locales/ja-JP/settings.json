@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "言語と外観",
+    "language": "言語",
+    "appearance": "外観",
     "startup": "起動と通知領域",
     "hotkey": "キーボード ショートカット",
     "privilege": "権限",
@@ -767,5 +768,35 @@
   },
   "confirmEnd": {
     "title": "タスクの終了前に確認する"
+  },
+  "atlasAppearance": {
+    "accent": "アクセントカラー",
+    "accentDesc": "Choose a color for selections and interface controls.",
+    "accents": {
+      "system": "システム",
+      "cyan": "シアン",
+      "blue": "青",
+      "violet": "紫",
+      "coral": "コーラル",
+      "green": "緑"
+    },
+    "material": "ウィンドウの素材",
+    "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
+    "materials": {
+      "system": "システム",
+      "solid": "単色",
+      "black": "黒",
+      "mica-alt": "Mica Alt",
+      "acrylic": "アクリル"
+    },
+    "surfaceOpacity": "表面の表示",
+    "surfaceDesc": "Adjust the tint over supported window materials.",
+    "wallpaper": "背景画像",
+    "wallpaperDesc": "Choose a static image or an animated GIF. Animated images pause when the window is inactive.",
+    "choose": "参照",
+    "clear": "削除",
+    "backgroundOpacity": "背景の表示",
+    "backgroundOpacityDesc": "Adjust the selected image from hidden to fully visible.",
+    "error": "The selected background could not be loaded. Choose a supported image or a shorter/smaller GIF."
   }
 }

@@ -49,12 +49,12 @@ fn files_helper_registered() -> bool {
     cached.1
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Section { #[default] Home, Files, System, Integrations, Security, Updates, Diagnostics }
+enum Section { #[default] Home, Files, System, Integrations, Security, Updates, Diagnostics, WhatsNew }
 impl Section {
-    const ALL: [(Self, &'static str); 7] = [
+    const ALL: [(Self, &'static str); 8] = [
         (Self::Home, "Inicio"), (Self::Files, "Atlas Files"), (Self::System, "Atlas Task Manager"),
         (Self::Integrations, "Integraciones"), (Self::Security, "Seguridad"),
-        (Self::Updates, "Actualizaciones"), (Self::Diagnostics, "Diagnóstico"),
+        (Self::Updates, "Actualizaciones"), (Self::Diagnostics, "Diagnóstico"), (Self::WhatsNew, "Novedades"),
     ];
     fn title(self) -> &'static str { Self::ALL.iter().find(|(section, _)| *section == self).unwrap().1 }
 }
@@ -124,7 +124,8 @@ impl AtlasHome {
         let integration = integration_state();
         #[cfg(not(windows))]
         let integration = IntegrationState::default();
-        Self { status: "Listo".into(), launching: false, checking_updates: false, cpu: None, memory, version, logo, integration, section: Section::Home, history: Vec::new(), sampling }
+        let section = if first_open_after_update(&version) { Section::WhatsNew } else { Section::Home };
+        Self { status: "Listo".into(), launching: false, checking_updates: false, cpu: None, memory, version, logo, integration, section, history: Vec::new(), sampling }
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -258,6 +259,7 @@ impl Render for AtlasHome {
                     .child(button("system-open", "Abrir administrador de tareas", Module::System, cx))
                     .child(button("system-startup", "Aplicaciones de inicio", Module::SystemStartup, cx))
                     .child(button("system-services", "Servicios de Windows", Module::SystemServices, cx))
+                    .child(button("system-appearance", "Apariencia y temas", Module::SystemAppearance, cx))
                     .child(button("system-settings", "Configuración y perfiles", Module::SystemProfiles, cx));
             }
             Section::Integrations => {
@@ -285,6 +287,26 @@ impl Render for AtlasHome {
                     body = body.child(div().text_sm().text_color(muted).child("Para recuperar la versión anterior, cierra Atlas y sus módulos y usa Recuperar versión anterior en el menú Inicio."));
                 }
             }
+            Section::WhatsNew => {
+                let notes = release_notes();
+                body = body.child(div().text_size(px(20.)).font_weight(FontWeight::SEMIBOLD).child(format!("Atlas {}", self.version)));
+                if let Some(current) = notes.get(&self.version) {
+                    for entry in current {
+                        body = body.child(div().border_b_1().border_color(line).py_2().text_sm().child(entry.clone()));
+                    }
+                } else {
+                    body = body.child(div().text_sm().text_color(muted).child("No hay notas disponibles para esta versión."));
+                }
+                body = body.child(div().id("close-whats-new").role(Role::Button).tab_index(0).cursor_pointer()
+                    .px_3().py_2().rounded(px(6.)).bg(surface).text_sm().child("Ir a Inicio")
+                    .on_click(cx.listener(|view, _, _, cx| { view.section = Section::Home; cx.notify(); })));
+                for (version, changes) in notes.iter().rev().filter(|(version, _)| *version != &self.version) {
+                    body = body.child(div().pt_2().font_weight(FontWeight::SEMIBOLD).child(format!("Atlas {version}")));
+                    for entry in changes {
+                        body = body.child(div().text_xs().text_color(muted).child(entry.clone()));
+                    }
+                }
+            }
             Section::Diagnostics => {
                 body = body.child(row("Auxiliar de Atlas Files", yes(self.integration.files_helper).into()))
                     .child(row("Servicio de sistema", yes(self.integration.system_service).into()))
@@ -298,6 +320,34 @@ impl Render for AtlasHome {
         div().size_full().flex().bg(rgb(0x101215)).text_color(text).child(nav).child(body)
     }
 }
+
+fn release_notes() -> std::collections::BTreeMap<String, Vec<String>> {
+    serde_json::from_str(include_str!("../../assets/atlas-release-notes.json")).unwrap_or_default()
+}
+
+fn version_parts(version: &str) -> Option<(u32, u32, u32)> {
+    let mut parts = version.split('.');
+    let result = (parts.next()?.parse().ok()?, parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
+    parts.next().is_none().then_some(result)
+}
+
+#[cfg(windows)]
+fn first_open_after_update(version: &str) -> bool {
+    use windows_registry::LOCAL_MACHINE;
+    let Some(current) = version_parts(version) else { return false };
+    let Some(folder) = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from).map(|root| root.join("Atlas")) else { return false };
+    let path = folder.join("last-seen-version.txt");
+    let seen = std::fs::read_to_string(&path).ok().and_then(|text| version_parts(text.trim()));
+    let previous = LOCAL_MACHINE.open(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Atlas")
+        .and_then(|key| key.get_string("PreviousDisplayVersion")).ok().and_then(|text| version_parts(&text));
+    let show = seen.or(previous).is_some_and(|old| old < current);
+    if std::fs::create_dir_all(&folder).is_ok() {
+        let _ = std::fs::write(path, version);
+    }
+    show
+}
+#[cfg(not(windows))]
+fn first_open_after_update(_: &str) -> bool { false }
 
 fn read_update_history() -> Vec<String> {
     let lines: Vec<_> = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from)
@@ -423,6 +473,13 @@ mod tests {
         assert_eq!(super::cpu_usage([0, 0, 0], [50, 70, 30]), Some(50.0));
         assert_eq!(super::cpu_usage([10, 10, 10], [10, 10, 10]), None);
         assert_eq!(super::cpu_usage([10, 20, 10], [9, 30, 20]), None);
+    }
+
+    #[test]
+    fn release_notes_use_numeric_versions() {
+        assert!(super::version_parts("2.0.10") > super::version_parts("2.0.2"));
+        assert!(super::version_parts("2.0.2-beta").is_none());
+        assert!(super::release_notes().contains_key("2.0.2"));
     }
 
     #[test]

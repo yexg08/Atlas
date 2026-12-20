@@ -120,6 +120,10 @@ jobs:
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               cargo build --release --locked --target-dir $target -p argus --bin argus
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p argus --lib atlas_wallpaper
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p argus-service --lib navigation_survives_elevated_start_with_fixed_destinations
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
               cargo test --release --locked --target-dir $target -p argus-service --lib sensitive_requests_require_individual_confirmation
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
               cargo test --release --locked --target-dir $target -p argus-core --lib full_executable_profile_waits_for_path_and_ignores_same_name_elsewhere
@@ -199,6 +203,8 @@ jobs:
           $version = $env:ATLAS_VERSION
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Atlas release version' }
           $root = (Get-Location).Path
+          $releaseNotes = Get-Content -LiteralPath 'rustyfiles/crates/rf-app/assets/atlas-release-notes.json' -Raw | ConvertFrom-Json -AsHashtable
+          if (-not $releaseNotes.ContainsKey($version) -or -not @($releaseNotes[$version]).Count) { throw "Missing release notes for $version" }
           $targets = @{}
           foreach ($name in @('argus','rustyfiles','updater')) {
             $target = Join-Path $root "ci-artifacts/atlas-$name"
@@ -217,6 +223,8 @@ jobs:
           $installer = (Get-ChildItem dist -Recurse -File -Filter "Atlas-$version-x64-setup.exe" | Select-Object -First 1).FullName
           New-Item -ItemType Directory ci-release | Out-Null
           Copy-Item -LiteralPath $installer,"$bundle/atlas-update.exe","packaging/release-public.key" -Destination ci-release
+          $lines = @("## Atlas $version", "") + @($releaseNotes[$version] | ForEach-Object { "- $_" }) + @("", "Compilación de $env:GITHUB_SHA.")
+          Set-Content -LiteralPath 'ci-release/release-notes.md' -Value $lines -Encoding utf8
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: atlas-release-candidate
@@ -289,7 +297,7 @@ jobs:
           $assets = @("Atlas-$version-x64-setup.exe",'manifest.json','manifest.sig')
           $draft = $releases | Where-Object { $_.tagName -eq $tag -and $_.isDraft }
           if (!$draft) {
-            gh release create $tag --repo $repo --draft --target $env:GITHUB_SHA --title "Atlas $version" --notes "Compilacion automatica de $env:GITHUB_SHA. Actualizacion firmada para Windows x64."
+            gh release create $tag --repo $repo --draft --target $env:GITHUB_SHA --title "Atlas $version" --notes-file release-notes.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           gh release upload $tag @assets --repo $repo --clobber

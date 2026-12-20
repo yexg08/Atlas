@@ -1,0 +1,19 @@
+{
+  "2.0.0": [
+    "Centro de control de Atlas con integraciones, seguridad y diagnóstico.",
+    "Analizador visual de almacenamiento, perfiles del administrador de tareas y actualizaciones verificadas."
+  ],
+  "2.0.1": [
+    "Diseño adaptable, barra de desplazamiento y selección explícita de duplicados.",
+    "Comprobación de la copia conservada y advertencias antes de mover archivos a la papelera.",
+    "Optimización de compilaciones mediante sccache en GitHub Actions."
+  ],
+  "2.0.2": [
+    "Iconos diferenciados para Atlas Files y Atlas Task Manager.",
+    "Fondos estáticos y animados con control de visibilidad de 0 a 100 %.",
+    "Novedades visibles después de actualizar Atlas.",
+    "Personalización de Atlas Task Manager con colores de acento, materiales de Windows, fondos estáticos y GIF, y controles de visibilidad.",
+    "Supervisión de versiones de RustyFiles con comparación de código y revisión de cambios sensibles.",
+    "Aislamiento de los diálogos Abrir y Guardar de Atlas Files respecto a la instalación original de RustyFiles."
+  ]
+}

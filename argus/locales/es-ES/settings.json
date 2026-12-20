@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "Idioma y apariencia",
+    "language": "Idioma",
+    "appearance": "Apariencia",
     "startup": "Inicio y bandeja",
     "hotkey": "Atajos de teclado",
     "privilege": "Permisos",
@@ -795,5 +796,35 @@
   },
   "confirmEnd": {
     "title": "Confirmar antes de finalizar una tarea"
+  },
+  "atlasAppearance": {
+    "accent": "Color de acento",
+    "accentDesc": "Elige un color para las selecciones y los controles de la interfaz.",
+    "accents": {
+      "system": "Sistema",
+      "cyan": "Cian",
+      "blue": "Azul",
+      "violet": "Violeta",
+      "coral": "Coral",
+      "green": "Verde"
+    },
+    "material": "Material de ventana",
+    "materialDesc": "Sistema, Mica Alt y Acrílico usan los efectos de Windows si están disponibles; en otras versiones se usa una superficie sólida.",
+    "materials": {
+      "system": "Sistema",
+      "solid": "Sólido",
+      "black": "Negro",
+      "mica-alt": "Mica Alt",
+      "acrylic": "Acrílico"
+    },
+    "surfaceOpacity": "Visibilidad de la superficie",
+    "surfaceDesc": "Ajusta el tono sobre los materiales de ventana compatibles.",
+    "wallpaper": "Imagen de fondo",
+    "wallpaperDesc": "Elige una imagen estática o un GIF animado. La animación se pausa cuando la ventana está inactiva.",
+    "choose": "Examinar",
+    "clear": "Quitar",
+    "backgroundOpacity": "Visibilidad del fondo",
+    "backgroundOpacityDesc": "Ajusta la imagen seleccionada desde invisible hasta completamente visible.",
+    "error": "No se pudo cargar el fondo seleccionado. Elige una imagen compatible o un GIF más pequeño o corto."
   }
 }

@@ -174,8 +174,10 @@ impl Desktop {
     fn appearance_value(&self, setting: &appearance::Setting) -> u32 {
         if setting.key == appearance::SCALE.key {
             self.nav.ui_scale
-        } else {
+        } else if setting.key == appearance::FONT_SIZE.key {
             self.nav.font_size
+        } else {
+            setting.load(&self.prefs)
         }
     }
 

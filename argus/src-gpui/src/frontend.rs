@@ -352,6 +352,8 @@ struct Desktop {
     options: Options,
     backend: Box<dyn command_backend::CommandBackend>,
     prefs: prefs::Prefs,
+    wallpaper: Option<Arc<RenderImage>>,
+    wallpaper_generation: u64,
     snapshot: Option<Arc<argus_core::Snapshot>>,
     sequence: u64,
     fixture_icons: Vec<Option<Arc<[u8]>>>,
@@ -542,6 +544,8 @@ impl Desktop {
             options: options.clone(),
             backend,
             prefs,
+            wallpaper: None,
+            wallpaper_generation: 0,
             snapshot: None,
             sequence: 0,
             fixture_icons: Vec::new(),
@@ -901,6 +905,7 @@ impl Desktop {
         }
         this.poll_page(window, cx);
         this.apply_motion(cx);
+        this.restore_wallpaper(window, cx);
         this
     }
 }
@@ -975,7 +980,9 @@ pub fn run(host: Host, options: Options) -> anyhow::Result<()> {
                     },
                     window,
                     cx,
+                    &prefs,
                 );
+                appearance::apply_material(&prefs, window);
                 scrollbar::style_library(crate::platform::is_dark(saved.theme), cx);
                 // Test instances stay at the bottom of the desktop (`keep_on_top`).
                 let on_top = prefs.get(caption::KEEP_ON_TOP, false) && !options.test;

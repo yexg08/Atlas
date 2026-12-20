@@ -3758,7 +3758,20 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     )));
     // background image
     let img = s.background_image.clone();
-    let opacity = s.background_opacity;
+    const BACKGROUND_OPACITY_SLIDER: usize = 10;
+    let opacity = (s.background_opacity.clamp(0.0, 1.0) * 100.0).round() as u8;
+    let spec = SliderSpec {
+        id: BACKGROUND_OPACITY_SLIDER,
+        max: 100,
+        big: 10,
+        get: std::rc::Rc::new(|cx| (cx.global::<Settings>().background_opacity.clamp(0.0, 1.0) * 100.0).round() as u8),
+        apply: std::rc::Rc::new(|value, cx| settings::update_live(cx, |s| s.background_opacity = f32::from(value) / 100.0)),
+        release: None,
+    };
+    let visibility = h_flex().gap_3().items_center()
+        .child(slider_for(spec, p, opacity, hg_focus(cx, BACKGROUND_OPACITY_SLIDER), slider_dragged(cx, BACKGROUND_OPACITY_SLIDER)))
+        .child(div().w(px(44.)).flex_shrink_0().text_right().text_sm().text_color(p.text_secondary).child(format!("{opacity}%")))
+        .into_any_element();
     let pp = *p;
     let img_desc = img.as_ref().map(|i| i.display().to_string());
     v.push((ag(AppearanceGroup::Theme), expander(
@@ -3774,13 +3787,7 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
                     &pp,
                     t!("Görünürlük"),
                     None,
-                    dropdown(
-                        "bg-opacity",
-                        &pp,
-                        (opacity * 100.).round() as u32,
-                        vec![(10, "%10".into()), (20, "%20".into()), (35, "%35".into()), (50, "%50".into())],
-                        |s, v| s.background_opacity = v as f32 / 100.,
-                    ),
+                    visibility,
                 ),
                 sub(&pp, t!("Resmi kaldır"), None, button("bg-clear", &pp, t!("Kaldır"), |_, cx| settings::update(cx, |s| s.background_image = None))),
             ]

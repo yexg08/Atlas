@@ -26,6 +26,7 @@ pub enum Module {
     SystemPermissions,
     SystemProfiles,
     SystemStartupSettings,
+    SystemAppearance,
     StorageAnalyzer,
     SystemStartup,
     SystemServices,
@@ -38,7 +39,7 @@ impl Module {
         match self {
             Self::Home => "atlas.exe",
             Self::Files | Self::FilesPermissions | Self::DockSettings | Self::FilesAppearance | Self::StorageAnalyzer => "rustyfiles.exe",
-            Self::System | Self::SystemPermissions | Self::SystemStartup | Self::SystemServices | Self::SystemProfiles | Self::SystemStartupSettings => "argus.exe",
+            Self::System | Self::SystemPermissions | Self::SystemStartup | Self::SystemServices | Self::SystemProfiles | Self::SystemStartupSettings | Self::SystemAppearance => "argus.exe",
         }
     }
 
@@ -48,6 +49,7 @@ impl Module {
             Self::SystemPermissions => &["--identifier", SYSTEM_ID, "--page", "settings:privilege"],
             Self::SystemProfiles => &["--identifier", SYSTEM_ID, "--page", "settings:rules"],
             Self::SystemStartupSettings => &["--identifier", SYSTEM_ID, "--page", "settings:startup"],
+            Self::SystemAppearance => &["--identifier", SYSTEM_ID, "--page", "settings:appearance"],
             Self::StorageAnalyzer => &["--disk-usage"],
             Self::FilesPermissions => &["--settings=advanced"],
             Self::FilesAppearance => &["--settings=appearance"],

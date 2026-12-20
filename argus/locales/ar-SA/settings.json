@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "اللغة والمظهر",
+    "language": "اللغة",
+    "appearance": "المظهر",
     "startup": "بدء التشغيل ومنطقة الإعلام",
     "hotkey": "اختصارات لوحة المفاتيح",
     "privilege": "الأذونات",
@@ -819,5 +820,35 @@
   },
   "confirmEnd": {
     "title": "التأكيد قبل إنهاء مهمة"
+  },
+  "atlasAppearance": {
+    "accent": "لون التمييز",
+    "accentDesc": "Choose a color for selections and interface controls.",
+    "accents": {
+      "system": "النظام",
+      "cyan": "سماوي",
+      "blue": "أزرق",
+      "violet": "بنفسجي",
+      "coral": "مرجاني",
+      "green": "أخضر"
+    },
+    "material": "مادة النافذة",
+    "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
+    "materials": {
+      "system": "النظام",
+      "solid": "موحد",
+      "black": "أسود",
+      "mica-alt": "Mica Alt",
+      "acrylic": "أكريليك"
+    },
+    "surfaceOpacity": "وضوح السطح",
+    "surfaceDesc": "Adjust the tint over supported window materials.",
+    "wallpaper": "صورة الخلفية",
+    "wallpaperDesc": "Choose a static image or an animated GIF. Animated images pause when the window is inactive.",
+    "choose": "استعراض",
+    "clear": "إزالة",
+    "backgroundOpacity": "وضوح الخلفية",
+    "backgroundOpacityDesc": "Adjust the selected image from hidden to fully visible.",
+    "error": "The selected background could not be loaded. Choose a supported image or a shorter/smaller GIF."
   }
 }

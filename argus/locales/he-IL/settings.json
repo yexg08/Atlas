@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "שפה ומראה",
+    "language": "שפה",
+    "appearance": "מראה",
     "startup": "אתחול ומגש המערכת",
     "hotkey": "קיצורי מקשים",
     "privilege": "הרשאות",
@@ -795,5 +796,35 @@
   },
   "confirmEnd": {
     "title": "אישור לפני סיום משימה"
+  },
+  "atlasAppearance": {
+    "accent": "צבע הדגשה",
+    "accentDesc": "Choose a color for selections and interface controls.",
+    "accents": {
+      "system": "מערכת",
+      "cyan": "ציאן",
+      "blue": "כחול",
+      "violet": "סגול",
+      "coral": "אלמוג",
+      "green": "ירוק"
+    },
+    "material": "חומר חלון",
+    "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
+    "materials": {
+      "system": "מערכת",
+      "solid": "אחיד",
+      "black": "שחור",
+      "mica-alt": "Mica Alt",
+      "acrylic": "אקריליק"
+    },
+    "surfaceOpacity": "נראות המשטח",
+    "surfaceDesc": "Adjust the tint over supported window materials.",
+    "wallpaper": "תמונת רקע",
+    "wallpaperDesc": "Choose a static image or an animated GIF. Animated images pause when the window is inactive.",
+    "choose": "עיון",
+    "clear": "הסרה",
+    "backgroundOpacity": "נראות הרקע",
+    "backgroundOpacityDesc": "Adjust the selected image from hidden to fully visible.",
+    "error": "The selected background could not be loaded. Choose a supported image or a shorter/smaller GIF."
   }
 }

@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "Язык и внешний вид",
+    "language": "Язык",
+    "appearance": "Внешний вид",
     "startup": "Автозагрузка и область уведомлений",
     "hotkey": "Сочетания клавиш",
     "privilege": "Разрешения",
@@ -803,5 +804,35 @@
   },
   "confirmEnd": {
     "title": "Подтверждать снятие задачи"
+  },
+  "atlasAppearance": {
+    "accent": "Цвет акцента",
+    "accentDesc": "Choose a color for selections and interface controls.",
+    "accents": {
+      "system": "Системный",
+      "cyan": "Циан",
+      "blue": "Синий",
+      "violet": "Фиолетовый",
+      "coral": "Коралловый",
+      "green": "Зелёный"
+    },
+    "material": "Материал окна",
+    "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
+    "materials": {
+      "system": "Системный",
+      "solid": "Сплошной",
+      "black": "Чёрный",
+      "mica-alt": "Mica Alt",
+      "acrylic": "Акрил"
+    },
+    "surfaceOpacity": "Видимость поверхности",
+    "surfaceDesc": "Adjust the tint over supported window materials.",
+    "wallpaper": "Фоновое изображение",
+    "wallpaperDesc": "Choose a static image or an animated GIF. Animated images pause when the window is inactive.",
+    "choose": "Обзор",
+    "clear": "Удалить",
+    "backgroundOpacity": "Видимость фона",
+    "backgroundOpacityDesc": "Adjust the selected image from hidden to fully visible.",
+    "error": "The selected background could not be loaded. Choose a supported image or a shorter/smaller GIF."
   }
 }

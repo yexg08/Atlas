@@ -12,6 +12,7 @@ use crate::frontend::widgets::Tone;
 use crate::updater::UpdatePhase;
 
 mod ai;
+mod custom_appearance;
 mod animation;
 mod cards;
 mod data;
@@ -29,8 +30,9 @@ mod update;
 pub(in crate::frontend) use animation::AdapterListing;
 pub(in crate::frontend) use cards::BODY_INDENT;
 
-pub(in crate::frontend) const SECTIONS: [&str; 10] = [
+pub(in crate::frontend) const SECTIONS: [&str; 11] = [
     "language",
+    "appearance",
     "startup",
     "hotkey",
     "privilege",
@@ -44,6 +46,7 @@ pub(in crate::frontend) const SECTIONS: [&str; 10] = [
 fn section_icon(section: &str) -> &'static str {
     match section {
         "language" => "GlobeIcon",
+        "appearance" => "ThemeIcon",
         "startup" => "PowerIcon",
         "hotkey" => "KeyboardIcon",
         "privilege" => "ShieldIcon",
@@ -241,6 +244,8 @@ impl Desktop {
                     ),
                     [lang_title],
                 ));
+            }
+            "appearance" => {
                 let themes = ["system", "light", "dark"]
                     .map(|value| (value, label(&format!("settings.theme.{value}"))));
                 let theme = String::from(self.held.settings.theme);
@@ -266,6 +271,7 @@ impl Desktop {
                     ),
                     theme_terms,
                 ));
+                self.custom_appearance_cards(&mut cards, window, cx);
                 let positions = [("side", "NavSideIcon"), ("top", "NavTopIcon")];
                 cards.push(self.setting_text(
                     "navigation",

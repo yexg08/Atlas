@@ -153,7 +153,7 @@ pub fn export(
     let settings_value = saved_value(&clean)?;
     let clean_prefs: Preferences = preferences
         .iter()
-        .filter(|(key, _)| FilePreferenceStore::valid_key(key))
+        .filter(|(key, _)| FilePreferenceStore::valid_key(key) && key.as_str() != "atlasAppearance.wallpaper")
         .map(|(key, value)| (key.clone(), value.clone()))
         .collect();
     let payload = ExportedFile {
@@ -219,7 +219,7 @@ pub fn parse(bytes: &[u8]) -> Result<ImportedConfig, TransferError> {
     };
     let preferences: Preferences = raw_prefs
         .iter()
-        .filter(|(key, _)| FilePreferenceStore::valid_key(key))
+        .filter(|(key, _)| FilePreferenceStore::valid_key(key) && key.as_str() != "atlasAppearance.wallpaper")
         .map(|(key, value)| (key.clone(), value.clone()))
         .collect();
 

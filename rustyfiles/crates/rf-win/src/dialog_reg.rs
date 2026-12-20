@@ -66,8 +66,19 @@ pub fn is_enabled(classes_root: &str) -> bool {
 /// While enabled: registers `dll` if the registration points anywhere else (a newer build, a
 /// new install). True when it changed something.
 pub fn point_to(dll: &str, classes_root: &str) -> bool {
-    let differs = CLSIDS.iter().any(|c| registered(classes_root, c).is_none_or(|p| !p.eq_ignore_ascii_case(dll)));
-    is_enabled(classes_root) && differs && enable(dll, classes_root).is_ok()
+    if !std::path::Path::new(dll).is_file() { return false; }
+    let mut changed = false;
+    for clsid in CLSIDS {
+        if registered(classes_root, clsid).is_some_and(|p| ours(&p) && !p.eq_ignore_ascii_case(dll)) {
+            if let Ok(key) = CURRENT_USER.create(server_key(classes_root, clsid)) {
+                if key.set_string("", dll).is_ok() {
+                    let _ = key.set_string("ThreadingModel", "Apartment");
+                    changed = true;
+                }
+            }
+        }
+    }
+    changed
 }
 
 /// While enabled, a DLL that moved (reinstalled elsewhere, rebuilt) would leave every app's

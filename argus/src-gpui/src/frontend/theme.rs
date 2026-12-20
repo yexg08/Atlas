@@ -206,7 +206,7 @@ impl Palette {
         }
     }
 }
-pub fn apply(mode: ThemeMode, window: &mut Window, cx: &mut App) {
+pub fn apply(mode: ThemeMode, window: &mut Window, cx: &mut App, prefs: &super::prefs::Prefs) {
     Theme::change(mode, Some(window), cx);
     let design = design();
     let colors = &design[if mode == ThemeMode::Dark {
@@ -243,6 +243,9 @@ pub fn apply(mode: ThemeMode, window: &mut Window, cx: &mut App) {
             &accent.dark1
         });
     }
+    if let Some(accent) = super::appearance::accent(prefs, mode == ThemeMode::Dark) {
+        tokens.colors.primary = accent;
+    }
     tokens.colors.primary_foreground = color("on-accent");
     tokens.colors.secondary = color("control");
     tokens.colors.secondary_foreground = color("ink");
@@ -254,7 +257,7 @@ pub fn apply(mode: ThemeMode, window: &mut Window, cx: &mut App) {
     tokens.colors.destructive_foreground = color("on-danger");
     tokens.colors.border = color("stroke");
     tokens.colors.input = color("control");
-    tokens.colors.ring = color("accent");
+    tokens.colors.ring = tokens.colors.primary;
     tokens.typography.md.size = font(base_font_size());
     tokens.typography.sans = sans;
     theme.apply_semantic_tokens(&tokens);

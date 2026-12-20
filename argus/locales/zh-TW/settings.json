@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "語言與外觀",
+    "language": "語言",
+    "appearance": "外觀",
     "startup": "啟動與背景",
     "hotkey": "快速鍵",
     "privilege": "權限",
@@ -763,5 +764,35 @@
   },
   "confirmEnd": {
     "title": "結束處理程序前確認"
+  },
+  "atlasAppearance": {
+    "accent": "強調色",
+    "accentDesc": "Choose a color for selections and interface controls.",
+    "accents": {
+      "system": "系統",
+      "cyan": "青色",
+      "blue": "藍色",
+      "violet": "紫色",
+      "coral": "珊瑚色",
+      "green": "綠色"
+    },
+    "material": "視窗材質",
+    "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
+    "materials": {
+      "system": "系統",
+      "solid": "純色",
+      "black": "黑色",
+      "mica-alt": "Mica Alt",
+      "acrylic": "壓克力"
+    },
+    "surfaceOpacity": "表面可見度",
+    "surfaceDesc": "Adjust the tint over supported window materials.",
+    "wallpaper": "背景圖片",
+    "wallpaperDesc": "Choose a static image or an animated GIF. Animated images pause when the window is inactive.",
+    "choose": "瀏覽",
+    "clear": "移除",
+    "backgroundOpacity": "背景可見度",
+    "backgroundOpacityDesc": "Adjust the selected image from hidden to fully visible.",
+    "error": "The selected background could not be loaded. Choose a supported image or a shorter/smaller GIF."
   }
 }

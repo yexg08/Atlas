@@ -29,7 +29,7 @@ fn navigation_page(page: &str) -> bool {
         page,
         "processes" | "performance" | "services" | "startup" | "network" | "history"
             | "components" | "settings" | "about" | "settings:privilege" | "settings:rules"
-            | "settings:startup"
+            | "settings:startup" | "settings:appearance"
     )
 }
 impl Request {
@@ -496,7 +496,7 @@ mod tests {
     }
     #[test]
     fn navigation_survives_elevated_start_with_fixed_destinations() {
-        for page in ["startup", "services", "settings:privilege", "settings:rules", "settings:startup"] {
+        for page in ["startup", "services", "settings:privilege", "settings:rules", "settings:startup", "settings:appearance"] {
             let request = Request::new(&["argus.exe".into(), "--page".into(), page.into()]).unwrap();
             let decoded = Request::decode(&request.encode().unwrap()).unwrap();
             assert_eq!(decoded.args()[2..], ["--page", page]);

@@ -408,6 +408,10 @@ pub fn newer_than_waiting(target: &str, waiting: &str) -> bool {
 }
 
 fn check_with(download: bool, quiet: bool) {
+    if atlas_runtime::bundled() {
+        set(State::NotInstalled);
+        return;
+    }
     if std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some() {
         return fake_check(download);
     }

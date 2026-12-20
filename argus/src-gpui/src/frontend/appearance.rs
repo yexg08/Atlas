@@ -200,3 +200,129 @@ mod tests {
         assert_eq!(SCALE.spin("abc", false), Some(80));
     }
 }
+
+pub const ACCENT: &str = "atlasAppearance.accent";
+pub const MATERIAL: &str = "atlasAppearance.material";
+pub const WALLPAPER: &str = "atlasAppearance.wallpaper";
+pub static BACKGROUND_OPACITY: Setting = Setting {
+    key: "atlasAppearance.backgroundOpacity",
+    range: 0..=100,
+    default: 35,
+};
+pub static SURFACE_OPACITY: Setting = Setting {
+    key: "atlasAppearance.surfaceOpacity",
+    range: 0..=100,
+    default: 0,
+};
+
+pub fn material(prefs: &Prefs) -> gpui_kit::WindowBackgroundAppearance {
+    use gpui_kit::WindowBackgroundAppearance::*;
+    let selected = prefs.get::<String>(MATERIAL, "system".into());
+    if !crate::platform::supports_backdrop() { return Opaque; }
+    match selected.as_str() {
+        "solid" | "black" => Opaque,
+        "mica-alt" => MicaAltBackdrop,
+        "acrylic" => Blurred,
+        _ => MicaBackdrop,
+    }
+}
+
+pub fn apply_material(prefs: &Prefs, window: &mut Window) {
+    window.set_background_appearance(material(prefs));
+}
+
+pub fn accent(prefs: &Prefs, dark: bool) -> Option<gpui_kit::Hsla> {
+    let selected = prefs.get::<String>(ACCENT, "system".into());
+    let (light, dark_color) = match selected.as_str() {
+        "cyan" => (0x00657a, 0x64d8ec),
+        "blue" => (0x1556af, 0x85b9ff),
+        "violet" => (0x6541b0, 0xc5a7ff),
+        "coral" => (0xa4384d, 0xff9aa7),
+        "green" => (0x286c44, 0x8bd7a3),
+        _ => return None,
+    };
+    Some(gpui_kit::rgb(if dark { dark_color } else { light }).into())
+}
+
+pub(super) fn decode_wallpaper(path: &std::path::Path) -> anyhow::Result<std::sync::Arc<gpui_kit::RenderImage>> {
+    use image::{AnimationDecoder, ImageDecoder, ImageFormat};
+    use std::{io::{Cursor, Read}, sync::Arc};
+    const MAX_FILE: u64 = 32 * 1024 * 1024;
+    const MAX_FRAMES: usize = 240;
+    const MAX_FRAME_BYTES: usize = 96 * 1024 * 1024;
+    anyhow::ensure!(path.is_absolute(), "background path must be absolute");
+    #[cfg(windows)]
+    anyhow::ensure!(matches!(path.components().next(), Some(std::path::Component::Prefix(prefix)) if matches!(prefix.kind(), std::path::Prefix::Disk(_) | std::path::Prefix::VerbatimDisk(_))), "background must be on a local drive");
+    let file = std::fs::File::open(path)?;
+    anyhow::ensure!(file.metadata()?.is_file(), "background is not a file");
+    let mut bytes = Vec::new();
+    file.take(MAX_FILE + 1).read_to_end(&mut bytes)?;
+    anyhow::ensure!((bytes.len() as u64) <= MAX_FILE, "background file is too large");
+    let format = image::guess_format(&bytes)?;
+    let mut frames = Vec::new();
+    fn converted(mut buffer: image::RgbaImage, side: u32) -> image::RgbaImage {
+        let (w, h) = buffer.dimensions();
+        if w.max(h) > side {
+            let ratio = side as f32 / w.max(h) as f32;
+            buffer = image::imageops::resize(&buffer, (w as f32 * ratio).round().max(1.) as u32,
+                (h as f32 * ratio).round().max(1.) as u32, image::imageops::FilterType::Triangle);
+        }
+        for pixel in buffer.chunks_exact_mut(4) { pixel.swap(0, 2); }
+        buffer
+    }
+    if format == ImageFormat::Gif {
+        let mut decoder = image::codecs::gif::GifDecoder::new(Cursor::new(&bytes))?;
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(4096);
+        limits.max_image_height = Some(4096);
+        limits.max_alloc = Some(128 * 1024 * 1024);
+        decoder.set_limits(limits)?;
+        let mut retained_bytes = 0usize;
+        for frame in decoder.into_frames() {
+            anyhow::ensure!(frames.len() < MAX_FRAMES, "background has too many frames");
+            let frame = frame?;
+            let (n, d) = frame.delay().numer_denom_ms();
+            let delay = image::Delay::from_numer_denom_ms(if d == 0 || n == 0 { 80 } else { (n / d).max(33) }, 1);
+            let buffer = converted(frame.into_buffer(), 1024);
+            retained_bytes = retained_bytes.saturating_add(buffer.as_raw().len());
+            anyhow::ensure!(retained_bytes <= MAX_FRAME_BYTES, "background exceeds the animation memory limit");
+            frames.push(image::Frame::from_parts(buffer, 0, 0, delay));
+        }
+    } else {
+        anyhow::ensure!(matches!(format, ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Bmp), "unsupported background format");
+        let mut reader = image::ImageReader::with_format(Cursor::new(bytes), format);
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(8192);
+        limits.max_image_height = Some(8192);
+        limits.max_alloc = Some(256 * 1024 * 1024);
+        reader.limits(limits);
+        frames.push(image::Frame::new(converted(reader.decode()?.into_rgba8(), 2560)));
+    }
+    anyhow::ensure!(!frames.is_empty(), "background image contains no frames");
+    Ok(Arc::new(gpui_kit::RenderImage::new(frames)))
+}
+
+#[cfg(test)]
+mod atlas_wallpaper_tests {
+    use super::*;
+
+    #[test]
+    fn atlas_wallpaper_decodes_static_and_animated_files() {
+        let root = std::env::temp_dir();
+        let png = root.join(format!("atlas-bg-{}.png", std::process::id()));
+        let gif = root.join(format!("atlas-bg-{}.gif", std::process::id()));
+        let frame = image::RgbaImage::from_pixel(8, 8, image::Rgba([10, 20, 30, 255]));
+        frame.save(&png).unwrap();
+        let file = std::fs::File::create(&gif).unwrap();
+        let mut encoder = image::codecs::gif::GifEncoder::new(file);
+        encoder.encode_frame(image::Frame::new(frame.clone())).unwrap();
+        encoder.encode_frame(image::Frame::new(frame)).unwrap();
+        drop(encoder);
+        let static_image = decode_wallpaper(&png).unwrap();
+        let animated = decode_wallpaper(&gif).unwrap();
+        assert_eq!(static_image.frame_count(), 1);
+        assert_eq!(animated.frame_count(), 2);
+        let _ = std::fs::remove_file(png);
+        let _ = std::fs::remove_file(gif);
+    }
+}

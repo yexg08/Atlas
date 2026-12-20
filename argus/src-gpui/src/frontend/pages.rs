@@ -654,6 +654,12 @@ impl Desktop {
                 cx.notify();
                 return;
             }
+            appearance::ACCENT | appearance::MATERIAL => {
+                self.prefs.set(key, value);
+                self.set_theme(self.nav.palette.dark, window, cx);
+                window.refresh();
+                return;
+            }
             "fontSize" => {
                 let size = appearance::FONT_SIZE.parse(&value.to_string());
                 self.nav.font_size = size;

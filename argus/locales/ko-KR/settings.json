@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "언어 및 모양",
+    "language": "언어",
+    "appearance": "모양",
     "startup": "시작 및 시스템 트레이",
     "hotkey": "바로 가기 키",
     "privilege": "권한",
@@ -763,5 +764,35 @@
   },
   "confirmEnd": {
     "title": "작업 끝내기 전에 확인"
+  },
+  "atlasAppearance": {
+    "accent": "강조 색상",
+    "accentDesc": "Choose a color for selections and interface controls.",
+    "accents": {
+      "system": "시스템",
+      "cyan": "청록",
+      "blue": "파랑",
+      "violet": "보라",
+      "coral": "코랄",
+      "green": "초록"
+    },
+    "material": "창 재질",
+    "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
+    "materials": {
+      "system": "시스템",
+      "solid": "단색",
+      "black": "검정",
+      "mica-alt": "Mica Alt",
+      "acrylic": "아크릴"
+    },
+    "surfaceOpacity": "표면 가시성",
+    "surfaceDesc": "Adjust the tint over supported window materials.",
+    "wallpaper": "배경 이미지",
+    "wallpaperDesc": "Choose a static image or an animated GIF. Animated images pause when the window is inactive.",
+    "choose": "찾아보기",
+    "clear": "제거",
+    "backgroundOpacity": "배경 가시성",
+    "backgroundOpacityDesc": "Adjust the selected image from hidden to fully visible.",
+    "error": "The selected background could not be loaded. Choose a supported image or a shorter/smaller GIF."
   }
 }

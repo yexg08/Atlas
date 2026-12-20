@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "Language and appearance",
+    "language": "Language",
+    "appearance": "Appearance",
     "startup": "Startup and tray",
     "hotkey": "Keyboard shortcuts",
     "privilege": "Permissions",
@@ -787,5 +788,35 @@
   },
   "confirmEnd": {
     "title": "Confirm before ending a task"
+  },
+  "atlasAppearance": {
+    "accent": "Accent color",
+    "accentDesc": "Choose a color for selections and interface controls.",
+    "accents": {
+      "system": "System",
+      "cyan": "Cyan",
+      "blue": "Blue",
+      "violet": "Violet",
+      "coral": "Coral",
+      "green": "Green"
+    },
+    "material": "Window material",
+    "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
+    "materials": {
+      "system": "System",
+      "solid": "Solid",
+      "black": "Black",
+      "mica-alt": "Mica Alt",
+      "acrylic": "Acrylic"
+    },
+    "surfaceOpacity": "Surface visibility",
+    "surfaceDesc": "Adjust the tint over supported window materials.",
+    "wallpaper": "Background image",
+    "wallpaperDesc": "Choose a static image or an animated GIF. Animated images pause when the window is inactive.",
+    "choose": "Browse",
+    "clear": "Remove",
+    "backgroundOpacity": "Background visibility",
+    "backgroundOpacityDesc": "Adjust the selected image from hidden to fully visible.",
+    "error": "The selected background could not be loaded. Choose a supported image or a shorter/smaller GIF."
   }
 }

@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "Dil ve görünüm",
+    "language": "Dil",
+    "appearance": "Görünüm",
     "startup": "Başlangıç ve sistem tepsisi",
     "hotkey": "Klavye kısayolları",
     "privilege": "İzinler",
@@ -787,5 +788,35 @@
   },
   "confirmEnd": {
     "title": "Görevi sonlandırmadan önce onayla"
+  },
+  "atlasAppearance": {
+    "accent": "Vurgu rengi",
+    "accentDesc": "Choose a color for selections and interface controls.",
+    "accents": {
+      "system": "Sistem",
+      "cyan": "Camgöbeği",
+      "blue": "Mavi",
+      "violet": "Mor",
+      "coral": "Mercan",
+      "green": "Yeşil"
+    },
+    "material": "Pencere malzemesi",
+    "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
+    "materials": {
+      "system": "Sistem",
+      "solid": "Düz",
+      "black": "Siyah",
+      "mica-alt": "Mica Alt",
+      "acrylic": "Akrilik"
+    },
+    "surfaceOpacity": "Yüzey görünürlüğü",
+    "surfaceDesc": "Adjust the tint over supported window materials.",
+    "wallpaper": "Arka plan resmi",
+    "wallpaperDesc": "Choose a static image or an animated GIF. Animated images pause when the window is inactive.",
+    "choose": "Gözat",
+    "clear": "Kaldır",
+    "backgroundOpacity": "Arka plan görünürlüğü",
+    "backgroundOpacityDesc": "Adjust the selected image from hidden to fully visible.",
+    "error": "The selected background could not be loaded. Choose a supported image or a shorter/smaller GIF."
   }
 }

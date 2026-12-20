@@ -124,7 +124,9 @@ impl Desktop {
             },
             window,
             cx,
+            &self.prefs,
         );
+        appearance::apply_material(&self.prefs, window);
         scrollbar::style_library(dark, cx);
         self.nav.palette = Palette::current(cx);
         for (table, frame) in self.table_chrome.tables.values() {
@@ -2289,13 +2291,31 @@ impl Render for Desktop {
         let overlays = self.render_overlays(window, cx);
         let composer = self.search_composer(window, cx);
         self.schedule_chart_tick(window, cx);
+        let backdrop = appearance::material(&self.prefs);
+        let background_opacity = appearance::BACKGROUND_OPACITY.load(&self.prefs) as f32 / 100.0;
+        let wallpaper = self.wallpaper.clone().filter(|_| background_opacity > 0.0);
+        let surface_opacity = appearance::SURFACE_OPACITY.load(&self.prefs) as f32 / 100.0;
+        let background = cx.theme().colors.background;
+        let ground = if wallpaper.is_some() || backdrop == WindowBackgroundAppearance::Opaque {
+            if self.prefs.get::<String>(appearance::MATERIAL, String::new()) == "black" && p.dark {
+                rgb(0x000000).into()
+            } else { background }
+        } else {
+            background.opacity(surface_opacity)
+        };
         let result = div()
             .id("argus-root")
             .relative()
             .size_full()
             .flex()
             .flex_col()
-            .bg(p.background)
+            .bg(ground)
+            .when_some(wallpaper, |root, image| root.child(
+                img(image).id("atlas-task-wallpaper").absolute().inset_0().size_full()
+                    .object_fit(ObjectFit::Cover).opacity(background_opacity)
+            ).when(surface_opacity > 0.0, |root| root.child(
+                div().absolute().inset_0().bg(background.opacity(surface_opacity))
+            )))
             .text_color(p.ink)
             .font_family(cx.theme().font_family.clone())
             .text_size(cx.theme().font_size)

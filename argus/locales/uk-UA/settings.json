@@ -1,6 +1,7 @@
 {
   "sections": {
-    "language": "Мова й вигляд",
+    "language": "Мова",
+    "appearance": "Вигляд",
     "startup": "Запуск і область сповіщень",
     "hotkey": "Сполучення клавіш",
     "privilege": "Дозволи",
@@ -803,5 +804,35 @@
   },
   "confirmEnd": {
     "title": "Підтверджувати завершення завдання"
+  },
+  "atlasAppearance": {
+    "accent": "Колір акценту",
+    "accentDesc": "Choose a color for selections and interface controls.",
+    "accents": {
+      "system": "Системний",
+      "cyan": "Блакитний",
+      "blue": "Синій",
+      "violet": "Фіолетовий",
+      "coral": "Кораловий",
+      "green": "Зелений"
+    },
+    "material": "Матеріал вікна",
+    "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
+    "materials": {
+      "system": "Системний",
+      "solid": "Суцільний",
+      "black": "Чорний",
+      "mica-alt": "Mica Alt",
+      "acrylic": "Акрил"
+    },
+    "surfaceOpacity": "Видимість поверхні",
+    "surfaceDesc": "Adjust the tint over supported window materials.",
+    "wallpaper": "Фонове зображення",
+    "wallpaperDesc": "Choose a static image or an animated GIF. Animated images pause when the window is inactive.",
+    "choose": "Огляд",
+    "clear": "Видалити",
+    "backgroundOpacity": "Видимість фону",
+    "backgroundOpacityDesc": "Adjust the selected image from hidden to fully visible.",
+    "error": "The selected background could not be loaded. Choose a supported image or a shorter/smaller GIF."
   }
 }
