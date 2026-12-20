@@ -474,8 +474,9 @@ fn module_resources(previous: &mut std::collections::HashMap<(u32, u64), u64>, s
     use windows::Win32::{Foundation::{CloseHandle, FILETIME}, System::{Diagnostics::ToolHelp::*, ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS}, Threading::*}};
     let Ok(exe) = std::env::current_exe() else { return Vec::new() };
     let Some(root) = exe.parent() else { return Vec::new() };
-    let names = ["Atlas Files", "Dock", "Atlas Task Manager", "Centro Atlas", "DirectLook", "Auxiliar de Files", "Servicio de Task Manager", "Shell y actualizador"];
     let dock = std::env::var_os("APPDATA").map(std::path::PathBuf::from).and_then(|p| rf_win::single_instance::server_pid_for_config("atlas-files-dock", &p.join("Atlas/Files")));
+    let names = [if dock.is_some() { "Atlas Files" } else { "Atlas Files (Dock sin identificar)" }, "Dock", "Atlas Task Manager", "Centro Atlas", "DirectLook", "Auxiliar de Files", "Servicio de Task Manager", "Shell y actualizador"];
+    let current_session = rf_win::single_instance::session_id();
     let helper = rf_elevate::win::installed_exe();
     let service = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")).map(std::path::PathBuf::from).map(|p| p.join(atlas_runtime::SYSTEM_DIRECTORY));
     let mut totals = [(0u64, 0usize, 0u32, 0u32); 8];
@@ -499,6 +500,13 @@ fn module_resources(previous: &mut std::collections::HashMap<(u32, u64), u64>, s
                 _ => None,
             };
             if let Some(index) = index {
+                if index != 5 && index != 6 {
+                    let mut session = 0;
+                    if windows::Win32::System::RemoteDesktop::ProcessIdToSessionId(entry.th32ProcessID, &mut session).is_err() || session != current_session {
+                        more = Process32NextW(snapshot, &mut entry).is_ok();
+                        continue;
+                    }
+                }
                 if let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, entry.th32ProcessID) {
                     let mut path = [0u16; 32768];
                     let mut len = path.len() as u32;

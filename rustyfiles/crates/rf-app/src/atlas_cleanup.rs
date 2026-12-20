@@ -28,9 +28,17 @@ fn beneath(path: &Path, root: &Path) -> bool {
     !root.is_empty() && (path == root || path.strip_prefix(root).is_some_and(|tail| tail.starts_with('\\')))
 }
 
+fn cargo_cache_tag(path: &Path) -> bool {
+    use std::io::Read;
+    const SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
+    if !std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file() && meta.file_attributes() & UNSAFE_ATTRS == 0) { return false; }
+    let mut bytes = [0; 43];
+    std::fs::File::open(path).and_then(|mut file| file.read_exact(&mut bytes)).is_ok() && bytes.starts_with(SIGNATURE)
+}
+
 fn category(path: &Path, user: &Path, local: &Path, temp: &Path) -> Option<&'static str> {
     if !beneath(path, user) { return None; }
-    if beneath(temp, user) && beneath(path, temp) { return Some("Temporales"); }
+    if beneath(temp, &local.join("Temp")) && beneath(temp, user) && beneath(path, temp) { return Some("Temporales"); }
     for cache in ["D3DSCache", "NVIDIA\\DXCache", "NVIDIA\\GLCache", "AMD\\DxCache"] {
         if beneath(path, &local.join(cache)) { return Some("Caché de shaders"); }
     }
@@ -50,7 +58,7 @@ fn category(path: &Path, user: &Path, local: &Path, temp: &Path) -> Option<&'sta
     for ancestor in path.ancestors() {
         if ancestor.file_name().is_some_and(|n| n.eq_ignore_ascii_case("target"))
             && ancestor.parent().is_some_and(|project| project.join("Cargo.toml").is_file())
-            && ancestor.join("CACHEDIR.TAG").is_file()
+            && cargo_cache_tag(&ancestor.join("CACHEDIR.TAG"))
         {
             return Some("Compilaciones de Rust");
         }
@@ -244,5 +252,16 @@ mod tests {
         assert_eq!(category(&local.join(r"D3DSCache\shader.bin"),user,&local,&temp),Some("Caché de shaders"));
         assert_eq!(category(&user.join(r"Documents\SaveGame\save.dat"),user,&local,&temp),None);
         assert!(!beneath(Path::new(r"C:\Users\Me2\Temp"),user));
+        assert_eq!(category(&user.join(r"Documents\personal.txt"),user,&local,&user.join("Documents")),None);
     }
+    #[test]
+    fn cargo_cache_tag_requires_signature() {
+        let path = std::env::temp_dir().join(format!("atlas-cache-tag-{}-{}", std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::write(&path, b"fake").unwrap();
+        assert!(!cargo_cache_tag(&path));
+        std::fs::write(&path, b"Signature: 8a477f597d28d172789f06886806bc55\n").unwrap();
+        assert!(cargo_cache_tag(&path));
+        std::fs::remove_file(path).unwrap();
+    }
+
 }
