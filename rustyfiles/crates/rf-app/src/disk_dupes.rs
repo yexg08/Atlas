@@ -1,6 +1,6 @@
 //! Disk usage's Duplicates tab (issue 1378): files with the same content under the folder the Usage tab shows. The search is
 //! [`rf_win::duplicates`] (size, then the first 64 KB, then the whole file); it starts only from the button, as it reads files,
-//! and closing the tab stops it. The copies to remove are ticked, all but the newest of each group to begin with, and go to the
+//! and closing the tab stops it. Copies start unchecked and only selected files go to the
 //! Recycle Bin, never deleted for good: each is checked once more right before (a file changed since it was read is left alone),
 //! and nothing goes when a drive's bin would delete instead.
 
@@ -63,6 +63,7 @@ impl DupesView {
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {
+        if self.checking { return; }
         let Some((tree, under, folder)) = self.parent.upgrade().and_then(|p| p.read(cx).search_target()) else { return };
         self.state = State::Searching { scan: DupScan::start(tree, under, Self::min_bytes(cx)), folder, started: Instant::now() };
         self.note = None;
@@ -83,7 +84,7 @@ impl DupesView {
                         v.state = State::Idle;
                         v.note = Some(t!("Arama durduruldu.").to_string());
                     } else {
-                        v.ticks = out.groups.iter().map(|g| spare_system(&g.files, keep_newest(&g.files))).collect();
+                        v.ticks = out.groups.iter().map(|g| vec![false; g.files.len()]).collect();
                         v.state = State::Done { folder, out };
                         v.rebuild_rows();
                     }
@@ -125,6 +126,7 @@ impl DupesView {
     }
 
     fn toggle(&mut self, gi: usize, fi: usize, cx: &mut Context<Self>) {
+        if self.checking { return; }
         let Some(t) = self.ticks.get_mut(gi) else { return };
         if t[fi] {
             t[fi] = false;
@@ -137,6 +139,7 @@ impl DupesView {
     }
 
     fn keep_all(&mut self, newest: bool, cx: &mut Context<Self>) {
+        if self.checking { return; }
         if let State::Done { out, .. } = &self.state {
             self.ticks = out
                 .groups
@@ -150,6 +153,7 @@ impl DupesView {
 
     /// Ticks, in every group with a copy in `folder`, all the copies outside it.
     fn keep_in_folder(&mut self, folder: &Path, cx: &mut Context<Self>) {
+        if self.checking { return; }
         if let State::Done { out, .. } = &self.state {
             for (g, t) in out.groups.iter().zip(self.ticks.iter_mut()) {
                 if let Some(k) = keep_in(&g.files, folder) {
@@ -159,6 +163,13 @@ impl DupesView {
             self.note = None;
             cx.notify();
         }
+    }
+
+    fn clear_selection(&mut self, cx: &mut Context<Self>) {
+        if self.checking { return; }
+        self.ticks.iter_mut().for_each(|group| group.fill(false));
+        self.note = None;
+        cx.notify();
     }
 
     /// The ticked files: (path, size, when it was read as modified, what putting it away frees: nothing for a copy with other
@@ -177,10 +188,14 @@ impl DupesView {
     /// The ticked copies to the Recycle Bin: checked again off the interface thread, then asked, then sent the usual way (the
     /// Status Center's card, Ctrl+Z puts them back).
     fn recycle(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let ticked = self.ticked();
-        if ticked.is_empty() || self.checking {
+        let Some(out) = self.outcome() else { return };
+        if self.ticked().is_empty() || self.checking {
             return;
         }
+        let groups: Vec<_> = out.groups.iter().zip(&self.ticks)
+            .filter(|(_, ticks)| ticks.iter().any(|&selected| selected))
+            .map(|(group, ticks)| (group.clone(), ticks.clone()))
+            .collect();
         self.checking = true;
         self.note = None;
         cx.notify();
@@ -188,22 +203,44 @@ impl DupesView {
         cx.spawn(async move |this, cx| {
             let checked = cx
                 .background_spawn(async move {
-                    let (same, changed): (Vec<_>, Vec<_>) = ticked.into_iter().partition(|(p, size, modified, _)| rf_win::duplicates::unchanged(p, *size, *modified));
-                    let paths: Vec<PathBuf> = same.iter().map(|(p, ..)| p.clone()).collect();
-                    let bytes: u64 = same.iter().map(|(.., frees)| frees).sum();
+                    let mut paths = Vec::new();
+                    let mut bytes = 0;
+                    let mut changed = 0;
+                    let mut missing_kept = 0;
+                    for (group, ticks) in groups {
+                        if !group.files.iter().zip(&ticks).any(|(file, selected)| {
+                            !selected && rf_win::duplicates::unchanged(&file.path, group.size, file.modified)
+                        }) {
+                            missing_kept += ticks.iter().filter(|&&selected| selected).count();
+                            continue;
+                        }
+                        for (file, selected) in group.files.into_iter().zip(ticks) {
+                            if !selected { continue; }
+                            if rf_win::duplicates::unchanged(&file.path, group.size, file.modified) {
+                                if file.links.is_empty() { bytes += group.size; }
+                                paths.push(file.path);
+                            } else {
+                                changed += 1;
+                            }
+                        }
+                    }
                     // (no Recycle Bin on a network share, or one set to delete at once, or too small for these files)
                     let no_bin = paths.iter().any(|p| rf_win::localized::is_network(p)) || rf_win::fastrecycle::bin_refuses_any(&paths);
-                    (paths, bytes, changed.len(), no_bin)
+                    (paths, bytes, changed, missing_kept, no_bin)
                 })
                 .await;
             let _ = this.update(cx, |v, cx| {
                 v.checking = false;
-                let (paths, bytes, changed, no_bin) = checked;
+                let (paths, bytes, changed, missing_kept, no_bin) = checked;
                 if changed > 0 {
                     v.note = Some(match changed {
                         1 => t!("1 dosya aramadan sonra değişti, ona dokunulmadı.").to_string(),
                         n => t!("{n} dosya aramadan sonra değişti, onlara dokunulmadı.").replace("{n}", &n.to_string()),
                     });
+                }
+                if missing_kept > 0 {
+                    let skipped = t!("Saklanacak kopya değişti veya kayboldu: {n} dosyaya dokunulmadı.").replace("{n}", &missing_kept.to_string());
+                    v.note = Some(v.note.take().map_or(skipped.clone(), |note| format!("{note} {skipped}")));
                 }
                 cx.notify();
                 if paths.is_empty() {
@@ -218,6 +255,7 @@ impl DupesView {
                     let msg = t!("{items} ({size}) Geri Dönüşüm Kutusu'na taşınacak. Her dosyanın bir kopyası yerinde kalır.")
                         .replace("{items}", &crate::i18n::items(paths.len()))
                         .replace("{size}", &format::size(bytes));
+                    let msg = format!("{msg}\n\n{}", duplicate_warning());
                     crate::prompt::show(
                         t!("Kopyalar Geri Dönüşüm Kutusu'na taşınsın mı?"),
                         Some(msg),
@@ -331,10 +369,16 @@ pub(crate) fn may_tick(ticks: &[bool], i: usize) -> bool {
     ticks.iter().enumerate().any(|(j, &on)| j != i && !on)
 }
 
+fn duplicate_warning() -> &'static str {
+    t!("Aynı içerik, dosyaların gereksiz olduğu anlamına gelmez. Programlar, oyunlar ve yedekler ayrı kopyalara ihtiyaç duyabilir.")
+}
+
 fn btn(id: &'static str, p: &Palette, label: impl Into<SharedString>, primary: bool, enabled: bool) -> Stateful<Div> {
     div()
         .id(id)
         .h(px(30.))
+        .flex_shrink_0()
+        .max_w_full()
         .px_3()
         .flex()
         .items_center()
@@ -436,24 +480,35 @@ impl DupesView {
             t!("{n} öğeyi Geri Dönüşüm Kutusu'na taşı ({size})").replace("{n}", &ticked.len().to_string()).replace("{size}", &format::size(ticked_bytes))
         };
         let has = !out.groups.is_empty();
-        let bar = h_flex()
-            .px_3()
-            .py_2()
+        let idle = !self.checking;
+        let actions = h_flex()
+            .w_full()
+            .min_w_0()
+            .flex_wrap()
             .gap_2()
             .items_center()
-            .border_b_1()
-            .border_color(p.divider)
-            .child(v_flex().flex_1().min_w_0().child(div().text_sm().text_color(p.text).child(summary)).child(
-                div().text_xs().text_color(p.text_tertiary).overflow_hidden().text_ellipsis().whitespace_nowrap().child(folder.to_string_lossy().into_owned()),
-            ))
             .when(has, |d| {
-                d.child(btn("dup-newest", p, t!("En yenisini sakla"), false, true).on_click(cx.listener(|v, _, _, cx| v.keep_all(true, cx))))
-                    .child(btn("dup-oldest", p, t!("En eskisini sakla"), false, true).on_click(cx.listener(|v, _, _, cx| v.keep_all(false, cx))))
+                d.child(btn("dup-newest", p, t!("En yenisini sakla"), false, idle).on_click(cx.listener(|v, _, _, cx| v.keep_all(true, cx))))
+                    .child(btn("dup-oldest", p, t!("En eskisini sakla"), false, idle).on_click(cx.listener(|v, _, _, cx| v.keep_all(false, cx))))
+                    .child(btn("dup-clear", p, t!("Seçimi temizle"), false, can_recycle).on_click(cx.listener(|v, _, _, cx| v.clear_selection(cx))))
             })
-            .child(btn("dup-again", p, t!("Yeniden ara"), false, true).on_click(cx.listener(|v, _, _, cx| v.start(cx))))
+            .child(btn("dup-again", p, t!("Yeniden ara"), false, idle).on_click(cx.listener(|v, _, _, cx| v.start(cx))))
             .when(has, |d| {
                 d.child(btn("dup-recycle", p, recycle_label, true, can_recycle).when(can_recycle, |b| b.on_click(cx.listener(|v, _, window, cx| v.recycle(window, cx)))))
             });
+        let bar = v_flex()
+            .w_full()
+            .min_w_0()
+            .flex_shrink_0()
+            .px_3()
+            .py_2()
+            .gap_2()
+            .border_b_1()
+            .border_color(p.divider)
+            .child(div().text_sm().text_color(p.text).child(summary))
+            .child(div().text_xs().text_color(p.text_tertiary).overflow_hidden().text_ellipsis().whitespace_nowrap().child(folder.to_string_lossy().into_owned()))
+            .when(has, |d| d.child(div().text_xs().text_color(p.text_secondary).child(duplicate_warning())))
+            .child(actions);
         let note = self.note.clone().map(|n| div().px_3().py_1().text_xs().text_color(p.text_secondary).border_b_1().border_color(p.divider).child(n));
         let body = if has {
             let pal = p;

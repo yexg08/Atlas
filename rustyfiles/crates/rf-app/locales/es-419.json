@@ -3459,5 +3459,7 @@
  "b5168813": "Importar tema",
  "07aa95a5": "Exportar tema",
  "a1778684": "Guardar tema actual",
- "c18ffde0": "En cola"
+ "c18ffde0": "En cola",
+ "d154171e": "Los archivos idénticos pueden ser necesarios. Las aplicaciones, los juegos y las copias de seguridad pueden usar copias independientes.",
+ "10192f16": "La copia que debía conservarse cambió o desapareció: no se tocaron {n} archivos."
 }

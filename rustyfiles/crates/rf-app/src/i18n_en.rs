@@ -3510,5 +3510,7 @@ pub const EN: &[(&str, &str)] = &[
     // Restart and shut down without asking first (issue 3196)
     ("Yeniden başlat ve kapat sormadan çalışsın", "Restart and shut down without asking first"),
     ("Başlat panelinin ya da Dock menüsünün güç menüsünde Yeniden başlat ya da Kapat seçilince onay adımı atlanır", "Skip the confirmation step when choosing Restart or Shut down in the power menu of the Start panel or Dock menu"),
+    ("Aynı içerik, dosyaların gereksiz olduğu anlamına gelmez. Programlar, oyunlar ve yedekler ayrı kopyalara ihtiyaç duyabilir.", "Identical content does not mean the files are disposable. Apps, games and backups may need separate copies."),
+    ("Saklanacak kopya değişti veya kayboldu: {n} dosyaya dokunulmadı.", "The retained copy changed or disappeared: {n} files were left untouched."),
 ];
 

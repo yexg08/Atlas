@@ -21013,5 +21013,17 @@
   "key": "Sırada bekliyor",
   "tr": "Sırada bekliyor",
   "en": "Waiting in queue"
+ },
+ {
+  "id": "d154171e",
+  "key": "Aynı içerik, dosyaların gereksiz olduğu anlamına gelmez. Programlar, oyunlar ve yedekler ayrı kopyalara ihtiyaç duyabilir.",
+  "tr": "Aynı içerik, dosyaların gereksiz olduğu anlamına gelmez. Programlar, oyunlar ve yedekler ayrı kopyalara ihtiyaç duyabilir.",
+  "en": "Identical content does not mean the files are disposable. Apps, games and backups may need separate copies."
+ },
+ {
+  "id": "10192f16",
+  "key": "Saklanacak kopya değişti veya kayboldu: {n} dosyaya dokunulmadı.",
+  "tr": "Saklanacak kopya değişti veya kayboldu: {n} dosyaya dokunulmadı.",
+  "en": "The retained copy changed or disappeared: {n} files were left untouched."
  }
 ]
