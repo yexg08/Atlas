@@ -150,7 +150,7 @@
     }
   },
   "hotkey": {
-    "title": "Argus を表示または非表示",
+    "title": "Atlas Task Manager を表示または非表示",
     "help": "キーの組み合わせを押して放し、保存します。Esc でキャンセルします。Backspace キーを押すとショートカットがオフになります。",
     "recording": "新しいキーの組み合わせを押してください…",
     "change": "変更",
@@ -178,7 +178,7 @@
     },
     "error": {
       "invalid": "{shortcut} をショートカットに使用できません：{reason}",
-      "taken": "{shortcut} は Windows または別のプログラムが使用しています。別の Argus インスタンスが使用している場合もあります。別の組み合わせを選択してください。",
+      "taken": "{shortcut} は Windows または別のプログラムが使用しています。別の Atlas Task Manager インスタンスが使用している場合もあります。別の組み合わせを選択してください。",
       "failed": "{shortcut}を登録できませんでした（エラー{code}）。",
       "saveFailed": "設定を保存できませんでした。ショートカットは変更されていません。"
     },
@@ -189,13 +189,13 @@
       "lockKey": "Caps Lock、Num Lock、Scroll Lock を組み合わせることはできません。",
       "needsModifier": "組み合わせには Ctrl、Alt、または Win が必要です（F13 ～ F24 および Shift+F1 ～ F11 を除く）。他の Shift のみの組み合わせは、すべてのアプリでの入力を妨げます。",
       "reserved": "{shortcut} は、Windows またはほとんどのアプリで使用されます。",
-      "taskManager": "Ctrl+Shift+Esc はタスク マネージャーを開きます。Argus を開くには、「設定 → 権限」で「タスク マネージャーを置き換える」を有効にしてください。",
+      "taskManager": "Ctrl+Shift+Esc はタスク マネージャーを開きます。Atlas Task Manager を開くには、「設定 → 権限」で「タスク マネージャーを置き換える」を有効にしてください。",
       "editing": "{shortcut}はコピー＆ペースト等の編集に使用します。"
     }
   },
   "privilege": {
-    "desc": "特権サービスを使用すると、標準権限の Argus でもシステム プロセスやサービスを管理し、管理者権限が必要なデータを収集できます。",
-    "statusDesc": "Argus は、実行中にサービスに自動的に接続します。",
+    "desc": "特権サービスを使用すると、標準権限の Atlas Task Manager でもシステム プロセスやサービスを管理し、管理者権限が必要なデータを収集できます。",
+    "statusDesc": "Atlas Task Manager は、実行中にサービスに自動的に接続します。",
     "state": {
       "busy": "管理者の許可を待っているか、サービスを実行しています…",
       "checking": "サービスステータスを確認中…",
@@ -211,8 +211,8 @@
       "broken": "破損",
       "deletePending": "削除中"
     },
-    "outdated": "サービスのバージョン {service} が Argus {app} と一致しません。「サービスを更新」をクリックしてください。",
-    "incompatible": "「サービスを更新」をクリックし、Argus と同じバージョンをインストールすると接続できます。",
+    "outdated": "サービスのバージョン {service} が Atlas Task Manager {app} と一致しません。「サービスを更新」をクリックしてください。",
+    "incompatible": "「サービスを更新」をクリックし、Atlas Task Manager と同じバージョンをインストールすると接続できます。",
     "install": {
       "title": "特権サービスを有効にしますか？",
       "body": "バックグラウンド サービスは Windows とともに起動し、現在の Windows アカウントは追加の承認なしで次の操作を実行できます。\n・任意のユーザーのプロセスの終了、中断、再開（重要なシステム プロセスを除く）と、優先度、CPU コア、効率モードの変更\n・セキュリティ ソフトウェアや Windows Update のものを含む、任意の Windows サービスの開始、停止、削除とスタートアップの種類の変更\n・任意の IPv4 TCP 接続の切断と、すべてのプロセスのファイル使用状況、通信量、ディスクの読み書きの確認\n・ディスクの SMART とカーネル センサーのデータの読み取り（読み取り専用）\n\n同じアカウントの他のプログラムもこのサービスを呼び出せるため、実質的に一部の管理者権限が付与されます。個人用アカウントにのみインストールしてください。インストールには管理者権限が必要で、設定からいつでもアンインストールできます。",
@@ -226,7 +226,7 @@
       "leadRestore": "Windows タスク マネージャーを先に復元してから、バックグラウンド サービスを停止して削除します。",
       "leadNative": "バックグラウンド サービスを停止して削除します。",
       "leadOther": "バックグラウンド サービスを停止して削除します。他のプログラムによるタスク マネージャーの設定は変更されません。",
-      "leadUnknown": "タスク マネージャーが Argus に置き換えられている場合は先に復元し、その後バックグラウンド サービスを停止して削除します。"
+      "leadUnknown": "タスク マネージャーが Atlas Task Manager に置き換えられている場合は先に復元し、その後バックグラウンド サービスを停止して削除します。"
     },
     "start": "サービスを開始",
     "update": "サービスを更新",
@@ -249,10 +249,10 @@
   },
   "taskManager": {
     "title": "タスク マネージャーを置き換える",
-    "desc": "Ctrl+Shift+Esc などのタスク マネージャーの起動操作で Argus を開きます。",
+    "desc": "Ctrl+Shift+Esc などのタスク マネージャーの起動操作で Atlas Task Manager を開きます。",
     "confirm": {
       "title": "タスク マネージャーを置き換えますか？",
-      "body": "Ctrl+Shift+Esc などのタスク マネージャーの起動操作で Argus が開きます。変更は PC 全体に適用されますが、他のアカウントでは引き続き Windows タスク マネージャーが開きます。有効化には管理者の承認が必要です。起動に失敗した場合は、Windows タスク マネージャーの起動を試みます。画面やサービスを実行できない場合に備えて、独立した復旧プログラムを保持してください。"
+      "body": "Ctrl+Shift+Esc などのタスク マネージャーの起動操作で Atlas Task Manager が開きます。変更は PC 全体に適用されますが、他のアカウントでは引き続き Windows タスク マネージャーが開きます。有効化には管理者の承認が必要です。起動に失敗した場合は、Windows タスク マネージャーの起動を試みます。画面やサービスを実行できない場合に備えて、独立した復旧プログラムを保持してください。"
     },
     "enable": "置き換えを有効にする",
     "restore": "Windows タスク マネージャーを復元",
@@ -268,7 +268,7 @@
     "state": {
       "disabled": "Windows タスク マネージャーを使用中",
       "revoked": "置き換えが解除されました",
-      "enabled": "Argus に置き換え済み",
+      "enabled": "Atlas Task Manager に置き換え済み",
       "recoveryNeeded": "復元が必要",
       "conflict": "他のプログラムが設定済み"
     },
@@ -308,7 +308,7 @@
     }
   },
   "data": {
-    "intervalDesc": "間隔が短いほど細かいチャートが表示されますが、Argus 自体がより多くのリソースを使用します。",
+    "intervalDesc": "間隔が短いほど細かいチャートが表示されますが、Atlas Task Manager 自体がより多くのリソースを使用します。",
     "minimized": {
       "title": "最小化中の更新間隔"
     },
@@ -485,22 +485,22 @@
       "disabled": "更新を確認しない",
       "idle": "更新はまだ確認していません",
       "checking": "アップデートを確認しています…",
-      "upToDate": "Argus は最新です",
+      "upToDate": "Atlas Task Manager は最新です",
       "available": "新しいバージョンが利用可能：{version}",
       "downloading": "{version}をダウンロードしています",
       "downloadingPercent": "{version} · {percent}% をダウンロード中",
-      "ready": "Argus {version} の準備が整いました",
+      "ready": "Atlas Task Manager {version} の準備が整いました",
       "installing": "{version} のインストーラーを起動中…",
       "error": "アップデートに失敗しました"
     },
     "current": "現行バージョン {version}・{build}",
     "detail": {
-      "ready": "インストールには管理者権限が必要です。インストール中は Argus が終了し、完了すると再起動します。",
+      "ready": "インストールには管理者権限が必要です。インストール中は Atlas Task Manager が終了し、完了すると再起動します。",
       "downloaded": "{source} から {received} をダウンロードしました。",
       "downloadedOf": "{source} から {total} 中 {received} をダウンロードしました。",
       "checked": "最終チェック日：{time}。",
       "checkedFrom": "最終チェック：{time}、{source} から。",
-      "source": "アップデートは GitHub リリースまたは公式 Argus ミラーから提供されます。Argus は、インストール前にインストーラーの署名を検証します。"
+      "source": "アップデートは GitHub リリースまたは公式 Atlas Task Manager ミラーから提供されます。Atlas Task Manager は、インストール前にインストーラーの署名を検証します。"
     },
     "restart": "再起動とアップデート",
     "download": "ダウンロード",
@@ -516,7 +516,7 @@
     },
     "channel": {
       "label": "更新チャネル",
-      "desc": "ベータ版はより早く新機能を追加しますが、安定版よりも安定性が低い可能性があります。ベータ版から安定版に切り替えた後、Argus は安定版が現在のバージョンより新しい場合にのみ更新されます。",
+      "desc": "ベータ版はより早く新機能を追加しますが、安定版よりも安定性が低い可能性があります。ベータ版から安定版に切り替えた後、Atlas Task Manager は安定版が現在のバージョンより新しい場合にのみ更新されます。",
       "stable": "安定版",
       "beta": "ベータ版"
     },
@@ -529,7 +529,7 @@
     },
     "proxy": {
       "label": "GitHub プロキシ",
-      "fallback": "GitHub と公式ミラーが利用できない場合、Argus はこのプロキシを試行し、次に他の組み込みプロキシを試行します。",
+      "fallback": "GitHub と公式ミラーが利用できない場合、Atlas Task Manager はこのプロキシを試行し、次に他の組み込みプロキシを試行します。",
       "only": "すべての更新リクエストはこのプロキシを経由します。",
       "custom": "カスタム…"
     },
@@ -555,11 +555,11 @@
     "service": "標準ユーザーで実行しています。特権サービスが接続され、管理者権限が必要なアクションを実行します。",
     "standard": "標準ユーザーで実行しています。一部のシステム プロセスの情報とアクションは制限されています。",
     "whatsNew": "更新内容",
-    "quit": "Argus を終了",
+    "quit": "Atlas Task Manager を終了",
     "support": "プロジェクトとサポート",
     "links": {
       "website": {
-        "title": "Argus ウェブサイト",
+        "title": "Atlas Task Manager ウェブサイト",
         "download": "ダウンロード",
         "guide": "使い方",
         "changelog": "更新履歴"
@@ -611,7 +611,7 @@
       "desc": "現在のバージョン、実行状態、ハードウェアと表示設定をコピーして問題報告に貼り付けます。",
       "copy": "診断情報をコピー",
       "unknown": "不明",
-      "version": "Argus の完全なバージョン",
+      "version": "Atlas Task Manager の完全なバージョン",
       "windows": "Windows バージョン",
       "build": "ビルド種別",
       "installation": "インストール形式",
@@ -662,7 +662,7 @@
     "currentAdmin": "現在のプロセス：管理者",
     "currentStandard": "現在のプロセス：標準権限",
     "restart": "Argusは切り替え後、設定や履歴を保持したまま再起動します。",
-    "afterOnboarding": "認証後セットアップを続けてください。セットアップが完了すると、Argus は選択した権限で再起動します。"
+    "afterOnboarding": "認証後セットアップを続けてください。セットアップが完了すると、Atlas Task Manager は選択した権限で再起動します。"
   },
   "appearance": {
     "scaleTitle": "表示倍率",
@@ -706,7 +706,7 @@
     },
     "client": {
       "title": "クライアントの設定",
-      "desc": "AI クライアントの MCP 設定に次のコマンドを追加します（stdio）。クライアントがデータを読み取る間は Argus を実行しておく必要があります。",
+      "desc": "AI クライアントの MCP 設定に次のコマンドを追加します（stdio）。クライアントがデータを読み取る間は Atlas Task Manager を実行しておく必要があります。",
       "copyConfig": "構成をコピー",
       "copyCommand": "コマンドをコピー",
       "config": "MCP 構成",
@@ -714,10 +714,10 @@
     },
     "prompt": {
       "title": "AI クライアントに設定を任せる",
-      "desc": "この指示をコピーして、コマンドの実行やファイルの編集ができる AI クライアントに送信すると、クライアントが自身の MCP 構成に Argus を追加します。",
+      "desc": "この指示をコピーして、コマンドの実行やファイルの編集ができる AI クライアントに送信すると、クライアントが自身の MCP 構成に Atlas Task Manager を追加します。",
       "copy": "指示をコピー",
       "what": "指示",
-      "text": "Argus をローカルの MCP サーバー（名前 argus、トランスポート stdio、コマンド `{program}`、引数 `{args}`）としてこの AI クライアントの MCP 構成に追加し、変更を反映させるための再読み込み方法を説明してください。"
+      "text": "Atlas Task Manager をローカルの MCP サーバー（名前 Atlas Task Manager、トランスポート stdio、コマンド `{program}`、引数 `{args}`）としてこの AI クライアントの MCP 構成に追加し、変更を反映させるための再読み込み方法を説明してください。"
     }
   },
   "fonts": {
@@ -734,7 +734,7 @@
   },
   "unread": {
     "title": "設定ファイルを読み込めませんでした",
-    "notice": "今回の実行では既定の設定を使用し、変更は保存されません。履歴、ショートカット、アップデートの確認は一時停止しています。ファイルを使用しているプログラムを閉じてから Argus を再起動すると、元の設定に戻ります。"
+    "notice": "今回の実行では既定の設定を使用し、変更は保存されません。履歴、ショートカット、アップデートの確認は一時停止しています。ファイルを使用しているプログラムを閉じてから Atlas Task Manager を再起動すると、元の設定に戻ります。"
   },
   "search": {
     "placeholder": "設定を検索",
@@ -742,27 +742,27 @@
   },
   "transfer": {
     "title": "設定ファイル",
-    "desc": "設定と画面の環境設定をファイルにエクスポートし、別の PC や再インストール後にインポートできます。インポート後に Argus は再起動します。",
+    "desc": "設定と画面の環境設定をファイルにエクスポートし、別の PC や再インストール後にインポートできます。インポート後に Atlas Task Manager は再起動します。",
     "excluded": "履歴およびこの PC 固有の設定（サインイン時の起動、権限、AI アクセス、GPU、フォルダー、ウィンドウ位置）は含まれません。",
     "export": "エクスポート…",
     "import": "インポート…",
-    "filter": "Argus 設定",
-    "fileStem": "Argus 設定",
+    "filter": "Atlas Task Manager 設定",
+    "fileStem": "Atlas Task Manager 設定",
     "exported": "設定ファイルをエクスポートしました。",
     "confirm": {
       "title": "設定のインポート",
-      "body": "現在の設定と画面の環境設定が置き換えられ、インポート後に Argus が再起動します。\n\nエクスポート元：Argus {version}、{time}",
+      "body": "現在の設定と画面の環境設定が置き換えられ、インポート後に Atlas Task Manager が再起動します。\n\nエクスポート元：Atlas Task Manager {version}、{time}",
       "action": "インポートして再起動"
     },
     "error": {
       "export": "設定ファイルをエクスポートできませんでした：{error}",
       "read": "設定ファイルを読み取れませんでした：{error}",
       "tooLarge": "設定ファイルが 4 MiB を超えているため、インポートできません。",
-      "notConfig": "選択したファイルは Argus の設定ファイルではありません。",
-      "newerVersion": "この設定ファイルはより新しいバージョンの Argus でエクスポートされています。先に Argus を更新してください。",
+      "notConfig": "選択したファイルは Atlas Task Manager の設定ファイルではありません。",
+      "newerVersion": "この設定ファイルはより新しいバージョンの Atlas Task Manager でエクスポートされています。先に Atlas Task Manager を更新してください。",
       "corrupt": "設定ファイルの内容が破損しているため、インポートできません。",
       "apply": "設定をインポートできませんでした：{error}",
-      "restart": "設定をインポートしましたが、Argus を再起動できませんでした：{error}"
+      "restart": "設定をインポートしましたが、Atlas Task Manager を再起動できませんでした：{error}"
     }
   },
   "confirmEnd": {

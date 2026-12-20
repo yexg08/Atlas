@@ -17,7 +17,7 @@
     "start": "Observar processo",
     "stop": "Parar registro",
     "delete": "Excluir registro",
-    "note": "Os registros ficam salvos por até 7 dias; é necessário reiniciar a observação após reiniciar o Argus.",
+    "note": "Os registros ficam salvos por até 7 dias; é necessário reiniciar a observação após reiniciar o Atlas Task Manager.",
     "metric": {
       "memory": "Conjunto de trabalho privado",
       "commit": "Confirmação privada"
@@ -172,7 +172,7 @@
   "gap": {
     "sleep": "Suspensão",
     "shutdown": "Desligamento ou reinicialização",
-    "notRunning": "Argus não estava em execução",
+    "notRunning": "Atlas Task Manager não estava em execução",
     "off": "Registro desativado",
     "unknown": "Sem registros",
     "tip": "Sem registros: {reason}",
@@ -314,7 +314,7 @@
   },
   "error": {
     "directory": "Escolha uma pasta gravável indicada pelo caminho completo; o novo local e o atual não podem conter um ao outro.",
-    "standardRights": "Com permissões padrão, o Argus não consegue gravar nesta pasta, e o histórico não seria salvo ao iniciar com permissões padrão. Escolha outra pasta.",
+    "standardRights": "Com permissões padrão, o Atlas Task Manager não consegue gravar nesta pasta, e o histórico não seria salvo ao iniciar com permissões padrão. Escolha outra pasta.",
     "move": "Não foi possível mover o histórico. Verifique se há arquivos com o mesmo nome no destino e as permissões de acesso de ambas as pastas.",
     "save": "Não foi possível salvar as configurações de histórico.",
     "open": "Não foi possível abrir a pasta de histórico no Explorador de Arquivos.",
@@ -412,7 +412,7 @@
     "system": "Histórico do sistema"
   },
   "notSaved": {
-    "denied": "O histórico não está sendo salvo: o Argus não consegue gravar na pasta do histórico.",
+    "denied": "O histórico não está sendo salvo: o Atlas Task Manager não consegue gravar na pasta do histórico.",
     "full": "O histórico não está sendo salvo: a unidade da pasta do histórico está cheia.",
     "other": "O histórico não está sendo salvo: falha ao gravar na pasta do histórico. Consulte o log de diagnóstico para mais detalhes.",
     "locate": "Alterar local"

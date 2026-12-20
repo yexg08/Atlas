@@ -17,7 +17,7 @@
     "start": "İşlemi izle",
     "stop": "Kaydı durdur",
     "delete": "Kaydı sil",
-    "note": "Kayıtlar en fazla 7 gün saklanır; Argus yeniden başlatıldığında izlemenin yeniden başlatılması gerekir.",
+    "note": "Kayıtlar en fazla 7 gün saklanır; Atlas Task Manager yeniden başlatıldığında izlemenin yeniden başlatılması gerekir.",
     "metric": {
       "memory": "Özel çalışma kümesi",
       "commit": "Özel kaydetme"
@@ -172,7 +172,7 @@
   "gap": {
     "sleep": "Uyku",
     "shutdown": "Kapatıldı veya yeniden başlatıldı",
-    "notRunning": "Argus çalışmıyordu",
+    "notRunning": "Atlas Task Manager çalışmıyordu",
     "off": "Kayıt kapalı",
     "unknown": "Kayıt yok",
     "tip": "Kayıt yok: {reason}",
@@ -310,7 +310,7 @@
   },
   "error": {
     "directory": "Tam yoluyla belirtilen yazılabilir bir klasör seçin; yeni ve geçerli konum birbirini içeremez.",
-    "standardRights": "Standart izinlerle çalışan Argus bu klasöre yazamaz; standart izinlerle başlatıldığında geçmiş kaydedilemez. Başka bir klasör seçin.",
+    "standardRights": "Standart izinlerle çalışan Atlas Task Manager bu klasöre yazamaz; standart izinlerle başlatıldığında geçmiş kaydedilemez. Başka bir klasör seçin.",
     "move": "Geçmiş taşınamadı. Hedefte aynı adlı dosyalar olup olmadığını ve iki klasörün erişim haklarını denetleyin.",
     "save": "Geçmiş ayarları kaydedilemedi.",
     "open": "Geçmiş klasörü Dosya Gezgini'nde açılamadı.",
@@ -406,7 +406,7 @@
     "system": "Sistem geçmişi"
   },
   "notSaved": {
-    "denied": "Geçmiş kaydedilmiyor: Argus geçmiş klasörüne yazamıyor.",
+    "denied": "Geçmiş kaydedilmiyor: Atlas Task Manager geçmiş klasörüne yazamıyor.",
     "full": "Geçmiş kaydedilmiyor: geçmiş klasörünün bulunduğu sürücü dolu.",
     "other": "Geçmiş kaydedilmiyor: geçmiş klasörüne yazılamadı. Ayrıntılar için tanılama günlüğüne bakın.",
     "locate": "Konumu değiştir"

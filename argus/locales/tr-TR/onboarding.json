@@ -5,22 +5,22 @@
   "finish": "Başlayın",
   "saveFailed": "Ayar kaydedilemedi: {error}",
   "welcome": {
-    "title": "Argus'a hoş geldiniz",
-    "body": "Argus, Windows için modern bir görev yöneticisidir. İşlemleri, performansı, hizmetleri, başlangıç uygulamalarını ve ağ bağlantılarını gösterir; kaynak kullanımının geçmişini de tutar. Sonraki birkaç adımda temel ayarlar yapılır. Her adım atlanabilir ve her şey daha sonra Ayarlar'dan değiştirilebilir."
+    "title": "Atlas Task Manager'a hoş geldiniz",
+    "body": "Atlas Task Manager, Windows için modern bir görev yöneticisidir. İşlemleri, performansı, hizmetleri, başlangıç uygulamalarını ve ağ bağlantılarını gösterir; kaynak kullanımının geçmişini de tutar. Sonraki birkaç adımda temel ayarlar yapılır. Her adım atlanabilir ve her şey daha sonra Ayarlar'dan değiştirilebilir."
   },
   "display": {
     "title": "Görünüm ve yenileme",
     "navHint": "Yan bölme varsayılan olarak yalnızca simgeleri gösterir ve sayfa adlarını göstermek için genişler.",
     "motionHint": "Sayfa değiştirirken ve menüler ile iletişim kutuları açılırken geçişler.",
-    "intervalHint": "Kısa aralıklar verileri daha güncel tutar ancak Argus'un kendisinin daha fazla kaynak kullanmasına neden olur."
+    "intervalHint": "Kısa aralıklar verileri daha güncel tutar ancak Atlas Task Manager'un kendisinin daha fazla kaynak kullanmasına neden olur."
   },
   "background": {
     "title": "Arka planda kalın",
-    "body": "Argus sistem tepsisinde kalıp geçmişi kaydedebilir ve kuralları uygulayabilir; gerektiğinde hazırdır.",
+    "body": "Atlas Task Manager sistem tepsisinde kalıp geçmişi kaydedebilir ve kuralları uygulayabilir; gerektiğinde hazırdır.",
     "autostartHint": "Pencere açmadan, sistem tepsisinde sessizce başlar.",
-    "hotkey": "Argus'u göstermek veya gizlemek için istediğiniz zaman {hotkey} tuşlarına basın; bu, Ayarlar'dan değiştirilebilir.",
-    "hotkeyOff": "Argus'u gösterme veya gizleme kısayolu kapalı. Ayarlar'dan yeniden açılabilir.",
-    "hotkeyTaken": "{shortcut}, Windows veya başka bir uygulama (muhtemelen çalışan başka bir Argus) tarafından kullanılıyor. Ayarlar'dan farklı bir tuş bileşimi seçin.",
+    "hotkey": "Atlas Task Manager'u göstermek veya gizlemek için istediğiniz zaman {hotkey} tuşlarına basın; bu, Ayarlar'dan değiştirilebilir.",
+    "hotkeyOff": "Atlas Task Manager'u gösterme veya gizleme kısayolu kapalı. Ayarlar'dan yeniden açılabilir.",
+    "hotkeyTaken": "{shortcut}, Windows veya başka bir uygulama (muhtemelen çalışan başka bir Atlas Task Manager) tarafından kullanılıyor. Ayarlar'dan farklı bir tuş bileşimi seçin.",
     "hotkeyProblem": "{problem} Kısayol Ayarlar'dan değiştirilebilir."
   },
   "components": {
@@ -33,17 +33,17 @@
   },
   "update": {
     "title": "Güncel kalın",
-    "body": "Argus yeni sürümleri GitHub Releases'ten alır. Yükleyiciler imza denetiminden geçmek zorundadır ve onay olmadan hiçbir şey yüklenmez.",
+    "body": "Atlas Task Manager yeni sürümleri GitHub Releases'ten alır. Yükleyiciler imza denetiminden geçmek zorundadır ve onay olmadan hiçbir şey yüklenmez.",
     "checkHint": "Başlangıçtan yaklaşık bir dakika sonra, ardından günde bir kez.",
-    "notifyHint": "Argus gizli veya etkin değilken Windows bildirimlerini kullanır.",
+    "notifyHint": "Atlas Task Manager gizli veya etkin değilken Windows bildirimlerini kullanır.",
     "betaHint": "Beta, ön sürümleri de alır: yeni özellikler daha erken gelir ancak daha az kararlı olabilir.",
     "routeAuto": "Otomatik",
     "unavailable": "Bu sürüm kendini güncelleyemez."
   },
   "privilege": {
     "title": "Ayrıcalıklı hizmet (isteğe bağlı)",
-    "body": "Argus varsayılan olarak standart kullanıcı olarak çalışır; bu yüzden bazı sistem işlemlerinin bilgilerini okuyamaz, onları sonlandıramaz veya ayarlayamaz. İsteğe bağlı ayrıcalıklı hizmet arka planda SYSTEM olarak çalışır. Bu hizmetle Argus şunları yapabilir:",
-    "bodyElevated": "Argus yönetici olarak çalışıyor; bu yüzden işlem yönetimi için ayrıcalıklı hizmet gerekmez, ancak çekirdek sensörleri ve Görev Yöneticisi değiştirmesi için yine gerekir. İsteğe bağlı ayrıcalıklı hizmet arka planda SYSTEM olarak çalışır. Bu hizmetle Argus şunları yapabilir:",
+    "body": "Atlas Task Manager varsayılan olarak standart kullanıcı olarak çalışır; bu yüzden bazı sistem işlemlerinin bilgilerini okuyamaz, onları sonlandıramaz veya ayarlayamaz. İsteğe bağlı ayrıcalıklı hizmet arka planda SYSTEM olarak çalışır. Bu hizmetle Atlas Task Manager şunları yapabilir:",
+    "bodyElevated": "Atlas Task Manager yönetici olarak çalışıyor; bu yüzden işlem yönetimi için ayrıcalıklı hizmet gerekmez, ancak çekirdek sensörleri ve Görev Yöneticisi değiştirmesi için yine gerekir. İsteğe bağlı ayrıcalıklı hizmet arka planda SYSTEM olarak çalışır. Bu hizmetle Atlas Task Manager şunları yapabilir:",
     "features": {
       "end": "Diğer kullanıcıların işlemlerini sonlandırma, askıya alma veya sürdürme (kritik sistem işlemleri hariç)",
       "tune": "Öncelik ve verimlilik modunu (kurallarla da), I/O ve bellek önceliğini ayarlama",
@@ -69,8 +69,8 @@
   },
   "taskManager": {
     "title": "Görev Yöneticisi'ni değiştir (isteğe bağlı)",
-    "body": "Açıkken Ctrl+Shift+Esc, görev çubuğunun bağlam menüsündeki Görev Yöneticisi ve Görev Yöneticisi'ni açmanın diğer yolları Argus'u açar.",
-    "scope": "Bu, tüm bilgisayara uygulanır; diğer hesaplar yine Windows Görev Yöneticisi'ni açar. Argus başlayamazsa bunun yerine Windows Görev Yöneticisi açılır.",
+    "body": "Açıkken Ctrl+Shift+Esc, görev çubuğunun bağlam menüsündeki Görev Yöneticisi ve Görev Yöneticisi'ni açmanın diğer yolları Atlas Task Manager'u açar.",
+    "scope": "Bu, tüm bilgisayara uygulanır; diğer hesaplar yine Windows Görev Yöneticisi'ni açar. Atlas Task Manager başlayamazsa bunun yerine Windows Görev Yöneticisi açılır.",
     "undo": "İstediğiniz zaman Ayarlar → İzinler'den kapatılabilir; arayüz veya hizmet çalışamadığında bile bağımsız bir kurtarma aracı çalışır.",
     "needsService": "Değiştirme özelliği ayrıcalıklı hizmete dayanır; önce Ayrıcalıklı hizmet adımında hizmeti yükleyip başlatın."
   },

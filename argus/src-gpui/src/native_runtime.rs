@@ -147,6 +147,7 @@ pub enum HostEvent {
     TaskbarAdjust,
     FilesDropped(Vec<String>),
     TaskManagerReady,
+    Navigate(String),
     WindowPicked(WindowPickOutcome),
     /// A change `command` made in effect at once was not saved (saved off
     /// the interface thread, after the command answered).
@@ -185,6 +186,7 @@ impl HostEvent {
             Self::TaskbarAdjust => "argus-taskbar-adjust",
             Self::FilesDropped(_) => "argus-files-dropped",
             Self::TaskManagerReady => "argus-taskmgr-ready",
+            Self::Navigate(_) => "atlas-navigate",
             Self::WindowPicked(_) => "argus-window-picked",
             Self::SettingsNotSaved { .. } => "argus-settings-not-saved",
             Self::HistoryNotSaved(_) => "argus-history-not-saved",

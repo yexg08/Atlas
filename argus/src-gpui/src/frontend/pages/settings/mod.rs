@@ -29,7 +29,7 @@ mod update;
 pub(in crate::frontend) use animation::AdapterListing;
 pub(in crate::frontend) use cards::BODY_INDENT;
 
-pub(super) const SECTIONS: [&str; 10] = [
+pub(in crate::frontend) const SECTIONS: [&str; 10] = [
     "language",
     "startup",
     "hotkey",

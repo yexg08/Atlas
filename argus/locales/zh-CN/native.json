@@ -1,14 +1,14 @@
 {
   "app": {
     "invalidRequest": "请求参数无效。",
-    "devTitle": "Argus 开发版",
+    "devTitle": "Atlas Task Manager 开发版",
     "join": "{first}；{second}",
     "osError": "{error}（{code}）",
     "osCode": "错误代码 {code}",
     "sentences": "{first}{second}",
     "unexplained": "原因未知。",
     "failed": "操作未能完成，原因未知。",
-    "settingsUnread": "未能读取设置文件，本次运行暂停此功能，重新启动 Argus 后恢复。",
+    "settingsUnread": "未能读取设置文件，本次运行暂停此功能，重新启动 Atlas Task Manager 后恢复。",
     "io": {
       "notFound": "找不到文件或文件夹。",
       "permissionDenied": "拒绝访问。",
@@ -18,11 +18,11 @@
     }
   },
   "installer": {
-    "title": "Argus 安装",
-    "occupied": "以下程序正在占用 Argus 程序文件：",
-    "unknownLocker": "Argus 程序文件仍被占用，Windows 暂未提供占用进程信息。",
+    "title": "Atlas Task Manager 安装",
+    "occupied": "以下程序正在占用 Atlas Task Manager 程序文件：",
+    "unknownLocker": "Atlas Task Manager 程序文件仍被占用，Windows 暂未提供占用进程信息。",
     "accessDenied": "Windows 拒绝访问程序文件。请检查文件属性、目录权限及安全软件提示。",
-    "mappedFile": "Argus 程序文件仍被内存映射占用。请退出相关程序，或保存工作并重启电脑后重试。",
+    "mappedFile": "Atlas Task Manager 程序文件仍被内存映射占用。请退出相关程序，或保存工作并重启电脑后重试。",
     "diskFull": "磁盘剩余空间不足，无法写入程序文件。释放空间后可重试。",
     "copyFailed": "程序文件更新失败。可根据错误代码和诊断日志检查文件与安装目录。",
     "folderFailed": "未能准备安装文件夹。可根据错误代码和诊断日志检查安装位置。",
@@ -45,7 +45,7 @@
     "locationContinue": "仍要安装到此位置吗？"
   },
   "tray": {
-    "show": "显示 Argus",
+    "show": "显示 Atlas Task Manager",
     "quit": "退出",
     "update": "更新到 {version}…",
     "tooltip": "CPU {cpu}%  内存 {memory}%"
@@ -66,7 +66,7 @@
     "pickTask": "选择要运行的程序或文件",
     "pickFailed": "无法打开选择文件或文件夹的对话框。",
     "invalidInterval": "不支持此刷新间隔",
-    "autostartNotInstalled": "此窗口由任务管理器替换打开，未找到已安装的 Argus，无法在此开启开机启动。请退出 Argus，直接运行 Argus 后再开启。"
+    "autostartNotInstalled": "此窗口由任务管理器替换打开，未找到已安装的 Atlas Task Manager，无法在此开启开机启动。请退出 Atlas Task Manager，直接运行 Atlas Task Manager 后再开启。"
   },
   "updater": {
     "devBuild": "开发版不检查更新。",
@@ -119,15 +119,15 @@
     }
   },
   "service": {
-    "displayName": "Argus 特权服务",
-    "displayNameDev": "Argus 特权服务（开发版）",
-    "description": "为授权的本机账户提供 Argus 进程和服务管理操作。",
+    "displayName": "Atlas Task Manager 特权服务",
+    "displayNameDev": "Atlas Task Manager 特权服务（开发版）",
+    "description": "为授权的本机账户提供 Atlas Task Manager 进程和服务管理操作。",
     "busy": "已有服务操作正在进行",
     "otherOwner": "特权服务已授权给另一个 Windows 账户，请先卸载再安装",
     "incompatible": "特权服务版本不兼容，请在设置中更新服务",
-    "foreignService": "同名服务的配置不属于 Argus，已停止操作",
+    "foreignService": "同名服务的配置不属于 Atlas Task Manager，已停止操作",
     "taskManagerActive": "任务管理器替换尚未可靠恢复，已停止服务更新或卸载；请先在设置中恢复 Windows 任务管理器",
-    "taskManagerConflict": "taskmgr.exe 的 IFEO 键中有其他程序的替换或路径过滤配置，Argus 不会覆盖，已停止服务更新或卸载；可在写入该配置的工具中关闭后重试",
+    "taskManagerConflict": "taskmgr.exe 的 IFEO 键中有其他程序的替换或路径过滤配置，Atlas Task Manager 不会覆盖，已停止服务更新或卸载；可在写入该配置的工具中关闭后重试",
     "taskManagerFollow": "无法更新“替换系统任务管理器”所用的文件，服务未更新；请稍后重试，如仍失败，可先恢复 Windows 任务管理器再更新",
     "canceled": "已取消管理员授权，未更改服务",
     "timeout": "特权服务响应超时，请刷新状态后确认操作结果",
@@ -156,18 +156,18 @@
     }
   },
   "taskManager": {
-    "alertTitle": "Argus 任务管理器替换",
-    "recoveryFile": "Argus 任务管理器应急恢复\r\n\r\n先运行本目录的 argus-taskmgr-recover.exe，并允许管理员授权。它不依赖 Argus 界面或后台服务。\r\n如果程序也已损坏：Win+R 输入 regedit，以管理员身份打开，定位 HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe。核对 Debugger 确实指向本目录的 argus-taskmgr-launcher.exe --task-manager，且 taskmgr-recovery.json 中 before.debugger 为 null，再只删除 Debugger 值。不要删除整个 taskmgr.exe 键，不要删除其他工具的设置。\r\n恢复程序仅删除与 Argus 启动命令完全一致的 Debugger 值，并保留其他配置。目录权限改变或恢复记录缺失时仍可恢复。\r\n",
+    "alertTitle": "Atlas Task Manager 任务管理器替换",
+    "recoveryFile": "Atlas Task Manager 任务管理器应急恢复\r\n\r\n先运行本目录的 argus-taskmgr-recover.exe，并允许管理员授权。它不依赖 Atlas Task Manager 界面或后台服务。\r\n如果程序也已损坏：Win+R 输入 regedit，以管理员身份打开，定位 HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe。核对 Debugger 确实指向本目录的 argus-taskmgr-launcher.exe --task-manager，且 taskmgr-recovery.json 中 before.debugger 为 null，再只删除 Debugger 值。不要删除整个 taskmgr.exe 键，不要删除其他工具的设置。\r\n恢复程序仅删除与 Atlas Task Manager 启动命令完全一致的 Debugger 值，并保留其他配置。目录权限改变或恢复记录缺失时仍可恢复。\r\n",
     "status": {
       "native": "当前使用 Windows 任务管理器。",
       "revoked": "先前启用的替换已被撤销，当前使用 Windows 任务管理器。请核对安全软件的检测记录，确认后可重新启用。",
       "needsService": "先安装特权服务，再启用任务管理器替换。",
-      "conflict": "已有其他替换或路径过滤配置，Argus 不会覆盖。",
-      "enabled": "任务管理器入口已交给 Argus；启动失败时尝试打开原生任务管理器。",
-      "enabledOlder": "任务管理器入口已交给 Argus，但打开的仍是旧版 Argus {version}。在特权服务中单击“更新服务”，即可改为打开当前版本。",
+      "conflict": "已有其他替换或路径过滤配置，Atlas Task Manager 不会覆盖。",
+      "enabled": "任务管理器入口已交给 Atlas Task Manager；启动失败时尝试打开原生任务管理器。",
+      "enabledOlder": "任务管理器入口已交给 Atlas Task Manager，但打开的仍是旧版 Atlas Task Manager {version}。在特权服务中单击“更新服务”，即可改为打开当前版本。",
       "interrupted": "上次操作未完成，请先恢复 Windows 任务管理器。",
-      "modified": "配置已被其他程序修改，Argus 不会覆盖；恢复记录仍保留。",
-      "recordMissing": "发现 Argus 替换但恢复记录缺失，可通过管理员授权恢复 Windows 任务管理器。",
+      "modified": "配置已被其他程序修改，Atlas Task Manager 不会覆盖；恢复记录仍保留。",
+      "recordMissing": "发现 Atlas Task Manager 替换但恢复记录缺失，可通过管理员授权恢复 Windows 任务管理器。",
       "unsafeRecovery": "目录权限或恢复记录异常。可通过管理员授权恢复 Windows 任务管理器。",
       "serviceRemoved": "特权服务已卸载，恢复程序和备份仍保留。",
       "devBuild": "开发版不提供系统任务管理器替换，请使用发布版。",
@@ -177,7 +177,7 @@
     "found": {
       "detail": "{status}{found}请先核对配置来源，通过对应程序恢复后刷新状态。",
       "join": "{first}{second}",
-      "debugger": "taskmgr.exe 的 IFEO 键已有 Debugger 值“{value}”，与当前 Argus 配置不一致。",
+      "debugger": "taskmgr.exe 的 IFEO 键已有 Debugger 值“{value}”，与当前 Atlas Task Manager 配置不一致。",
       "emptyDebugger": "taskmgr.exe 的 IFEO 键有空的 Debugger 值。",
       "otherDebugger": "taskmgr.exe 的 IFEO 键有非文本的 Debugger 值。",
       "useFilter": "taskmgr.exe 的 IFEO 键有 UseFilter 值（按程序路径过滤的 IFEO 配置）。",
@@ -186,7 +186,7 @@
       "separator": "、"
     },
     "invalidDirectory": "无效目录",
-    "launcherKept": "Argus 替换的恢复记录缺失，已阻止删除启动器",
+    "launcherKept": "Atlas Task Manager 替换的恢复记录缺失，已阻止删除启动器",
     "restoreNeedsAdmin": "恢复需要管理员权限",
     "devBuild": "开发版不允许启用替换",
     "enableNeedsAdmin": "启用需要管理员权限",
@@ -212,7 +212,7 @@
     "registryCallFailed": "{api} 调用失败：{error}",
     "refused": {
       "withCause": "{error}。{cause}",
-      "blocked": "注册表访问权限检查通过，但修改仍被拒绝，可能被安全软件的注册表防护或系统策略拦截。请在拦截记录中放行后重试；若无对应记录，请提供 Argus 诊断日志",
+      "blocked": "注册表访问权限检查通过，但修改仍被拒绝，可能被安全软件的注册表防护或系统策略拦截。请在拦截记录中放行后重试；若无对应记录，请提供 Atlas Task Manager 诊断日志",
       "permissions": "注册表访问权限检查未通过，当前令牌未获得本次调用所需的访问权限"
     },
     "notAllowed": "当前状态不允许此操作，请刷新后重试",
@@ -229,28 +229,28 @@
     "callerAccount": "发起操作的账户不匹配",
     "callerSession": "发起操作的会话不匹配",
     "noStandardToken": "无法获得当前账户的标准权限令牌",
-    "noShell": "未找到桌面外壳（资源管理器），无法以标准权限启动 Argus",
+    "noShell": "未找到桌面外壳（资源管理器），无法以标准权限启动 Atlas Task Manager",
     "detachFailed": "原生启动脱离调试失败：{error}",
     "wrongAccount": "当前账户或权限不适合启动标准权限界面",
-    "uiTimeout": "Argus 界面未在 10 秒内就绪",
-    "uiNoResponse": "Argus 界面未响应显示请求",
+    "uiTimeout": "Atlas Task Manager 界面未在 10 秒内就绪",
+    "uiNoResponse": "Atlas Task Manager 界面未响应显示请求",
     "valueTooLong": "注册表值过长，已停止操作",
     "recordTooLong": "恢复记录过长",
     "recordCorrupt": "恢复记录损坏，请使用应急恢复说明",
     "recordMismatch": "恢复记录与此安装不符，已停止操作",
-    "alreadyReplaced": "已有任务管理器替换或路径过滤配置，请先在原工具中关闭；Argus 不会覆盖它",
+    "alreadyReplaced": "已有任务管理器替换或路径过滤配置，请先在原工具中关闭；Atlas Task Manager 不会覆盖它",
     "changedBeforeEnable": "启用前配置已被其他程序修改，已停止操作",
     "restoreIncomplete": "{error}；恢复未完成：{recovery}",
     "changedAfterWrite": "写入后配置发生变化，已保留恢复记录；请检查替换状态",
     "commitFailed": "无法完成启用记录：{error}；{recovery}",
     "restoredOriginal": "已恢复原设置",
-    "modified": "配置已被其他程序修改，Argus 不会覆盖；恢复记录已保留",
+    "modified": "配置已被其他程序修改，Atlas Task Manager 不会覆盖；恢复记录已保留",
     "changedBeforeRestore": "恢复前配置再次变化，已停止操作",
     "verifyFailed": "恢复后核验失败，未删除任何恢复文件"
   },
   "sensorSetup": {
     "busy": "内核传感器设置正在处理中，请等待当前操作完成。",
-    "serviceRequired": "请先在权限设置中安装、更新并启动 Argus 特权服务，再开启内核传感器。",
+    "serviceRequired": "请先在权限设置中安装、更新并启动 Atlas Task Manager 特权服务，再开启内核传感器。",
     "download": "无法从官方发布地址下载 PawnIO 安装程序。请检查网络连接，或通过 PawnIO 官网安装后重试。",
     "packageInvalid": "PawnIO 安装程序的大小或 SHA-256 校验不符，已停止安装。",
     "signatureInvalid": "PawnIO 安装程序的 Windows 签名验证失败，已停止安装。",
@@ -280,12 +280,12 @@
   },
   "admin": {
     "development": "开发热更新模式不支持持久管理员授权，请使用发布构建。",
-    "outdated": "管理员启动副本需要更新。请退出 Argus，从新版程序打开后单击“修复授权”。",
+    "outdated": "管理员启动副本需要更新。请退出 Atlas Task Manager，从新版程序打开后单击“修复授权”。",
     "standardAccount": "当前账户没有管理员身份，无法开启自动管理员运行。可使用特权服务执行受支持的管理操作。",
     "fallback": "自动管理员启动未完成，当前仍以普通权限运行。可在设置中修复授权。",
     "notReady": "管理员启动授权尚未就绪。",
-    "taskRejected": "Windows 任务计划程序未能创建管理员启动任务，可能被安全软件的计划任务防护拦截。请在拦截记录中放行后重试；若无对应记录，请提供 Argus 诊断日志。",
-    "revokedRestartFailed": "管理员启动授权已撤销。当前进程仍以管理员权限运行；退出后重新打开 Argus 可按普通权限启动。"
+    "taskRejected": "Windows 任务计划程序未能创建管理员启动任务，可能被安全软件的计划任务防护拦截。请在拦截记录中放行后重试；若无对应记录，请提供 Atlas Task Manager 诊断日志。",
+    "revokedRestartFailed": "管理员启动授权已撤销。当前进程仍以管理员权限运行；退出后重新打开 Atlas Task Manager 可按普通权限启动。"
   },
   "security": {
     "target": {

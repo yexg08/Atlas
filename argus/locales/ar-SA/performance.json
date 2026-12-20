@@ -270,7 +270,7 @@
     "limitHistory": "المسجَّل",
     "limitLogged": "مسجَّل",
     "limitNever": "غير مسجَّل",
-    "limitHistoryHint": "قد تشمل حالات حدثت قبل بدء Argus.",
+    "limitHistoryHint": "قد تشمل حالات حدثت قبل بدء Atlas Task Manager.",
     "columnCoreType": "النوع",
     "pCore": "نواة P",
     "eCore": "نواة E",
@@ -381,7 +381,7 @@
     "unavailable": "لا توجد تفاصيل للقرص.",
     "held": {
       "title": "القراءة التلقائية متوقفة مؤقتًا",
-      "reason": "أُغلق Argus بشكل غير متوقع أثناء آخر قراءة أو بعدها بقليل. إذا تعطّل Windows، فقد تؤدي إعادة المحاولة إلى تعطل آخر. تُستأنف القراءات التلقائية بعد أن يعمل Argus بشكل طبيعي لمدة دقيقتين عقب القراءة.",
+      "reason": "أُغلق Atlas Task Manager بشكل غير متوقع أثناء آخر قراءة أو بعدها بقليل. إذا تعطّل Windows، فقد تؤدي إعادة المحاولة إلى تعطل آخر. تُستأنف القراءات التلقائية بعد أن يعمل Atlas Task Manager بشكل طبيعي لمدة دقيقتين عقب القراءة.",
       "read": "القراءة على أي حال"
     },
     "performanceUnavailable": "عدادات أداء القرص غير متاحة مؤقتًا.",
@@ -705,7 +705,7 @@
     "sensors": "مستشعرات GPU",
     "average": "متوسط القدرة خلال ثانية واحدة",
     "slowdownTime": "مدة خفض التردد",
-    "sinceStart": "منذ بدء Argus",
+    "sinceStart": "منذ بدء Atlas Task Manager",
     "powerCapTime": "حد الطاقة",
     "driverThermalTime": "حد الحرارة (برنامج التشغيل)",
     "hardwareThermalTime": "حد الحرارة (العتاد)"

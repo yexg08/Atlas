@@ -17,7 +17,7 @@
     "start": "Observar proceso",
     "stop": "Detener registro",
     "delete": "Eliminar registro",
-    "note": "Los registros se conservan hasta 7 días; tras reiniciar Argus es necesario volver a iniciar la observación.",
+    "note": "Los registros se conservan hasta 7 días; tras reiniciar Atlas Task Manager es necesario volver a iniciar la observación.",
     "metric": {
       "memory": "Conjunto de trabajo privado",
       "commit": "Memoria privada comprometida"
@@ -172,7 +172,7 @@
   "gap": {
     "sleep": "Suspensión",
     "shutdown": "Apagado o reinicio",
-    "notRunning": "Argus no estaba en ejecución",
+    "notRunning": "Atlas Task Manager no estaba en ejecución",
     "off": "Registro desactivado",
     "unknown": "Sin registros",
     "tip": "Sin registros: {reason}",
@@ -314,7 +314,7 @@
   },
   "error": {
     "directory": "Elija una carpeta con permiso de escritura indicada con su ruta completa; la ubicación nueva y la actual no pueden contenerse entre sí.",
-    "standardRights": "Argus no puede escribir en esta carpeta cuando se ejecuta con permisos estándar, por lo que el historial no se guardaría al iniciarlo con permisos estándar. Elija otra carpeta.",
+    "standardRights": "Atlas Task Manager no puede escribir en esta carpeta cuando se ejecuta con permisos estándar, por lo que el historial no se guardaría al iniciarlo con permisos estándar. Elija otra carpeta.",
     "move": "No se pudo mover el historial. Compruebe si el destino tiene archivos con el mismo nombre y los permisos de acceso de ambas carpetas.",
     "save": "No se pudo guardar la configuración del historial.",
     "open": "No se pudo abrir la carpeta del historial en el Explorador de archivos.",
@@ -412,7 +412,7 @@
     "system": "Historial del sistema"
   },
   "notSaved": {
-    "denied": "El historial no se está guardando: Argus no puede escribir en la carpeta del historial.",
+    "denied": "El historial no se está guardando: Atlas Task Manager no puede escribir en la carpeta del historial.",
     "full": "El historial no se está guardando: la unidad de la carpeta del historial está llena.",
     "other": "El historial no se está guardando: no se pudo escribir en la carpeta del historial. Consulte el registro de diagnóstico para obtener más detalles.",
     "locate": "Cambiar ubicación"

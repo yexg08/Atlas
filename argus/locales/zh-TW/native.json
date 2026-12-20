@@ -1,14 +1,14 @@
 {
   "app": {
     "invalidRequest": "請求參數無效。",
-    "devTitle": "Argus 開發版",
+    "devTitle": "Atlas Task Manager 開發版",
     "join": "{first}；{second}",
     "osError": "{error}（{code}）",
     "osCode": "錯誤碼 {code}",
     "sentences": "{first}{second}",
     "unexplained": "原因不明。",
     "failed": "無法完成操作，原因不明。",
-    "settingsUnread": "無法讀取設定檔，本次執行暫停此功能，重新啟動 Argus 後恢復。",
+    "settingsUnread": "無法讀取設定檔，本次執行暫停此功能，重新啟動 Atlas Task Manager 後恢復。",
     "io": {
       "notFound": "找不到檔案或資料夾。",
       "permissionDenied": "存取被拒。",
@@ -18,11 +18,11 @@
     }
   },
   "installer": {
-    "title": "Argus 安裝",
-    "occupied": "以下程式正在鎖定 Argus 程式檔案：",
-    "unknownLocker": "Argus 程式檔案仍被鎖定，Windows 暫未提供鎖定處理程序資訊。",
+    "title": "Atlas Task Manager 安裝",
+    "occupied": "以下程式正在鎖定 Atlas Task Manager 程式檔案：",
+    "unknownLocker": "Atlas Task Manager 程式檔案仍被鎖定，Windows 暫未提供鎖定處理程序資訊。",
     "accessDenied": "Windows 拒絕存取程式檔案。請檢查檔案屬性、目錄權限及安全性軟體提示。",
-    "mappedFile": "Argus 程式檔案仍被記憶體對應鎖定。請結束相關程式，或儲存工作並重新啟動電腦後重試。",
+    "mappedFile": "Atlas Task Manager 程式檔案仍被記憶體對應鎖定。請結束相關程式，或儲存工作並重新啟動電腦後重試。",
     "diskFull": "磁碟剩餘空間不足，無法寫入程式檔案。釋放空間後可重試。",
     "copyFailed": "程式檔案更新失敗。可根據錯誤碼和診斷記錄檔檢查檔案與安裝目錄。",
     "folderFailed": "無法準備安裝資料夾。可根據錯誤碼和診斷記錄檔檢查安裝位置。",
@@ -45,7 +45,7 @@
     "locationContinue": "仍要安裝到此位置嗎？"
   },
   "tray": {
-    "show": "顯示 Argus",
+    "show": "顯示 Atlas Task Manager",
     "quit": "結束",
     "update": "更新至 {version}…",
     "tooltip": "CPU {cpu}%  記憶體 {memory}%"
@@ -66,7 +66,7 @@
     "pickTask": "選取要執行的程式或檔案",
     "pickFailed": "無法開啟選擇檔案或資料夾的對話方塊。",
     "invalidInterval": "不支援此重新整理間隔",
-    "autostartNotInstalled": "此視窗透過工作管理員取代功能開啟，找不到已安裝的 Argus，無法在此開啟開機啟動。請結束 Argus，直接執行 Argus 後再開啟。"
+    "autostartNotInstalled": "此視窗透過工作管理員取代功能開啟，找不到已安裝的 Atlas Task Manager，無法在此開啟開機啟動。請結束 Atlas Task Manager，直接執行 Atlas Task Manager 後再開啟。"
   },
   "updater": {
     "devBuild": "開發版不檢查更新。",
@@ -119,15 +119,15 @@
     }
   },
   "service": {
-    "displayName": "Argus 特殊權限服務",
-    "displayNameDev": "Argus 特殊權限服務（開發版）",
-    "description": "為授權的本機帳戶提供 Argus 處理程序與服務管理操作。",
+    "displayName": "Atlas Task Manager 特殊權限服務",
+    "displayNameDev": "Atlas Task Manager 特殊權限服務（開發版）",
+    "description": "為授權的本機帳戶提供 Atlas Task Manager 處理程序與服務管理操作。",
     "busy": "已有服務操作正在進行中",
     "otherOwner": "特殊權限服務已授權給另一個 Windows 帳戶，請先解除安裝再安裝",
     "incompatible": "特殊權限服務版本不相容，請在設定中更新服務",
-    "foreignService": "同名服務的設定不屬於 Argus，已停止操作",
+    "foreignService": "同名服務的設定不屬於 Atlas Task Manager，已停止操作",
     "taskManagerActive": "工作管理員取代尚未可靠還原，已停止服務更新或解除安裝；請先在設定中還原 Windows 工作管理員",
-    "taskManagerConflict": "taskmgr.exe 的 IFEO 機碼中有其他程式的取代或路徑篩選設定，Argus 不會覆寫，已停止服務更新或解除安裝；可在寫入該設定的工具中關閉後重試",
+    "taskManagerConflict": "taskmgr.exe 的 IFEO 機碼中有其他程式的取代或路徑篩選設定，Atlas Task Manager 不會覆寫，已停止服務更新或解除安裝；可在寫入該設定的工具中關閉後重試",
     "taskManagerFollow": "無法更新「取代系統工作管理員」所用的檔案，服務未更新；請稍後重試，若仍失敗，可先還原 Windows 工作管理員再更新",
     "canceled": "已取消系統管理員授權，未變更服務",
     "timeout": "特殊權限服務回應逾時，請重新整理狀態後確認操作結果",
@@ -156,18 +156,18 @@
     }
   },
   "taskManager": {
-    "alertTitle": "Argus 工作管理員取代",
-    "recoveryFile": "Argus 工作管理員緊急還原\r\n\r\n先執行本目錄的 argus-taskmgr-recover.exe，並允許系統管理員授權。它不依賴 Argus 介面或背景服務。\r\n如果程式也已損毀：Win+R 輸入 regedit，以系統管理員身分開啟，定位 HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe。核對 Debugger 確實指向本目錄的 argus-taskmgr-launcher.exe --task-manager，且 taskmgr-recovery.json 中 before.debugger 為 null，再只刪除 Debugger 值。不要刪除整個 taskmgr.exe 機碼，不要刪除其他工具的設定。\r\n還原程式僅刪除與 Argus 啟動命令完全一致的 Debugger 值，並保留其他設定。目錄權限變更或還原記錄遺失時仍可還原。\r\n",
+    "alertTitle": "Atlas Task Manager 工作管理員取代",
+    "recoveryFile": "Atlas Task Manager 工作管理員緊急還原\r\n\r\n先執行本目錄的 argus-taskmgr-recover.exe，並允許系統管理員授權。它不依賴 Atlas Task Manager 介面或背景服務。\r\n如果程式也已損毀：Win+R 輸入 regedit，以系統管理員身分開啟，定位 HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe。核對 Debugger 確實指向本目錄的 argus-taskmgr-launcher.exe --task-manager，且 taskmgr-recovery.json 中 before.debugger 為 null，再只刪除 Debugger 值。不要刪除整個 taskmgr.exe 機碼，不要刪除其他工具的設定。\r\n還原程式僅刪除與 Atlas Task Manager 啟動命令完全一致的 Debugger 值，並保留其他設定。目錄權限變更或還原記錄遺失時仍可還原。\r\n",
     "status": {
       "native": "目前使用 Windows 工作管理員。",
       "revoked": "先前啟用的取代已被撤銷，目前使用 Windows 工作管理員。請核對安全軟體的偵測記錄，確認後可重新啟用。",
       "needsService": "先安裝特殊權限服務，再啟用工作管理員取代。",
-      "conflict": "已有其他取代或路徑篩選設定，Argus 不會覆寫。",
-      "enabled": "工作管理員入口已交由 Argus；啟動失敗時嘗試開啟原生工作管理員。",
-      "enabledOlder": "工作管理員入口已交由 Argus，但開啟的仍是舊版 Argus {version}。在特殊權限服務中按一下「更新服務」，即可改為開啟目前版本。",
+      "conflict": "已有其他取代或路徑篩選設定，Atlas Task Manager 不會覆寫。",
+      "enabled": "工作管理員入口已交由 Atlas Task Manager；啟動失敗時嘗試開啟原生工作管理員。",
+      "enabledOlder": "工作管理員入口已交由 Atlas Task Manager，但開啟的仍是舊版 Atlas Task Manager {version}。在特殊權限服務中按一下「更新服務」，即可改為開啟目前版本。",
       "interrupted": "上次操作未完成，請先還原 Windows 工作管理員。",
-      "modified": "設定已被其他程式修改，Argus 不會覆寫；還原記錄仍保留。",
-      "recordMissing": "發現 Argus 取代設定但還原記錄遺失，可透過系統管理員授權還原 Windows 工作管理員。",
+      "modified": "設定已被其他程式修改，Atlas Task Manager 不會覆寫；還原記錄仍保留。",
+      "recordMissing": "發現 Atlas Task Manager 取代設定但還原記錄遺失，可透過系統管理員授權還原 Windows 工作管理員。",
       "unsafeRecovery": "目錄權限或還原記錄異常。可透過系統管理員授權還原 Windows 工作管理員。",
       "serviceRemoved": "特殊權限服務已解除安裝，還原程式和備份仍保留。",
       "devBuild": "開發版不提供系統工作管理員取代，請使用正式發行版。",
@@ -177,7 +177,7 @@
     "found": {
       "detail": "{status}{found}請先核對設定來源，透過對應程式還原後重新整理狀態。",
       "join": "{first}{second}",
-      "debugger": "taskmgr.exe 的 IFEO 機碼已有 Debugger 值「{value}」，與目前 Argus 設定不一致。",
+      "debugger": "taskmgr.exe 的 IFEO 機碼已有 Debugger 值「{value}」，與目前 Atlas Task Manager 設定不一致。",
       "emptyDebugger": "taskmgr.exe 的 IFEO 機碼有空的 Debugger 值。",
       "otherDebugger": "taskmgr.exe 的 IFEO 機碼有非文字的 Debugger 值。",
       "useFilter": "taskmgr.exe 的 IFEO 機碼有 UseFilter 值（依程式路徑篩選的 IFEO 設定）。",
@@ -186,7 +186,7 @@
       "separator": "、"
     },
     "invalidDirectory": "無效目錄",
-    "launcherKept": "Argus 取代的還原記錄遺失，已封鎖刪除啟動器",
+    "launcherKept": "Atlas Task Manager 取代的還原記錄遺失，已封鎖刪除啟動器",
     "restoreNeedsAdmin": "還原需要系統管理員權限",
     "devBuild": "開發版不允許啟用取代",
     "enableNeedsAdmin": "啟用需要系統管理員權限",
@@ -212,7 +212,7 @@
     "registryCallFailed": "{api} 呼叫失敗：{error}",
     "refused": {
       "withCause": "{error}。{cause}",
-      "blocked": "登錄檔存取權限檢查通過，但修改仍被拒絕，可能遭到安全性軟體的登錄檔防護或系統原則攔截。請在攔截記錄中允許後重試；若無對應記錄，請提供 Argus 診斷記錄檔",
+      "blocked": "登錄檔存取權限檢查通過，但修改仍被拒絕，可能遭到安全性軟體的登錄檔防護或系統原則攔截。請在攔截記錄中允許後重試；若無對應記錄，請提供 Atlas Task Manager 診斷記錄檔",
       "permissions": "登錄檔存取權限檢查未通過，目前權杖未取得本次呼叫所需的存取權限"
     },
     "notAllowed": "目前狀態不允許此操作，請重新整理後重試",
@@ -229,28 +229,28 @@
     "callerAccount": "發起操作的帳戶不符",
     "callerSession": "發起操作的工作階段不符",
     "noStandardToken": "無法取得目前帳戶的標準權限權杖",
-    "noShell": "找不到桌面殼層（檔案總管），無法以標準權限啟動 Argus",
+    "noShell": "找不到桌面殼層（檔案總管），無法以標準權限啟動 Atlas Task Manager",
     "detachFailed": "原生啟動脫離偵錯失敗：{error}",
     "wrongAccount": "目前帳戶或權限不適合啟動標準權限介面",
-    "uiTimeout": "Argus 介面未在 10 秒內就緒",
-    "uiNoResponse": "Argus 介面未回應顯示請求",
+    "uiTimeout": "Atlas Task Manager 介面未在 10 秒內就緒",
+    "uiNoResponse": "Atlas Task Manager 介面未回應顯示請求",
     "valueTooLong": "登錄檔值過長，已停止操作",
     "recordTooLong": "還原記錄過長",
     "recordCorrupt": "還原記錄損毀，請使用緊急還原說明",
     "recordMismatch": "還原記錄與此安裝不符，已停止操作",
-    "alreadyReplaced": "已有工作管理員取代或路徑篩選設定，請先在原工具中關閉；Argus 不會覆寫它",
+    "alreadyReplaced": "已有工作管理員取代或路徑篩選設定，請先在原工具中關閉；Atlas Task Manager 不會覆寫它",
     "changedBeforeEnable": "啟用前設定已被其他程式修改，已停止操作",
     "restoreIncomplete": "{error}；還原未完成：{recovery}",
     "changedAfterWrite": "寫入後設定發生變化，已保留還原記錄；請檢查取代狀態",
     "commitFailed": "無法完成啟用記錄：{error}；{recovery}",
     "restoredOriginal": "已還原原始設定",
-    "modified": "設定已被其他程式修改，Argus 不會覆寫；還原記錄已保留",
+    "modified": "設定已被其他程式修改，Atlas Task Manager 不會覆寫；還原記錄已保留",
     "changedBeforeRestore": "還原前設定再次變化，已停止操作",
     "verifyFailed": "還原後驗證失敗，未刪除任何還原檔案"
   },
   "sensorSetup": {
     "busy": "核心感測器設定正在處理中，請等待目前操作完成。",
-    "serviceRequired": "請先在權限設定中安裝、更新並啟動 Argus 特殊權限服務，再開啟核心感測器。",
+    "serviceRequired": "請先在權限設定中安裝、更新並啟動 Atlas Task Manager 特殊權限服務，再開啟核心感測器。",
     "download": "無法從官方發行位址下載 PawnIO 安裝程式。請檢查網路連線，或透過 PawnIO 官網安裝後重試。",
     "packageInvalid": "PawnIO 安裝程式的大小或 SHA-256 總和檢查碼不符，已停止安裝。",
     "signatureInvalid": "PawnIO 安裝程式的 Windows 簽章驗證失敗，已停止安裝。",
@@ -280,12 +280,12 @@
   },
   "admin": {
     "development": "開發熱更新模式不支援持久系統管理員授權，請使用正式發行組建。",
-    "outdated": "系統管理員啟動複本需要更新。請結束 Argus，從新版程式開啟後按一下「修復授權」。",
+    "outdated": "系統管理員啟動複本需要更新。請結束 Atlas Task Manager，從新版程式開啟後按一下「修復授權」。",
     "standardAccount": "目前帳戶沒有系統管理員身分，無法開啟自動以系統管理員身分執行的功能。可使用特殊權限服務執行受支援的管理操作。",
     "fallback": "自動以系統管理員身分啟動未完成，目前仍以一般權限執行。可在設定中修復授權。",
     "notReady": "系統管理員啟動授權尚未就緒。",
-    "taskRejected": "Windows 工作排程器無法建立系統管理員啟動工作，可能遭到安全性軟體的排程工作防護攔截。請在攔截記錄中允許後重試；若無對應記錄，請提供 Argus 診斷記錄檔。",
-    "revokedRestartFailed": "系統管理員啟動授權已撤銷。目前處理程序仍以系統管理員權限執行；結束後重新開啟 Argus 可使用一般權限啟動。"
+    "taskRejected": "Windows 工作排程器無法建立系統管理員啟動工作，可能遭到安全性軟體的排程工作防護攔截。請在攔截記錄中允許後重試；若無對應記錄，請提供 Atlas Task Manager 診斷記錄檔。",
+    "revokedRestartFailed": "系統管理員啟動授權已撤銷。目前處理程序仍以系統管理員權限執行；結束後重新開啟 Atlas Task Manager 可使用一般權限啟動。"
   },
   "security": {
     "target": {

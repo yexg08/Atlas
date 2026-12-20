@@ -245,7 +245,7 @@
       "title": "불투명도"
     },
     "menu": {
-      "open": "Argus 열기",
+      "open": "Atlas Task Manager 열기",
       "topmost": "항상 위에 표시",
       "locked": "위치 고정",
       "settings": "구성 요소 설정…",
@@ -259,7 +259,7 @@
   },
   "taskbar": {
     "title": "작업 표시줄 모니터",
-    "desc": "선택한 지표를 작업 표시줄에 표시합니다. 클릭하면 Argus 창을 표시하거나 숨깁니다. 오른쪽 클릭하면 스타일과 표시할 지표를 바꿀 수 있는 패널이 열립니다.",
+    "desc": "선택한 지표를 작업 표시줄에 표시합니다. 클릭하면 Atlas Task Manager 창을 표시하거나 숨깁니다. 오른쪽 클릭하면 스타일과 표시할 지표를 바꿀 수 있는 패널이 열립니다.",
     "place": {
       "title": "위치",
       "desc": "‘작업 표시줄 왼쪽’은 세로 작업 표시줄에서는 위쪽을 뜻합니다. Windows 11 기본 작업 표시줄의 단추가 왼쪽 정렬이면 트레이 옆에 표시됩니다.",
@@ -460,14 +460,14 @@
     }
   },
   "panel": {
-    "label": "Argus 빠른 패널",
-    "open": "Argus 열기",
+    "label": "Atlas Task Manager 빠른 패널",
+    "open": "Atlas Task Manager 열기",
     "busiest": "사용량이 높은 프로세스",
     "update": "버전 {version} 업데이트가 준비되었습니다.",
     "updateHint": "변경 사항 확인 후 설치",
     "install": "업데이트",
     "settings": "트레이 설정",
-    "quit": "Argus 종료"
+    "quit": "Atlas Task Manager 종료"
   },
   "card": {
     "click": "클릭: 창 표시 또는 숨기기",

@@ -28,8 +28,8 @@
   },
   "background": {
     "notice": {
-      "minimized": "Pencere simge durumundayken Argus, kaynak tasarrufu için her {from} sn yerine her {to} sn'de bir yenilendi.",
-      "tray": "Argus sistem tepsisindeyken, kaynak tasarrufu için her {from} sn yerine her {to} sn'de bir yenilendi.",
+      "minimized": "Pencere simge durumundayken Atlas Task Manager, kaynak tasarrufu için her {from} sn yerine her {to} sn'de bir yenilendi.",
+      "tray": "Atlas Task Manager sistem tepsisindeyken, kaynak tasarrufu için her {from} sn yerine her {to} sn'de bir yenilendi.",
       "adjust": "Ayarla",
       "quiet": "Bana hatırlatma"
     }
@@ -92,11 +92,11 @@
     "holdHint": "Kısa süreliğine duraklatmak için İşlemler veya Performans sayfasında Ctrl tuşunu basılı tutun",
     "interval": "Her {seconds} sn'de güncellenir",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nBu sürümdeki yenilikleri görmek için tıklayın; sürüm numarasını kopyalamak için sağ tıklayın"
+    "versionHint": "Atlas Task Manager {version} · {build}\nBu sürümdeki yenilikleri görmek için tıklayın; sürüm numarasını kopyalamak için sağ tıklayın"
   },
   "star": {
-    "title": "Argus'a GitHub'da yıldız verin",
-    "body": "Argus ücretsiz ve açık kaynaklıdır. GitHub'da verilen bir yıldız, daha fazla kişinin onu bulmasına ve geliştirmenin sürmesine yardımcı olur.",
+    "title": "Atlas Task Manager'a GitHub'da yıldız verin",
+    "body": "Atlas Task Manager ücretsiz ve açık kaynaklıdır. GitHub'da verilen bir yıldız, daha fazla kişinin onu bulmasına ve geliştirmenin sürmesine yardımcı olur.",
     "open": "GitHub'da yıldız ver",
     "quiet": "Bana hatırlatma",
     "off": "Yıldız hatırlatıcısı kapatıldı. Ayarlar'dan yeniden açılabilir.",

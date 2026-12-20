@@ -97,10 +97,10 @@
   "gpuDedicated": "Dedicated GPU memory",
   "gpuShared": "Shared GPU memory",
   "powerTrend": "{level} · trend: {trend}",
-  "netNeedsAdmin": "Run Argus as administrator to view",
+  "netNeedsAdmin": "Run Atlas Task Manager as administrator to view",
   "threads": "Threads",
   "handles": "Handles",
-  "noAccess": "Command line and user information are unavailable with current permissions. Try running Argus as administrator.",
+  "noAccess": "Command line and user information are unavailable with current permissions. Try running Atlas Task Manager as administrator.",
   "product": "Product",
   "version": "Version",
   "copy": {

@@ -1278,6 +1278,7 @@ pub fn main() {
     // `--settings=dock`: straight to Settings → Dock
     let settings_arg = std::env::args().nth(1).and_then(|a| a.strip_prefix("--settings=").map(str::to_string));
     let open_look_settings = settings_arg.is_some();
+    let disk_usage = std::env::args().nth(1).as_deref() == Some("--disk-usage");
     // `--pick <pipe>`: an app's Open/Save dialog (rustyfiles_dialog.dll) asks for a file
     let pick = (std::env::args().nth(1).as_deref() == Some("--pick")).then(|| std::env::args().nth(2)).flatten();
     // `--bar-preview`: our taskbar, as an ordinary window (see taskbar_preview)
@@ -1310,7 +1311,7 @@ pub fn main() {
         shell::note_host_start(&std::env::args().skip(1).collect::<Vec<_>>());
     }
     let arg = std::env::args().nth(1).map(|a| a.trim().trim_matches('"').to_string()).filter(|a| !a.is_empty());
-    let arg = arg.filter(|_| !open_look_settings && pick.is_none() && !bar_preview && !quick_search && !dock && !no_window && !background_start && !snip_only);
+    let arg = arg.filter(|_| !open_look_settings && !disk_usage && pick.is_none() && !bar_preview && !quick_search && !dock && !no_window && !background_start && !snip_only);
     // jump list task "New window"
     let new_window = arg.as_deref() == Some(rf_win::jumplist::NEW_WINDOW_ARG);
     // `--downloads`: HyperDownload's window (a running rustyfiles opens it; a first start opens it beside its own window)
@@ -1341,7 +1342,7 @@ pub fn main() {
         }
         other => other,
     };
-    let mut start: Option<Location> = None;
+    let mut start: Option<Location> = disk_usage.then(workspace::system_disk_usage);
     // Explorer's `/select,<file>`: its folder, with the file selected
     // (callers also write `/select, <file>`: the path then comes as the next argument)
     // (and `--select <file>`, issue 848: the same for scripts and agents that do not know Explorer's form)
@@ -1516,6 +1517,7 @@ pub fn main() {
     // Single instance: a second launch opens its folder as a tab in the running window.
     let message = match &start {
         // (the page goes along: forwarded as DirectLook's own "open my settings", the Dock's "Dock settings" opened DirectLook's page)
+        _ if disk_usage => "--disk-usage".to_string(),
         _ if open_look_settings => format!("{}{}", settings_view::OPEN_PAGE_PREFIX, settings_arg.as_deref().unwrap_or_default()),
         _ if pick.is_some() => format!("{}{}", picker::PICK_PREFIX, pick.as_deref().unwrap_or_default()),
         _ if new_window => rf_win::jumplist::NEW_WINDOW_ARG.to_string(),

@@ -24,6 +24,9 @@ pub enum Module {
     System,
     FilesPermissions,
     SystemPermissions,
+    SystemProfiles,
+    SystemStartupSettings,
+    StorageAnalyzer,
     SystemStartup,
     SystemServices,
     FilesAppearance,
@@ -34,15 +37,18 @@ impl Module {
     pub fn executable(self) -> &'static str {
         match self {
             Self::Home => "atlas.exe",
-            Self::Files | Self::FilesPermissions | Self::DockSettings | Self::FilesAppearance => "rustyfiles.exe",
-            Self::System | Self::SystemPermissions | Self::SystemStartup | Self::SystemServices => "argus.exe",
+            Self::Files | Self::FilesPermissions | Self::DockSettings | Self::FilesAppearance | Self::StorageAnalyzer => "rustyfiles.exe",
+            Self::System | Self::SystemPermissions | Self::SystemStartup | Self::SystemServices | Self::SystemProfiles | Self::SystemStartupSettings => "argus.exe",
         }
     }
 
     pub fn arguments(self) -> &'static [&'static str] {
         match self {
             Self::System => &["--identifier", SYSTEM_ID],
-            Self::SystemPermissions => &["--identifier", SYSTEM_ID, "--page", "settings"],
+            Self::SystemPermissions => &["--identifier", SYSTEM_ID, "--page", "settings:privilege"],
+            Self::SystemProfiles => &["--identifier", SYSTEM_ID, "--page", "settings:rules"],
+            Self::SystemStartupSettings => &["--identifier", SYSTEM_ID, "--page", "settings:startup"],
+            Self::StorageAnalyzer => &["--disk-usage"],
             Self::FilesPermissions => &["--settings=advanced"],
             Self::FilesAppearance => &["--settings=appearance"],
             Self::SystemStartup => &["--identifier", SYSTEM_ID, "--page", "startup"],
@@ -187,7 +193,7 @@ mod tests {
         assert_eq!(Module::Home.executable(), "atlas.exe");
         assert_eq!(Module::Files.executable(), "rustyfiles.exe");
         assert_eq!(Module::System.arguments(), ["--identifier", SYSTEM_ID]);
-        assert_eq!(Module::SystemPermissions.arguments(), ["--identifier", SYSTEM_ID, "--page", "settings"]);
+        assert_eq!(Module::SystemPermissions.arguments(), ["--identifier", SYSTEM_ID, "--page", "settings:privilege"]);
         assert_eq!(Module::FilesPermissions.arguments(), ["--settings=advanced"]);
         assert_eq!(Module::DockSettings.arguments(), ["--settings=dock"]);
     }

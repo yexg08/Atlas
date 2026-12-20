@@ -17,7 +17,7 @@
     "start": "觀察處理程序",
     "stop": "停止記錄",
     "delete": "刪除記錄",
-    "note": "記錄最多保留 7 天，重新啟動 Argus 後需重新開始觀察。",
+    "note": "記錄最多保留 7 天，重新啟動 Atlas Task Manager 後需重新開始觀察。",
     "metric": {
       "memory": "私人工作集",
       "commit": "私人認可用量"
@@ -172,7 +172,7 @@
   "gap": {
     "sleep": "睡眠",
     "shutdown": "關機或重新啟動",
-    "notRunning": "Argus 未執行",
+    "notRunning": "Atlas Task Manager 未執行",
     "off": "記錄已關閉",
     "unknown": "無記錄",
     "tip": "無記錄：{reason}",
@@ -298,7 +298,7 @@
   },
   "error": {
     "directory": "請選擇可寫入、以完整路徑表示的資料夾；新位置與目前位置不能互相包含。",
-    "standardRights": "以一般權限執行的 Argus 無法寫入此資料夾，以一般權限啟動後將無法儲存歷程記錄。請選擇其他資料夾。",
+    "standardRights": "以一般權限執行的 Atlas Task Manager 無法寫入此資料夾，以一般權限啟動後將無法儲存歷程記錄。請選擇其他資料夾。",
     "move": "無法移動歷程記錄。請檢查目標資料夾中是否有同名檔案，以及兩個資料夾的存取權限。",
     "save": "無法儲存歷程記錄設定。",
     "open": "無法在檔案總管中開啟歷程記錄資料夾。",

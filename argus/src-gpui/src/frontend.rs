@@ -484,8 +484,15 @@ impl Desktop {
         let tip_layer = cx.new(|cx| tips::TipLayer::new(tips.clone(), cx));
         // A name that is no page's, on the command line or saved by another
         // version, opens the process page.
-        let page = if !options.page.is_empty() {
-            Page::named(&options.page).unwrap_or_default()
+        let (requested_page, requested_section) = options.page.split_once(':').unwrap_or((&options.page, ""));
+        let mut settings_rail = pages::section_rail::SectionRail::default();
+        if requested_page == "settings" {
+            if let Some(index) = pages::settings::SECTIONS.iter().position(|section| *section == requested_section) {
+                settings_rail.open_at(index);
+            }
+        }
+        let page = if !requested_page.is_empty() {
+            Page::named(requested_page).unwrap_or_default()
         } else if held.info.updated {
             Page::named(&prefs.get::<String>("page", String::new())).unwrap_or_default()
         } else {
@@ -694,7 +701,7 @@ impl Desktop {
                 bar_settling: Rc::new(Cell::new(true)),
                 toolbar_fit: Default::default(),
                 search_fit: Default::default(),
-                settings_rail: Default::default(),
+                settings_rail,
                 components_rail: Default::default(),
                 about_scroll: ScrollHandle::new(),
                 focus: cx.focus_handle(),

@@ -258,7 +258,7 @@
     "limitHistory": "Registro",
     "limitLogged": "Activado anteriormente",
     "limitNever": "Sin registro",
-    "limitHistoryHint": "Puede incluir eventos anteriores al inicio de Argus.",
+    "limitHistoryHint": "Puede incluir eventos anteriores al inicio de Atlas Task Manager.",
     "columnCoreType": "Tipo",
     "pCore": "Núcleo P",
     "eCore": "Núcleo E",
@@ -372,7 +372,7 @@
     "unavailable": "No hay detalles del disco.",
     "held": {
       "title": "Lectura automática en pausa",
-      "reason": "Argus se cerró de forma inesperada durante la última lectura o poco después. Si Windows sufrió un bloqueo, podría volver a ocurrir al reintentar. La lectura automática se reanuda si Argus funciona con normalidad durante 2 minutos tras la lectura.",
+      "reason": "Atlas Task Manager se cerró de forma inesperada durante la última lectura o poco después. Si Windows sufrió un bloqueo, podría volver a ocurrir al reintentar. La lectura automática se reanuda si Atlas Task Manager funciona con normalidad durante 2 minutos tras la lectura.",
       "read": "Leer de todos modos"
     },
     "openFailed": "Este disco no se pudo abrir.",
@@ -694,7 +694,7 @@
     "sensors": "Sensores de GPU",
     "average": "Potencia media (1 s)",
     "slowdownTime": "Tiempo de reducción de reloj",
-    "sinceStart": "Desde que se inició Argus",
+    "sinceStart": "Desde que se inició Atlas Task Manager",
     "powerCapTime": "Límite de potencia",
     "driverThermalTime": "Límite térmico (controlador)",
     "hardwareThermalTime": "Límite térmico (hardware)"

@@ -384,10 +384,10 @@
       "action": "Fermer la session",
       "title": "Fermer la session de {name} ?",
       "body": "Tous les programmes de cet utilisateur seront fermés. Les données non enregistrées peuvent être perdues.",
-      "bodyCurrent": "Tous les programmes du compte actuel seront fermés, y compris Argus. Les données non enregistrées peuvent être perdues.",
+      "bodyCurrent": "Tous les programmes du compte actuel seront fermés, y compris Atlas Task Manager. Les données non enregistrées peuvent être perdues.",
       "needsAdmin": "Droits d’administrateur requis",
       "done": "Session de {name} fermée",
-      "denied": "Impossible de fermer la session de {name} : accès refusé. Exécutez Argus en tant qu’administrateur, puis réessayez.",
+      "denied": "Impossible de fermer la session de {name} : accès refusé. Exécutez Atlas Task Manager en tant qu’administrateur, puis réessayez.",
       "gone": "{name} n’a plus de session ouverte.",
       "failed": "Impossible de fermer la session de {name} : {error}"
     }
@@ -485,7 +485,7 @@
     "hide": "Masquer la colonne {name}",
     "description": "Faites glisser les éléments de la liste de droite ou les en-têtes pour réorganiser les colonnes.",
     "networkUnavailable": "Les colonnes du réseau sélectionnées apparaissent lorsque les données de trafic sont disponibles.",
-    "networkSlotsFull": "Windows n’a plus de session de suivi d’événements disponible : le trafic réseau par processus ne peut pas être mesuré pour le moment. Argus réessaie automatiquement ; les sessions laissées par d’autres programmes occupent aussi des places, et redémarrer l’ordinateur les libère.",
+    "networkSlotsFull": "Windows n’a plus de session de suivi d’événements disponible : le trafic réseau par processus ne peut pas être mesuré pour le moment. Atlas Task Manager réessaie automatiquement ; les sessions laissées par d’autres programmes occupent aussi des places, et redémarrer l’ordinateur les libère.",
     "gpuUnavailable": "Aucun GPU détecté. Les colonnes GPU sélectionnées sont masquées.",
     "category": {
       "general": "Général",
@@ -593,8 +593,8 @@
   },
   "featured": {
     "title": "Processus suivis",
-    "description": "Ajoutez un à un les programmes à garder à l’œil. Un processus est suivi lorsque son nom de fichier contient une entrée, sans tenir compte de la casse : argus couvre argus.exe et argus-helper.exe.",
-    "entryHint": "Nom de fichier ou une partie ; séparez-en plusieurs par |, par ex. argus|code.exe",
+    "description": "Ajoutez un à un les programmes à garder à l’œil. Un processus est suivi lorsque son nom de fichier contient une entrée, sans tenir compte de la casse : Atlas Task Manager couvre argus.exe et argus-helper.exe.",
+    "entryHint": "Nom de fichier ou une partie ; séparez-en plusieurs par |, par ex. Atlas Task Manager|code.exe",
     "addEntry": "Ajouter",
     "removeEntry": "Retirer « {name} »",
     "emptyList": "Aucun processus suivi pour l’instant",

@@ -12,6 +12,8 @@ struct Request {
     created: u64,
     hidden: bool,
     updated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    page: Option<String>,
     task_manager: Option<Handshake>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -21,6 +23,14 @@ struct Handshake {
     pid: u32,
     created: u64,
     probe: bool,
+}
+fn navigation_page(page: &str) -> bool {
+    matches!(
+        page,
+        "processes" | "performance" | "services" | "startup" | "network" | "history"
+            | "components" | "settings" | "about" | "settings:privilege" | "settings:rules"
+            | "settings:startup"
+    )
 }
 impl Request {
     fn new(args: &[String]) -> Result<Self> {
@@ -48,6 +58,9 @@ impl Request {
             created: identity(unsafe { GetCurrentProcess() })?,
             hidden: args.iter().any(|a| a == "--hidden"),
             updated: args.iter().any(|a| a == "--updated"),
+            page: args.windows(2)
+                .find(|pair| pair[0] == "--page" && navigation_page(&pair[1]))
+                .map(|pair| pair[1].clone()),
             task_manager,
         })
     }
@@ -73,6 +86,7 @@ impl Request {
         if !valid_guid(&request.nonce)
             || request.pid == 0
             || request.created == 0
+            || request.page.as_deref().is_some_and(|page| !navigation_page(page))
             || request
                 .task_manager
                 .as_ref()
@@ -89,6 +103,9 @@ impl Request {
         }
         if self.updated {
             args.push("--updated".into());
+        }
+        if let Some(page) = &self.page {
+            args.extend(["--page".into(), page.clone()]);
         }
         if let Some(h) = &self.task_manager {
             args.extend([
@@ -402,6 +419,7 @@ pub fn trusted_handoff(id: &str, args: &[String]) -> bool {
             created,
             hidden: false,
             updated: false,
+            page: None,
             task_manager: None,
         };
         let process = caller(&request)?;
@@ -475,6 +493,18 @@ mod tests {
         ] {
             assert!(Request::decode(invalid).is_err());
         }
+    }
+    #[test]
+    fn navigation_survives_elevated_start_with_fixed_destinations() {
+        for page in ["startup", "services", "settings:privilege", "settings:rules", "settings:startup"] {
+            let request = Request::new(&["argus.exe".into(), "--page".into(), page.into()]).unwrap();
+            let decoded = Request::decode(&request.encode().unwrap()).unwrap();
+            assert_eq!(decoded.args()[2..], ["--page", page]);
+        }
+        let mut request = Request::new(&["argus.exe".into(), "--page".into(), "--argus-service".into()]).unwrap();
+        assert!(request.page.is_none());
+        request.page = Some("--argus-service".into());
+        assert!(Request::decode(&request.encode().unwrap()).is_err());
     }
     #[test]
     fn guid_and_handshake_validation_rejects_arguments_and_paths() {

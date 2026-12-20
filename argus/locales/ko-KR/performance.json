@@ -242,7 +242,7 @@
     "limitHistory": "기록",
     "limitLogged": "발생 기록 있음",
     "limitNever": "기록 없음",
-    "limitHistoryHint": "Argus 시작 이전의 이력이 포함될 수 있습니다.",
+    "limitHistoryHint": "Atlas Task Manager 시작 이전의 이력이 포함될 수 있습니다.",
     "columnCoreType": "유형",
     "pCore": "P 코어",
     "eCore": "E 코어",
@@ -670,7 +670,7 @@
     "sensors": "GPU 센서",
     "average": "1초 평균 전력",
     "slowdownTime": "클럭 제한 시간",
-    "sinceStart": "Argus 시작 이후",
+    "sinceStart": "Atlas Task Manager 시작 이후",
     "powerCapTime": "전력 한도",
     "driverThermalTime": "온도 제한(드라이버)",
     "hardwareThermalTime": "온도 제한(하드웨어)"

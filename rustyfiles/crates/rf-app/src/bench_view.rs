@@ -450,7 +450,7 @@ fn with_link(cx: &mut App, f: impl FnOnce(&Results, &str, &mut App) + 'static) {
 }
 
 fn summary_text(r: &Results, link: &str) -> String {
-    let mut lines = vec![format!("rustyfiles · {}", machine_line(&r.machine))];
+    let mut lines = vec![format!("Atlas Files · {}", machine_line(&r.machine))];
     for o in &r.open {
         if !matches!(o.test, OpenTest::Files100k | OpenTest::Start) {
             continue;
@@ -648,7 +648,7 @@ fn card_svg(r: &Results) -> String {
         if let Some(v) = v
             && let (Some(a), Some(b)) = (v.ours_ms, v.windows_ms)
         {
-            cells.push(Cell { big: times(b, a), word: t!("daha hızlı"), what: what.to_string(), times: format!("rustyfiles {} · Windows {}", ms(a), ms(b)) });
+            cells.push(Cell { big: times(b, a), word: t!("daha hızlı"), what: what.to_string(), times: format!("Atlas Files {} · Windows {}", ms(a), ms(b)) });
         }
     }
     // the memory with that folder open, when it is less than File Explorer's (Task Manager's figure)
@@ -777,7 +777,7 @@ fn save_picture(cx: &mut App) {
     std::thread::spawn(move || {
         let Ok(pic) = rf_win::bench::render_card(&svg, 1.0, crate::brand::FONTS) else { return };
         let dir = rf_win::known::KnownFolder::Downloads.path().unwrap_or_else(std::env::temp_dir);
-        let path = rf_win::fileops::unique_name(&dir, "rustyfiles speed test", ".png");
+        let path = rf_win::fileops::unique_name(&dir, "Atlas Files speed test", ".png");
         if std::fs::write(&path, &pic.png).is_ok() {
             let _ = rf_win::shell::open(&path);
         }
@@ -1125,7 +1125,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
         let usage = cost((v.ours_cpu_ms, v.ours_mb), Some((v.windows_cpu_ms, v.windows_mb, windows_name)));
         let (Some(a), Some(b)) = (v.ours_ms, v.windows_ms) else {
             if let Some(a) = v.ours_ms {
-                rows.push((label.to_string(), format!("rustyfiles {}", ms(a)), String::new(), usage));
+                rows.push((label.to_string(), format!("Atlas Files {}", ms(a)), String::new(), usage));
             }
             return;
         };
@@ -1137,7 +1137,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
         } else {
             t!("{x} daha yavaş").replace("{x}", &times(a, b))
         };
-        rows.push((label.to_string(), format!("rustyfiles {} · {windows_name} {}", ms(a), ms(b)), verdict, usage));
+        rows.push((label.to_string(), format!("Atlas Files {} · {windows_name} {}", ms(a), ms(b)), verdict, usage));
     };
     versus(t!("Kopyalama: 10.000 küçük dosya"), &e.copy_small, "Windows");
     versus(t!("Kopyalama: 1 GB'lık tek dosya"), &e.copy_big, "Windows");

@@ -7,7 +7,7 @@
     "failed": "Couldn't end {name}. {error}",
     "error": {
       "critical": "This is a critical system process. Ending it would crash Windows, so the action was blocked.",
-      "criticalityUnknown": "Argus couldn't check whether this is a critical system process, so the action was blocked."
+      "criticalityUnknown": "Atlas Task Manager couldn't check whether this is a critical system process, so the action was blocked."
     }
   },
   "endGroup": {
@@ -102,7 +102,7 @@
     },
     "confirm": "Suspend",
     "error": {
-      "refused": "It is a system process, frozen by Windows, or one whose suspension would stop the screen or Argus from responding.",
+      "refused": "It is a system process, frozen by Windows, or one whose suspension would stop the screen or Atlas Task Manager from responding.",
       "critical": "{name} is a critical system process. Suspending it would make Windows stop responding, so the action was blocked.",
       "stillSuspended": "{name} may still be suspended: some threads couldn't be resumed, or their state couldn't be read. Try again."
     },
@@ -144,7 +144,7 @@
     "done": "Memory dump file of {name} created",
     "failed": "Couldn't create a memory dump file of {name}. {error}",
     "error": {
-      "accessDenied": "Access to {name} was denied. Run Argus as administrator to create its memory dump file.",
+      "accessDenied": "Access to {name} was denied. Run Atlas Task Manager as administrator to create its memory dump file.",
       "accessDeniedPrivileged": "{name} is protected by Windows, so its memory dump file can't be created.",
       "refused": "A memory dump file can't be created for {name}."
     }
@@ -155,9 +155,9 @@
     "started": "Started {debugger} for {name}.",
     "failed": "Couldn't debug {name}. {error}",
     "error": {
-      "accessDenied": "Access to {name} was denied. Run Argus as administrator to debug it.",
+      "accessDenied": "Access to {name} was denied. Run Atlas Task Manager as administrator to debug it.",
       "accessDeniedPrivileged": "{name} is protected by Windows and can't be debugged.",
-      "refused": "{name} can't be debugged: while it is paused, the screen or Argus stops responding.",
+      "refused": "{name} can't be debugged: while it is paused, the screen or Atlas Task Manager stops responding.",
       "critical": "{name} is a critical system process. If it exits when debugging ends, Windows crashes, so the action was blocked.",
       "criticalityUnknown": "Could not check whether {name} is a critical system process. Debugging was blocked."
     }
@@ -247,18 +247,18 @@
   "window": {
     "failed": "Couldn't control the window of {name}. {error}",
     "error": {
-      "accessDenied": "Access denied. Run Argus as administrator and try again.",
+      "accessDenied": "Access denied. Run Atlas Task Manager as administrator and try again.",
       "accessDeniedPrivileged": "The window refused the operation, even with administrator rights.",
       "windowRejected": "The window refused the operation.",
       "notFound": "The window has closed or the process has exited.",
-      "refused": "Argus doesn't allow controlling this window."
+      "refused": "Atlas Task Manager doesn't allow controlling this window."
     }
   },
   "error": {
-    "accessDenied": "Access denied. Turn on the privileged service in Settings, or run Argus as administrator.",
+    "accessDenied": "Access denied. Turn on the privileged service in Settings, or run Atlas Task Manager as administrator.",
     "accessDeniedPrivileged": "Windows denied the operation, even with administrator rights. Windows or security software may protect this process.",
     "serviceOutdated": "Access denied. The privileged service version is incompatible; update the service and try again.",
-    "refused": "Argus doesn't allow this operation on this process.",
+    "refused": "Atlas Task Manager doesn't allow this operation on this process.",
     "notFound": "The process has already exited.",
     "notFoundNamed": "{name} has already exited."
   }

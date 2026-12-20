@@ -1489,8 +1489,16 @@ fn session_key(left: &[String], panes: &[crate::settings::SessionPane], marks: &
 }
 
 /// What a launch message opens: a folder (or Home), and maybe a name to select there.
+pub(crate) fn system_disk_usage() -> Location {
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+    let bytes = drive.as_bytes();
+    let drive = if bytes.len() == 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' { drive } else { "C:".into() };
+    Location::DiskUsage(PathBuf::from(format!(r"{drive}\")))
+}
+
 pub fn parse_launch(msg: &str) -> (Location, Option<String>) {
     let m = msg.trim();
+    if m == "--disk-usage" { return (system_disk_usage(), None); }
     let m = if m == WIN_E_ARG { win_e_place() } else { m };
     if let Some(rest) = m.strip_prefix(SHELL_PREFIX) {
         let (parsing, name) = rest.split_once('\t').unwrap_or((rest, ""));
@@ -10844,6 +10852,7 @@ impl Render for Workspace {
             h.a = if p.dark { 0.22 } else { 0.16 };
             backdrop_layers.push(div().absolute().inset_0().bg(h).into_any_element());
         }
+        let has_background_image = bg_image.is_some();
         if let Some(path) = bg_image {
             backdrop_layers.push(
                 img(path)
@@ -11809,7 +11818,7 @@ impl Render for Workspace {
                             .flex_1()
                             .min_w_0()
                             .h_full()
-                            .bg(p.content_bg)
+                            .bg(if has_background_image && !picker_matte { Hsla { a: 0.0, ..p.content_bg } } else { p.content_bg })
                             .overflow_hidden()
                             .flex()
                             .flex_col()

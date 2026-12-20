@@ -62,6 +62,7 @@ impl Section {
 struct AtlasHome {
     status: String,
     launching: bool,
+    checking_updates: bool,
     cpu: Option<f32>,
     memory: Option<f32>,
     version: String,
@@ -123,7 +124,7 @@ impl AtlasHome {
         let integration = integration_state();
         #[cfg(not(windows))]
         let integration = IntegrationState::default();
-        Self { status: "Listo".into(), launching: false, cpu: None, memory, version, logo, integration, section: Section::Home, history: Vec::new(), sampling }
+        Self { status: "Listo".into(), launching: false, checking_updates: false, cpu: None, memory, version, logo, integration, section: Section::Home, history: Vec::new(), sampling }
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -133,6 +134,26 @@ impl AtlasHome {
         cx.spawn(async move |this, cx| {
             let values = cx.background_executor().spawn(async move { if updates { read_update_history() } else { read_audit_history() } }).await;
             let _ = this.update(cx, |view, cx| { view.history = values; cx.notify(); });
+        }).detach();
+    }
+
+    #[cfg(windows)]
+    fn check_updates(&mut self, cx: &mut Context<Self>) {
+        if self.checking_updates { return; }
+        self.checking_updates = true;
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_executor().spawn(async move {
+                start_update_monitor(false).and_then(|mut child| child.wait())
+            }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.checking_updates = false;
+                if let Err(error) = result {
+                    view.status = format!("No se pudo buscar actualizaciones. {error}");
+                }
+                if view.section == Section::Updates { view.load_history(cx); }
+                cx.notify();
+            });
         }).detach();
     }
 
@@ -196,9 +217,16 @@ impl Render for AtlasHome {
             .on_click(cx.listener(|view, _, _, cx| {
                 #[cfg(windows)] { view.status = match open_default_applications() { Ok(()) => "Configuración abierta".into(), Err(error) => error.to_string() }; cx.notify(); }
             }));
-        let update_button = || div().id("check-updates").role(Role::Button).aria_label("Buscar actualizaciones").tab_index(0).cursor_pointer()
-            .px_3().py_2().rounded(px(6.)).border_1().border_color(line).hover(|s| s.bg(surface)).text_sm().child("Buscar actualizaciones")
-            .on_click(|_, _, _| { #[cfg(windows)] start_update_monitor(false); });
+        let checking = self.checking_updates;
+        let update_button = |cx: &mut Context<Self>| div().id("check-updates").role(Role::Button).aria_label("Buscar actualizaciones").tab_index(0)
+            .px_3().py_2().rounded(px(6.)).border_1().border_color(line).hover(|s| s.bg(surface)).text_sm()
+            .flex().items_center().gap_2()
+            .when(checking, |d| d.child(div().size(px(9.)).rounded_full().bg(accent)
+                .with_animation("update-check-pulse", Animation::new(std::time::Duration::from_millis(850)).repeat().with_easing(pulsating_between(0.25, 1.0)), |el, t| el.opacity(t))))
+            .child(if checking { "Buscando actualizaciones…" } else { "Buscar actualizaciones" })
+            .when(!checking, |d| d.cursor_pointer().on_click(cx.listener(|view, _, _, cx| {
+                #[cfg(windows)] view.check_updates(cx);
+            })));
         let mut body = div().id("atlas-content").flex_1().min_w_0().min_h_0().overflow_y_scroll().flex().flex_col().gap_4().p_6()
             .child(div().text_size(px(28.)).font_weight(FontWeight::SEMIBOLD).child(self.section.title()));
         let history = |lines: &[String]| {
@@ -219,6 +247,7 @@ impl Render for AtlasHome {
                 body = body.child(row("Explorador predeterminado", yes(self.integration.files_default).into()))
                     .child(row("Inicio con Windows", yes(self.integration.files_startup).into()))
                     .child(button("files-open", "Abrir explorador", Module::Files, cx))
+                    .child(button("files-storage", "Analizador visual del disco del sistema", Module::StorageAnalyzer, cx))
                     .child(button("files-settings", "Configuración avanzada", Module::FilesPermissions, cx))
                     .child(button("files-dock", "Dock y escritorio", Module::DockSettings, cx))
                     .child(button("files-appearance", "Apariencia y temas", Module::FilesAppearance, cx));
@@ -229,14 +258,14 @@ impl Render for AtlasHome {
                     .child(button("system-open", "Abrir administrador de tareas", Module::System, cx))
                     .child(button("system-startup", "Aplicaciones de inicio", Module::SystemStartup, cx))
                     .child(button("system-services", "Servicios de Windows", Module::SystemServices, cx))
-                    .child(button("system-settings", "Configuración y perfiles", Module::SystemPermissions, cx));
+                    .child(button("system-settings", "Configuración y perfiles", Module::SystemProfiles, cx));
             }
             Section::Integrations => {
                 body = body.child(row("Atlas Files", yes(self.integration.files_default).into()))
                     .child(row("Atlas Task Manager", yes(self.integration.task_manager_default).into()))
                     .child(row("Inicio de Atlas Files", yes(self.integration.files_startup).into()))
                     .child(integration_button(cx)).child(button("integration-dock", "Configurar arranque y Dock", Module::DockSettings, cx))
-                    .child(button("integration-system", "Configurar arranque del administrador", Module::SystemPermissions, cx));
+                    .child(button("integration-system", "Configurar arranque del administrador", Module::SystemStartupSettings, cx));
             }
             Section::Security => {
                 body = body.child(row("Auxiliar de Atlas Files", yes(self.integration.files_helper).into()))
@@ -248,7 +277,7 @@ impl Render for AtlasHome {
                     .child(history(&self.history));
             }
             Section::Updates => {
-                body = body.child(row("Versión instalada", self.version.clone())).child(update_button())
+                body = body.child(row("Versión instalada", self.version.clone())).child(update_button(cx))
                     .child(div().text_sm().text_color(muted).child("Las actualizaciones verifican la firma y conservan una versión de recuperación cuando está disponible."))
                     .child(div().font_weight(FontWeight::SEMIBOLD).child("Historial de actualizaciones"))
                     .child(history(&self.history));
@@ -262,7 +291,7 @@ impl Render for AtlasHome {
                     .child(row("PawnIO registrado", yes(self.integration.pawnio).into()))
                     .child(button("diagnostics-system", "Diagnóstico y reparación de servicio", Module::SystemPermissions, cx))
                     .child(button("diagnostics-files", "Diagnóstico y reparación de archivos", Module::FilesPermissions, cx))
-                    .child(integration_button(cx)).child(update_button());
+                    .child(integration_button(cx)).child(update_button(cx));
             }
         }
         body = body.child(div().mt_auto().pt_3().border_t_1().border_color(line).text_xs().text_color(muted).child(self.status.clone()));
@@ -331,19 +360,19 @@ fn open_default_applications() -> std::io::Result<()> {
     Ok(())
 }
 #[cfg(windows)]
-fn start_update_monitor(automatic: bool) {
+fn start_update_monitor(automatic: bool) -> std::io::Result<std::process::Child> {
     use std::{os::windows::process::CommandExt, path::PathBuf, process::Command};
-    let Ok(executable) = std::env::current_exe() else { return };
-    let Some(directory) = executable.parent() else { return };
+    let executable = std::env::current_exe()?;
+    let directory = executable.parent().ok_or_else(|| std::io::Error::other("Directorio de Atlas no disponible"))?;
     let script = directory.join("atlas-check-updates.ps1");
-    if !directory.join("atlas-version.txt").is_file() || !script.is_file() { return; }
-    let Some(windows) = std::env::var_os("SystemRoot").map(PathBuf::from) else { return };
+    if !directory.join("atlas-version.txt").is_file() || !script.is_file() { return Err(std::io::Error::other("Actualizador no instalado")); }
+    let windows = std::env::var_os("SystemRoot").map(PathBuf::from).ok_or_else(|| std::io::Error::other("Windows no disponible"))?;
     let powershell = windows.join("System32/WindowsPowerShell/v1.0/powershell.exe");
     let mut command = Command::new(powershell);
     command.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-File"])
         .arg(script).args(["-LauncherPid", &std::process::id().to_string()]);
     if automatic { command.args(["-Automatic", "-SingleCheck"]); }
-    let _ = command.creation_flags(0x08000000).spawn();
+    command.creation_flags(0x08000000).spawn()
 }
 fn main() {
     if std::env::args().skip(1).eq(["--atlas-health-check"]) {
@@ -361,7 +390,7 @@ fn main() {
     std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_secs(3));
         loop {
-            start_update_monitor(true);
+            if let Ok(mut child) = start_update_monitor(true) { let _ = child.wait(); }
             std::thread::sleep(std::time::Duration::from_secs(1800));
         }
     });

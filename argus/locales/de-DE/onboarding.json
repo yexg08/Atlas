@@ -5,21 +5,21 @@
   "finish": "Starten",
   "saveFailed": "Die Einstellung konnte nicht gespeichert werden: {error}",
   "welcome": {
-    "title": "Willkommen bei Argus",
-    "body": "Argus ist ein moderner Task-Manager für Windows. Er zeigt Prozesse, Leistung, Dienste, Autostart-Apps und Netzwerkverbindungen an und zeichnet die Ressourcennutzung auf. Die folgenden Schritte richten die wichtigsten Optionen ein. Jeder Schritt kann übersprungen und jede Einstellung später geändert werden."
+    "title": "Willkommen bei Atlas Task Manager",
+    "body": "Atlas Task Manager ist ein moderner Task-Manager für Windows. Er zeigt Prozesse, Leistung, Dienste, Autostart-Apps und Netzwerkverbindungen an und zeichnet die Ressourcennutzung auf. Die folgenden Schritte richten die wichtigsten Optionen ein. Jeder Schritt kann übersprungen und jede Einstellung später geändert werden."
   },
   "display": {
     "title": "Anzeige und Aktualisierung",
     "navHint": "Die Seitenleiste zeigt zunächst nur Symbole. Im erweiterten Zustand erscheinen auch die Seitennamen.",
     "motionHint": "Übergänge beim Seitenwechsel und beim Öffnen von Menüs und Dialogen.",
-    "intervalHint": "Kürzere Intervalle liefern aktuellere Daten und erhöhen den Ressourcenbedarf von Argus."
+    "intervalHint": "Kürzere Intervalle liefern aktuellere Daten und erhöhen den Ressourcenbedarf von Atlas Task Manager."
   },
   "background": {
     "title": "Im Hintergrund verfügbar",
-    "body": "Argus kann im Infobereich weiterlaufen, den Verlauf aufzeichnen und Regeln anwenden. Das Fenster lässt sich bei Bedarf öffnen.",
+    "body": "Atlas Task Manager kann im Infobereich weiterlaufen, den Verlauf aufzeichnen und Regeln anwenden. Das Fenster lässt sich bei Bedarf öffnen.",
     "autostartHint": "Startet ohne Fenster im Infobereich.",
-    "hotkey": "Mit {hotkey} lässt sich Argus jederzeit ein- oder ausblenden. Die Tastenkombination kann in den Einstellungen geändert werden.",
-    "hotkeyOff": "Die Tastenkombination zum Ein- und Ausblenden von Argus ist deaktiviert. Sie kann in den Einstellungen wieder aktiviert werden.",
+    "hotkey": "Mit {hotkey} lässt sich Atlas Task Manager jederzeit ein- oder ausblenden. Die Tastenkombination kann in den Einstellungen geändert werden.",
+    "hotkeyOff": "Die Tastenkombination zum Ein- und Ausblenden von Atlas Task Manager ist deaktiviert. Sie kann in den Einstellungen wieder aktiviert werden.",
     "hotkeyTaken": "{shortcut} wird von Windows oder einer anderen Anwendung verwendet, möglicherweise von einer weiteren Argus-Instanz. In den Einstellungen eine andere Kombination wählen.",
     "hotkeyProblem": "{problem} Die Tastenkombination kann in den Einstellungen geändert werden."
   },
@@ -33,17 +33,17 @@
   },
   "update": {
     "title": "Aktuell bleiben",
-    "body": "Argus bezieht neue Versionen aus GitHub Releases. Installationspakete müssen die Signaturprüfung bestehen und werden erst nach Bestätigung installiert.",
+    "body": "Atlas Task Manager bezieht neue Versionen aus GitHub Releases. Installationspakete müssen die Signaturprüfung bestehen und werden erst nach Bestätigung installiert.",
     "checkHint": "Etwa eine Minute nach dem Start, danach einmal täglich.",
-    "notifyHint": "Per Windows-Benachrichtigung, wenn Argus im Hintergrund ist.",
+    "notifyHint": "Per Windows-Benachrichtigung, wenn Atlas Task Manager im Hintergrund ist.",
     "betaHint": "Beta erhält auch Vorabversionen: neue Funktionen früher, aber möglicherweise weniger stabil.",
     "routeAuto": "Automatisch",
     "unavailable": "Diese Version kann sich nicht selbst aktualisieren."
   },
   "privilege": {
     "title": "Privilegierter Dienst (optional)",
-    "body": "Argus läuft mit Standardrechten. Einige Systemprozesse lassen sich damit nicht auslesen, beenden oder anpassen. Der optionale privilegierte Dienst läuft im Hintergrund als SYSTEM und ermöglicht:",
-    "bodyElevated": "Argus läuft als Administrator und benötigt den privilegierten Dienst nicht zur Prozessverwaltung, wohl aber für Kernelsensoren und die Task-Manager-Ersetzung. Der optionale privilegierte Dienst läuft im Hintergrund als SYSTEM und ermöglicht:",
+    "body": "Atlas Task Manager läuft mit Standardrechten. Einige Systemprozesse lassen sich damit nicht auslesen, beenden oder anpassen. Der optionale privilegierte Dienst läuft im Hintergrund als SYSTEM und ermöglicht:",
+    "bodyElevated": "Atlas Task Manager läuft als Administrator und benötigt den privilegierten Dienst nicht zur Prozessverwaltung, wohl aber für Kernelsensoren und die Task-Manager-Ersetzung. Der optionale privilegierte Dienst läuft im Hintergrund als SYSTEM und ermöglicht:",
     "features": {
       "end": "Prozesse anderer Benutzer beenden, anhalten oder fortsetzen, ausgenommen kritische Systemprozesse",
       "tune": "CPU-, I/O- und Speicherpriorität sowie Effizienzmodus setzen, auch per Regel",
@@ -69,8 +69,8 @@
   },
   "taskManager": {
     "title": "Task-Manager ersetzen (optional)",
-    "body": "Nach der Aktivierung öffnen Ctrl+Shift+Esc, der Task-Manager-Eintrag im Kontextmenü der Taskleiste und die anderen Task-Manager-Aufrufe Argus.",
-    "scope": "Die Einstellung gilt für den gesamten PC. Andere Konten öffnen weiterhin den Windows-Task-Manager. Kann Argus nicht starten, wird der Windows-Task-Manager geöffnet.",
+    "body": "Nach der Aktivierung öffnen Ctrl+Shift+Esc, der Task-Manager-Eintrag im Kontextmenü der Taskleiste und die anderen Task-Manager-Aufrufe Atlas Task Manager.",
+    "scope": "Die Einstellung gilt für den gesamten PC. Andere Konten öffnen weiterhin den Windows-Task-Manager. Kann Atlas Task Manager nicht starten, wird der Windows-Task-Manager geöffnet.",
     "undo": "Die Ersetzung kann jederzeit unter Einstellungen → Berechtigungen deaktiviert werden. Ein eigenständiges Wiederherstellungsprogramm funktioniert auch, wenn Oberfläche oder Dienst nicht starten.",
     "needsService": "Die Ersetzung benötigt den privilegierten Dienst. Diesen zuerst im Schritt Privilegierter Dienst installieren und starten."
   },

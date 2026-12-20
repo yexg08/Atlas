@@ -28,8 +28,8 @@
   },
   "background": {
     "notice": {
-      "minimized": "Bei minimiertem Fenster hat Argus alle {to} s statt alle {from} s aktualisiert, um Ressourcen zu sparen.",
-      "tray": "Während Argus im Infobereich ausgeblendet war, wurde alle {to} s statt alle {from} s aktualisiert, um Ressourcen zu sparen.",
+      "minimized": "Bei minimiertem Fenster hat Atlas Task Manager alle {to} s statt alle {from} s aktualisiert, um Ressourcen zu sparen.",
+      "tray": "Während Atlas Task Manager im Infobereich ausgeblendet war, wurde alle {to} s statt alle {from} s aktualisiert, um Ressourcen zu sparen.",
       "adjust": "Anpassen",
       "quiet": "Nicht erneut erinnern"
     }
@@ -92,11 +92,11 @@
     "holdHint": "Auf den Seiten „Prozesse“ und „Leistung“ Strg gedrückt halten, um kurz anzuhalten",
     "interval": "Aktualisiert alle {seconds} s",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nKlicken, um die Neuerungen dieser Version anzuzeigen; rechtsklicken, um die Versionsnummer zu kopieren"
+    "versionHint": "Atlas Task Manager {version} · {build}\nKlicken, um die Neuerungen dieser Version anzuzeigen; rechtsklicken, um die Versionsnummer zu kopieren"
   },
   "star": {
-    "title": "Argus auf GitHub einen Stern geben",
-    "body": "Argus ist kostenlos und quelloffen. Ein Stern auf GitHub hilft anderen, Argus zu finden, und motiviert die Weiterentwicklung.",
+    "title": "Atlas Task Manager auf GitHub einen Stern geben",
+    "body": "Atlas Task Manager ist kostenlos und quelloffen. Ein Stern auf GitHub hilft anderen, Atlas Task Manager zu finden, und motiviert die Weiterentwicklung.",
     "open": "Stern auf GitHub vergeben",
     "quiet": "Nicht erneut erinnern",
     "off": "Die Stern-Erinnerung wurde deaktiviert. Sie lässt sich in den Einstellungen wieder aktivieren.",

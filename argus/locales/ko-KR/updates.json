@@ -1,14 +1,14 @@
 {
   "updated": "Argus가 {version} 버전으로 업데이트되었습니다.",
   "whatsNew": "업데이트 내역 보기",
-  "readyToast": "Argus {version} 버전을 설치할 수 있습니다",
+  "readyToast": "Atlas Task Manager {version} 버전을 설치할 수 있습니다",
   "availableToast": "새 버전 {version} 출시",
   "view": "보기",
   "openDialog": "업데이트 내역 보기",
   "button": {
-    "title": "Argus {version} 버전을 설치할 수 있습니다. 클릭하면 업데이트 내역을 확인하고 설치할 수 있습니다.",
+    "title": "Atlas Task Manager {version} 버전을 설치할 수 있습니다. 클릭하면 업데이트 내역을 확인하고 설치할 수 있습니다.",
     "availableTitle": "새 버전 {version} 출시. 클릭하면 업데이트 내역을 확인할 수 있습니다.",
-    "downloadingTitle": "Argus {version} 버전을 다운로드하고 있습니다. 완료되면 설치할 수 있습니다. 클릭하면 업데이트 내역을 확인할 수 있습니다."
+    "downloadingTitle": "Atlas Task Manager {version} 버전을 다운로드하고 있습니다. 완료되면 설치할 수 있습니다. 클릭하면 업데이트 내역을 확인할 수 있습니다."
   },
   "badge": {
     "ready": "{version} 설치",
@@ -19,11 +19,11 @@
     "dismiss": "이 버전은 다시 알리지 않기"
   },
   "dialog": {
-    "ready": "Argus {version} 설치 준비 완료",
+    "ready": "Atlas Task Manager {version} 설치 준비 완료",
     "available": "새 버전 {version} 출시",
-    "downloading": "Argus {version} 다운로드 중",
+    "downloading": "Atlas Task Manager {version} 다운로드 중",
     "installing": "설치 프로그램 시작 중",
-    "installed": "Argus {version} 업데이트 내역",
+    "installed": "Atlas Task Manager {version} 업데이트 내역",
     "current": "현재 버전",
     "previous": "업데이트 전",
     "next": "새 버전",
@@ -50,8 +50,8 @@
   },
   "service": {
     "title": "특권 서비스를 업데이트할까요?",
-    "body": "특권 서비스 버전({serviceVersion})이 Argus {version} 버전과 일치하지 않아 일부 기능이 작동하지 않을 수 있습니다. 업데이트하려면 관리자 권한이 필요합니다.",
-    "bodyOlder": "특권 서비스 버전이 오래되어 Argus {version}과 호환되지 않습니다. 업데이트 전까지 서비스 기반 작업과 데이터를 사용할 수 없습니다. 업데이트에는 관리자 권한이 필요합니다.",
+    "body": "특권 서비스 버전({serviceVersion})이 Atlas Task Manager {version} 버전과 일치하지 않아 일부 기능이 작동하지 않을 수 있습니다. 업데이트하려면 관리자 권한이 필요합니다.",
+    "bodyOlder": "특권 서비스 버전이 오래되어 Atlas Task Manager {version}과 호환되지 않습니다. 업데이트 전까지 서비스 기반 작업과 데이터를 사용할 수 없습니다. 업데이트에는 관리자 권한이 필요합니다.",
     "confirm": "서비스 업데이트"
   },
   "notification": {

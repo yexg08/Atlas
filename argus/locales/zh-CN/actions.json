@@ -66,7 +66,7 @@
     "bodyGroup": "将暂停 {name} 的全部 {count} 个进程直到恢复，其窗口将无响应，网络连接可能断开。",
     "confirm": "暂停",
     "error": {
-      "refused": "该进程为系统进程、已由 Windows 冻结，或暂停后屏幕或 Argus 会停止响应。",
+      "refused": "该进程为系统进程、已由 Windows 冻结，或暂停后屏幕或 Atlas Task Manager 会停止响应。",
       "critical": "{name} 是系统关键进程，暂停该进程会使 Windows 停止响应，操作已阻止。",
       "stillSuspended": "{name} 可能仍处于暂停状态：部分线程未能恢复，或无法读取其状态。请重试。"
     },
@@ -102,7 +102,7 @@
     "done": "已创建 {name} 的内存转储文件",
     "failed": "无法为 {name} 创建内存转储文件。{error}",
     "error": {
-      "accessDenied": "没有权限为 {name} 创建内存转储文件。请以管理员身份运行 Argus 后重试。",
+      "accessDenied": "没有权限为 {name} 创建内存转储文件。请以管理员身份运行 Atlas Task Manager 后重试。",
       "accessDeniedPrivileged": "{name} 受系统保护，无法创建内存转储文件。",
       "refused": "不能为 {name} 创建内存转储文件。"
     }
@@ -113,9 +113,9 @@
     "started": "已为 {name} 启动 {debugger}。",
     "failed": "无法调试 {name}。{error}",
     "error": {
-      "accessDenied": "没有权限调试 {name}。请以管理员身份运行 Argus 后重试。",
+      "accessDenied": "没有权限调试 {name}。请以管理员身份运行 Atlas Task Manager 后重试。",
       "accessDeniedPrivileged": "{name} 受系统保护，无法调试。",
-      "refused": "不能调试 {name}：该进程暂停时，屏幕或 Argus 会停止响应。",
+      "refused": "不能调试 {name}：该进程暂停时，屏幕或 Atlas Task Manager 会停止响应。",
       "critical": "{name} 是系统关键进程，结束调试时该进程若随之退出会导致系统崩溃，操作已阻止。",
       "criticalityUnknown": "无法确认 {name} 是否为系统关键进程；已阻止调试。"
     }
@@ -169,18 +169,18 @@
   "window": {
     "failed": "无法操作 {name} 的窗口。{error}",
     "error": {
-      "accessDenied": "没有权限。请以管理员身份运行 Argus 后重试。",
+      "accessDenied": "没有权限。请以管理员身份运行 Atlas Task Manager 后重试。",
       "accessDeniedPrivileged": "即使以管理员权限执行，目标窗口仍拒绝了此操作。",
       "windowRejected": "目标窗口拒绝了此操作。",
       "notFound": "窗口已关闭或进程已退出。",
-      "refused": "Argus 不允许操作该窗口。"
+      "refused": "Atlas Task Manager 不允许操作该窗口。"
     }
   },
   "error": {
-    "accessDenied": "没有权限。请在设置中启用特权服务，或以管理员身份运行 Argus。",
+    "accessDenied": "没有权限。请在设置中启用特权服务，或以管理员身份运行 Atlas Task Manager。",
     "accessDeniedPrivileged": "即使以管理员权限执行，Windows 仍拒绝了此操作。该进程可能受系统或安全软件保护。",
     "serviceOutdated": "没有权限。特权服务版本不兼容，请更新服务后重试。",
-    "refused": "Argus 不允许对该进程执行此操作。",
+    "refused": "Atlas Task Manager 不允许对该进程执行此操作。",
     "notFound": "该进程已经退出。",
     "notFoundNamed": "{name} 已经退出。"
   }

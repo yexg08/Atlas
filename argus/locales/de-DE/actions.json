@@ -7,7 +7,7 @@
     "failed": "{name} konnte nicht beendet werden. {error}",
     "error": {
       "critical": "Es handelt sich um einen kritischen Systemprozess. Das Beenden würde Windows zum Absturz bringen; die Aktion wurde blockiert.",
-      "criticalityUnknown": "Argus konnte nicht prüfen, ob es sich um einen kritischen Systemprozess handelt; die Aktion wurde blockiert."
+      "criticalityUnknown": "Atlas Task Manager konnte nicht prüfen, ob es sich um einen kritischen Systemprozess handelt; die Aktion wurde blockiert."
     }
   },
   "endGroup": {
@@ -102,7 +102,7 @@
     },
     "confirm": "Anhalten",
     "error": {
-      "refused": "Es handelt sich um einen Systemprozess, Windows hat ihn eingefroren, oder beim Anhalten würden der Bildschirm oder Argus nicht mehr reagieren.",
+      "refused": "Es handelt sich um einen Systemprozess, Windows hat ihn eingefroren, oder beim Anhalten würden der Bildschirm oder Atlas Task Manager nicht mehr reagieren.",
       "critical": "{name} ist ein kritischer Systemprozess. Das Anhalten würde Windows einfrieren; die Aktion wurde blockiert.",
       "stillSuspended": "{name} ist möglicherweise noch angehalten: Einige Threads konnten nicht fortgesetzt oder ihr Zustand nicht gelesen werden. Versuchen Sie es erneut."
     },
@@ -144,7 +144,7 @@
     "done": "Speicherabbilddatei von {name} erstellt",
     "failed": "Die Speicherabbilddatei von {name} konnte nicht erstellt werden. {error}",
     "error": {
-      "accessDenied": "Der Zugriff auf {name} wurde verweigert. Führen Sie Argus als Administrator aus, um die Speicherabbilddatei zu erstellen.",
+      "accessDenied": "Der Zugriff auf {name} wurde verweigert. Führen Sie Atlas Task Manager als Administrator aus, um die Speicherabbilddatei zu erstellen.",
       "accessDeniedPrivileged": "{name} ist von Windows geschützt; die Speicherabbilddatei kann nicht erstellt werden.",
       "refused": "Für {name} kann keine Speicherabbilddatei erstellt werden."
     }
@@ -155,9 +155,9 @@
     "started": "{debugger} für {name} gestartet.",
     "failed": "{name} konnte nicht gedebuggt werden. {error}",
     "error": {
-      "accessDenied": "Der Zugriff auf {name} wurde verweigert. Führen Sie Argus als Administrator aus, um den Prozess zu debuggen.",
+      "accessDenied": "Der Zugriff auf {name} wurde verweigert. Führen Sie Atlas Task Manager als Administrator aus, um den Prozess zu debuggen.",
       "accessDeniedPrivileged": "{name} ist von Windows geschützt und kann nicht gedebuggt werden.",
-      "refused": "{name} kann nicht gedebuggt werden: Solange der Prozess angehalten ist, reagiert der Bildschirm oder Argus nicht mehr.",
+      "refused": "{name} kann nicht gedebuggt werden: Solange der Prozess angehalten ist, reagiert der Bildschirm oder Atlas Task Manager nicht mehr.",
       "critical": "{name} ist ein kritischer Systemprozess. Wird er mit dem Ende des Debuggens beendet, stürzt Windows ab; die Aktion wurde blockiert.",
       "criticalityUnknown": "Es konnte nicht geprüft werden, ob {name} ein kritischer Systemprozess ist. Das Debuggen wurde blockiert."
     }
@@ -247,18 +247,18 @@
   "window": {
     "failed": "Das Fenster von {name} konnte nicht gesteuert werden. {error}",
     "error": {
-      "accessDenied": "Zugriff verweigert. Führen Sie Argus als Administrator aus und versuchen Sie es erneut.",
+      "accessDenied": "Zugriff verweigert. Führen Sie Atlas Task Manager als Administrator aus und versuchen Sie es erneut.",
       "accessDeniedPrivileged": "Das Fenster hat den Vorgang auch mit Administratorrechten abgelehnt.",
       "windowRejected": "Das Fenster hat den Vorgang abgelehnt.",
       "notFound": "Das Fenster wurde geschlossen oder der Prozess wurde bereits beendet.",
-      "refused": "Argus lässt das Steuern dieses Fensters nicht zu."
+      "refused": "Atlas Task Manager lässt das Steuern dieses Fensters nicht zu."
     }
   },
   "error": {
-    "accessDenied": "Zugriff verweigert. Aktivieren Sie den privilegierten Dienst in den Einstellungen oder führen Sie Argus als Administrator aus.",
+    "accessDenied": "Zugriff verweigert. Aktivieren Sie den privilegierten Dienst in den Einstellungen oder führen Sie Atlas Task Manager als Administrator aus.",
     "accessDeniedPrivileged": "Windows hat den Vorgang auch mit Administratorrechten abgelehnt. Möglicherweise schützt Windows oder eine Sicherheitssoftware diesen Prozess.",
     "serviceOutdated": "Zugriff verweigert. Die Version des privilegierten Dienstes ist nicht kompatibel; aktualisieren Sie den Dienst und versuchen Sie es erneut.",
-    "refused": "Argus lässt diesen Vorgang für diesen Prozess nicht zu.",
+    "refused": "Atlas Task Manager lässt diesen Vorgang für diesen Prozess nicht zu.",
     "notFound": "Der Prozess wurde bereits beendet.",
     "notFoundNamed": "{name} wurde bereits beendet."
   }

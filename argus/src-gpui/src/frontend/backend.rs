@@ -525,6 +525,15 @@ impl Desktop {
                     self.accept_file_paths(paths, window, cx);
                 }
                 HostEvent::TaskManagerReady => self.task_manager_requested(window, cx),
+                HostEvent::Navigate(target) => {
+                    let (name, section) = target.split_once(':').unwrap_or((&target, ""));
+                    if let Some(page) = Page::named(name) {
+                        self.act(FrontendAction::Page(page), window, cx);
+                        if page == Page::Settings && !section.is_empty() {
+                            self.set_settings_section(section, window, cx);
+                        }
+                    }
+                }
                 HostEvent::WindowPicked(outcome) => {
                     changed = true;
                     self.window_picked(&outcome, window, cx);

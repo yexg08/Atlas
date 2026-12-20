@@ -1,14 +1,14 @@
 {
   "app": {
     "invalidRequest": "Os parâmetros da solicitação são inválidos.",
-    "devTitle": "Argus (desenvolvimento)",
+    "devTitle": "Atlas Task Manager (desenvolvimento)",
     "join": "{first}; {second}",
     "osError": "{error} ({code})",
     "osCode": "Código de erro {code}",
     "sentences": "{first} {second}",
     "unexplained": "A causa é desconhecida.",
     "failed": "Não foi possível concluir a operação; a causa é desconhecida.",
-    "settingsUnread": "Não foi possível ler o arquivo de configurações; este recurso ficará pausado até que o Argus seja reiniciado.",
+    "settingsUnread": "Não foi possível ler o arquivo de configurações; este recurso ficará pausado até que o Atlas Task Manager seja reiniciado.",
     "io": {
       "notFound": "Arquivo ou pasta não encontrado.",
       "permissionDenied": "Acesso negado.",
@@ -18,11 +18,11 @@
     }
   },
   "installer": {
-    "title": "Instalação do Argus",
-    "occupied": "Estes programas estão usando o arquivo de programa do Argus:",
-    "unknownLocker": "O arquivo de programa do Argus ainda está em uso. O Windows não identificou o processo que o mantém aberto.",
+    "title": "Instalação do Atlas Task Manager",
+    "occupied": "Estes programas estão usando o arquivo de programa do Atlas Task Manager:",
+    "unknownLocker": "O arquivo de programa do Atlas Task Manager ainda está em uso. O Windows não identificou o processo que o mantém aberto.",
     "accessDenied": "O Windows negou acesso ao arquivo de programa. Verifique os atributos do arquivo, as permissões da pasta e eventuais alertas de softwares de segurança.",
-    "mappedFile": "O arquivo de programa do Argus ainda está mapeado em memória. Feche o programa que o está utilizando ou salve o trabalho e reinicie o computador antes de tentar novamente.",
+    "mappedFile": "O arquivo de programa do Atlas Task Manager ainda está mapeado em memória. Feche o programa que o está utilizando ou salve o trabalho e reinicie o computador antes de tentar novamente.",
     "diskFull": "Não há espaço livre em disco suficiente para gravar o arquivo de programa. Libere espaço e tente novamente.",
     "copyFailed": "Não foi possível atualizar o arquivo de programa. Verifique os arquivos e o diretório de instalação usando o código de erro e o log de diagnóstico.",
     "folderFailed": "Não foi possível preparar a pasta de instalação. Verifique o local de instalação usando o código de erro e o log de diagnóstico.",
@@ -49,7 +49,7 @@
     "locationContinue": "Deseja instalar neste local mesmo assim?"
   },
   "tray": {
-    "show": "Mostrar Argus",
+    "show": "Mostrar Atlas Task Manager",
     "quit": "Sair",
     "update": "Atualizar para {version}…",
     "tooltip": "CPU {cpu}%  Memória {memory}%"
@@ -70,7 +70,7 @@
     "pickTask": "Escolha um aplicativo ou arquivo para executar",
     "pickFailed": "Não foi possível abrir a caixa de diálogo para escolher um arquivo ou pasta.",
     "invalidInterval": "Este intervalo de atualização não é suportado",
-    "autostartNotInstalled": "Esta janela foi aberta pela substituição do Gerenciador de Tarefas e nenhuma instalação do Argus foi encontrada, portanto não é possível ativar a inicialização automática aqui. Feche o Argus, execute-o diretamente e ative esta opção."
+    "autostartNotInstalled": "Esta janela foi aberta pela substituição do Gerenciador de Tarefas e nenhuma instalação do Atlas Task Manager foi encontrada, portanto não é possível ativar a inicialização automática aqui. Feche o Atlas Task Manager, execute-o diretamente e ative esta opção."
   },
   "updater": {
     "devBuild": "Versões de desenvolvimento não verificam atualizações.",
@@ -123,15 +123,15 @@
     }
   },
   "service": {
-    "displayName": "Serviço privilegiado do Argus",
-    "displayNameDev": "Serviço privilegiado do Argus (desenvolvimento)",
-    "description": "Fornece operações de gerenciamento de processos e serviços do Argus para uma conta local autorizada.",
+    "displayName": "Serviço privilegiado do Atlas Task Manager",
+    "displayNameDev": "Serviço privilegiado do Atlas Task Manager (desenvolvimento)",
+    "description": "Fornece operações de gerenciamento de processos e serviços do Atlas Task Manager para uma conta local autorizada.",
     "busy": "Outra operação de serviço já está em andamento",
     "otherOwner": "O serviço privilegiado está autorizado para outra conta do Windows; desinstale-o antes de instalar novamente",
     "incompatible": "A versão do serviço privilegiado é incompatível; atualize o serviço em Configurações",
-    "foreignService": "Um serviço com o mesmo nome não foi configurado pelo Argus; a operação foi interrompida",
+    "foreignService": "Um serviço com o mesmo nome não foi configurado pelo Atlas Task Manager; a operação foi interrompida",
     "taskManagerActive": "A substituição do Gerenciador de Tarefas ainda não foi revertida com segurança, portanto a atualização ou desinstalação do serviço foi interrompida; restaure primeiro o Gerenciador de Tarefas do Windows em Configurações",
-    "taskManagerConflict": "A chave IFEO de taskmgr.exe contém uma substituição ou um filtro de caminho de outro programa. O Argus não irá sobrescrevê-lo, portanto a atualização ou desinstalação do serviço foi interrompida; desative-o na ferramenta que o configurou e tente novamente",
+    "taskManagerConflict": "A chave IFEO de taskmgr.exe contém uma substituição ou um filtro de caminho de outro programa. O Atlas Task Manager não irá sobrescrevê-lo, portanto a atualização ou desinstalação do serviço foi interrompida; desative-o na ferramenta que o configurou e tente novamente",
     "taskManagerFollow": "Não foi possível atualizar os arquivos usados por “Substituir o Gerenciador de Tarefas”, portanto o serviço não foi atualizado; tente novamente mais tarde. Se continuar falhando, restaure primeiro o Gerenciador de Tarefas do Windows e atualize depois",
     "canceled": "A autorização de administrador foi cancelada; o serviço não foi alterado",
     "timeout": "O serviço privilegiado não respondeu a tempo; atualize o status para confirmar o resultado",
@@ -160,18 +160,18 @@
     }
   },
   "taskManager": {
-    "alertTitle": "Substituição do Gerenciador de Tarefas do Argus",
-    "recoveryFile": "Recuperação de emergência do Gerenciador de Tarefas do Argus\r\n\r\nPrimeiro execute argus-taskmgr-recover.exe nesta pasta e conceda permissão de administrador. Ele não depende da janela do Argus nem do serviço em segundo plano.\r\nSe esse programa também estiver danificado: pressione Win+R, digite regedit, abra-o como administrador e navegue até HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe. Verifique se o valor Debugger realmente aponta para argus-taskmgr-launcher.exe --task-manager nesta pasta e se before.debugger em taskmgr-recovery.json é null; então exclua somente o valor Debugger. Não exclua a chave taskmgr.exe inteira nem as configurações de outras ferramentas.\r\nA recuperação exclui apenas um valor Debugger que corresponda exatamente ao comando de inicialização do Argus e preserva as demais configurações. A recuperação continua disponível mesmo que as permissões da pasta sejam alteradas ou que o registro de recuperação esteja ausente.\r\n",
+    "alertTitle": "Substituição do Gerenciador de Tarefas do Atlas Task Manager",
+    "recoveryFile": "Recuperação de emergência do Gerenciador de Tarefas do Argus\r\n\r\nPrimeiro execute argus-taskmgr-recover.exe nesta pasta e conceda permissão de administrador. Ele não depende da janela do Atlas Task Manager nem do serviço em segundo plano.\r\nSe esse programa também estiver danificado: pressione Win+R, digite regedit, abra-o como administrador e navegue até HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe. Verifique se o valor Debugger realmente aponta para argus-taskmgr-launcher.exe --task-manager nesta pasta e se before.debugger em taskmgr-recovery.json é null; então exclua somente o valor Debugger. Não exclua a chave taskmgr.exe inteira nem as configurações de outras ferramentas.\r\nA recuperação exclui apenas um valor Debugger que corresponda exatamente ao comando de inicialização do Atlas Task Manager e preserva as demais configurações. A recuperação continua disponível mesmo que as permissões da pasta sejam alteradas ou que o registro de recuperação esteja ausente.\r\n",
     "status": {
       "native": "O Gerenciador de Tarefas do Windows está em uso.",
       "revoked": "A substituição ativada anteriormente foi removida. O Gerenciador de Tarefas do Windows está em uso agora. Verifique os relatórios de detecção do software de segurança antes de ativá-la novamente.",
       "needsService": "Instale o serviço privilegiado antes de ativar a substituição do Gerenciador de Tarefas.",
-      "conflict": "Outra substituição ou filtro de caminho já está configurado. O Argus não irá sobrescrevê-lo.",
-      "enabled": "Os pontos de entrada do Gerenciador de Tarefas agora abrem o Argus. Se o Argus falhar ao iniciar, o Gerenciador de Tarefas do Windows será aberto como alternativa.",
-      "enabledOlder": "Os pontos de entrada do Gerenciador de Tarefas ainda abrem a versão anterior Argus {version}. Clique em “Atualizar serviço” em Serviço privilegiado para abrir a versão atual.",
+      "conflict": "Outra substituição ou filtro de caminho já está configurado. O Atlas Task Manager não irá sobrescrevê-lo.",
+      "enabled": "Os pontos de entrada do Gerenciador de Tarefas agora abrem o Atlas Task Manager. Se o Atlas Task Manager falhar ao iniciar, o Gerenciador de Tarefas do Windows será aberto como alternativa.",
+      "enabledOlder": "Os pontos de entrada do Gerenciador de Tarefas ainda abrem a versão anterior Atlas Task Manager {version}. Clique em “Atualizar serviço” em Serviço privilegiado para abrir a versão atual.",
       "interrupted": "A última operação não foi concluída. Restaure primeiro o Gerenciador de Tarefas do Windows.",
-      "modified": "Outro programa modificou a configuração. O Argus não irá sobrescrevê-la; o registro de recuperação foi mantido.",
-      "recordMissing": "A substituição do Argus não possui registro de recuperação. O Gerenciador de Tarefas do Windows pode ser restaurado com aprovação de administrador.",
+      "modified": "Outro programa modificou a configuração. O Atlas Task Manager não irá sobrescrevê-la; o registro de recuperação foi mantido.",
+      "recordMissing": "A substituição do Atlas Task Manager não possui registro de recuperação. O Gerenciador de Tarefas do Windows pode ser restaurado com aprovação de administrador.",
       "unsafeRecovery": "As permissões da pasta ou o registro de recuperação são inválidos. O Gerenciador de Tarefas do Windows pode ser restaurado com aprovação de administrador.",
       "serviceRemoved": "O serviço privilegiado foi desinstalado; o programa de recuperação e o backup foram mantidos.",
       "devBuild": "Versões de desenvolvimento não oferecem substituição do Gerenciador de Tarefas. Use uma versão de lançamento.",
@@ -181,7 +181,7 @@
     "found": {
       "detail": "{status} {found} Verifique a origem da configuração, restaure-a pelo programa correspondente e atualize o status.",
       "join": "{first} {second}",
-      "debugger": "A chave IFEO de taskmgr.exe já possui o valor Debugger “{value}”, que difere da configuração atual do Argus.",
+      "debugger": "A chave IFEO de taskmgr.exe já possui o valor Debugger “{value}”, que difere da configuração atual do Atlas Task Manager.",
       "emptyDebugger": "A chave IFEO de taskmgr.exe possui um valor Debugger vazio.",
       "otherDebugger": "A chave IFEO de taskmgr.exe possui um valor Debugger que não é do tipo texto.",
       "useFilter": "A chave IFEO de taskmgr.exe possui um valor UseFilter (filtragem IFEO por caminho de programa).",
@@ -190,7 +190,7 @@
       "separator": ", "
     },
     "invalidDirectory": "Pasta inválida",
-    "launcherKept": "O registro de recuperação da substituição do Argus está ausente; o inicializador não foi excluído",
+    "launcherKept": "O registro de recuperação da substituição do Atlas Task Manager está ausente; o inicializador não foi excluído",
     "restoreNeedsAdmin": "A restauração requer privilégios de administrador",
     "devBuild": "Versões de desenvolvimento não permitem ativar a substituição",
     "enableNeedsAdmin": "A ativação requer privilégios de administrador",
@@ -200,7 +200,7 @@
     "selfTestFailed": "O autoteste de inicialização falhou: {error}",
     "uiStartFailed": "Não foi possível iniciar o autoteste da interface com a conta que solicitou a operação: {error}",
     "programBusy": "{error}. O arquivo de programa permaneceu em uso, possivelmente porque um software de segurança ainda está verificando o programa recém-gravado. Tente novamente mais tarde ou verifique os relatórios de bloqueio do software de segurança",
-    "uiNotReady": "A janela do Argus em modo de usuário padrão falhou na verificação de prontidão; a substituição não foi ativada. O motivo está registrado em taskmgr.log na pasta de logs",
+    "uiNotReady": "A janela do Atlas Task Manager em modo de usuário padrão falhou na verificação de prontidão; a substituição não foi ativada. O motivo está registrado em taskmgr.log na pasta de logs",
     "uiExited": "O processo filho da interface foi encerrado antes de concluir a confirmação de prontidão, com código de saída {code}",
     "probeNameTaken": "O nome do autoteste de inicialização já está em uso",
     "probeUnexpectedExit": "O autoteste do inicializador não foi encerrado com êxito",
@@ -211,12 +211,12 @@
     "probeFilesFailed": "O autoteste de inicialização não conseguiu preparar seus arquivos temporários: {error}",
     "probeStartFailed": "O autoteste de inicialização não conseguiu executar seu programa de teste: {error}",
     "probeCleanupFailed": "Não foi possível remover arquivos temporários ou entradas do Registro do autoteste de inicialização: {error}",
-    "probeKept": "{error}. {cleanup}. O Argus tentará removê-los novamente na próxima ativação ou restauração da substituição, ou ao iniciar o serviço privilegiado",
+    "probeKept": "{error}. {cleanup}. O Atlas Task Manager tentará removê-los novamente na próxima ativação ou restauração da substituição, ou ao iniciar o serviço privilegiado",
     "entryChangeFailed": "Não foi possível alterar a configuração IFEO de taskmgr.exe: {error}",
     "registryCallFailed": "Falha na chamada {api}: {error}",
     "refused": {
       "withCause": "{error}. {cause}",
-      "blocked": "A verificação de acesso ao Registro foi aprovada, mas a alteração foi recusada, possivelmente pela proteção do Registro do software de segurança ou por uma política do sistema. Permita a ação no registro de bloqueios e tente novamente; se não houver registro correspondente, forneça o log de diagnóstico do Argus",
+      "blocked": "A verificação de acesso ao Registro foi aprovada, mas a alteração foi recusada, possivelmente pela proteção do Registro do software de segurança ou por uma política do sistema. Permita a ação no registro de bloqueios e tente novamente; se não houver registro correspondente, forneça o log de diagnóstico do Atlas Task Manager",
       "permissions": "A verificação de acesso ao Registro falhou; o token atual não recebeu o acesso exigido por esta chamada"
     },
     "notAllowed": "Esta operação não é permitida no estado atual; atualize e tente novamente",
@@ -233,28 +233,28 @@
     "callerAccount": "A conta que iniciou a operação não corresponde",
     "callerSession": "A sessão que iniciou a operação não corresponde",
     "noStandardToken": "Não foi possível obter um token de usuário padrão para a conta atual",
-    "noShell": "Não foi possível encontrar o shell da área de trabalho (Explorador) para iniciar o Argus com permissões de usuário padrão",
+    "noShell": "Não foi possível encontrar o shell da área de trabalho (Explorador) para iniciar o Atlas Task Manager com permissões de usuário padrão",
     "detachFailed": "Não foi possível desanexar o depurador da inicialização nativa: {error}",
-    "wrongAccount": "A conta ou as permissões atuais não permitem iniciar a janela do Argus como usuário padrão",
-    "uiTimeout": "A janela do Argus não ficou pronta em 10 segundos",
-    "uiNoResponse": "A janela do Argus não respondeu à solicitação de exibição",
+    "wrongAccount": "A conta ou as permissões atuais não permitem iniciar a janela do Atlas Task Manager como usuário padrão",
+    "uiTimeout": "A janela do Atlas Task Manager não ficou pronta em 10 segundos",
+    "uiNoResponse": "A janela do Atlas Task Manager não respondeu à solicitação de exibição",
     "valueTooLong": "O valor do Registro é muito longo; a operação foi interrompida",
     "recordTooLong": "O registro de recuperação é muito longo",
     "recordCorrupt": "O registro de recuperação está corrompido; siga as instruções de recuperação de emergência",
     "recordMismatch": "O registro de recuperação não corresponde a esta instalação; a operação foi interrompida",
-    "alreadyReplaced": "Uma substituição ou filtro de caminho do Gerenciador de Tarefas já está configurado; desative-o primeiro na ferramenta que o definiu, pois o Argus não irá sobrescrevê-lo",
+    "alreadyReplaced": "Uma substituição ou filtro de caminho do Gerenciador de Tarefas já está configurado; desative-o primeiro na ferramenta que o definiu, pois o Atlas Task Manager não irá sobrescrevê-lo",
     "changedBeforeEnable": "Outro programa modificou a configuração antes da ativação; a operação foi interrompida",
     "restoreIncomplete": "{error}; a restauração não foi concluída: {recovery}",
     "changedAfterWrite": "A configuração mudou após a gravação e o registro de recuperação foi mantido; verifique o status da substituição",
     "commitFailed": "Não foi possível concluir o registro de ativação: {error}; {recovery}",
     "restoredOriginal": "As configurações originais foram restauradas",
-    "modified": "Outro programa modificou a configuração; o Argus não irá sobrescrevê-la e o registro de recuperação foi mantido",
+    "modified": "Outro programa modificou a configuração; o Atlas Task Manager não irá sobrescrevê-la e o registro de recuperação foi mantido",
     "changedBeforeRestore": "A configuração mudou novamente antes da restauração; a operação foi interrompida",
     "verifyFailed": "A verificação após a restauração falhou; nenhum arquivo de recuperação foi excluído"
   },
   "sensorSetup": {
     "busy": "A configuração dos sensores do kernel está em andamento. Aguarde a conclusão da operação atual.",
-    "serviceRequired": "Instale ou atualize e inicie o serviço privilegiado do Argus em Permissões antes de ativar os sensores do kernel.",
+    "serviceRequired": "Instale ou atualize e inicie o serviço privilegiado do Atlas Task Manager em Permissões antes de ativar os sensores do kernel.",
     "download": "Não foi possível baixar o instalador oficial do PawnIO. Verifique a conexão de rede ou instale-o pelo site oficial do PawnIO e tente novamente.",
     "packageInvalid": "O tamanho ou a soma SHA-256 do instalador do PawnIO não correspondeu ao esperado. A instalação foi interrompida.",
     "signatureInvalid": "O Windows não conseguiu verificar a assinatura do instalador do PawnIO. A instalação foi interrompida.",
@@ -284,12 +284,12 @@
   },
   "admin": {
     "development": "A autorização persistente de administrador não está disponível no modo de recarregamento dinâmico de desenvolvimento. Use uma compilação de lançamento.",
-    "outdated": "A cópia de inicialização como administrador precisa ser atualizada. Feche o Argus, abra o novo executável e clique em “Reparar autorização”.",
+    "outdated": "A cópia de inicialização como administrador precisa ser atualizada. Feche o Atlas Task Manager, abra o novo executável e clique em “Reparar autorização”.",
     "standardAccount": "Esta conta não tem privilégios de administrador, portanto a inicialização automática como administrador não está disponível. O serviço privilegiado pode executar as ações administrativas suportadas.",
-    "fallback": "A inicialização automática como administrador não foi concluída. O Argus está em execução com permissões de usuário padrão. Repare a autorização em Configurações.",
+    "fallback": "A inicialização automática como administrador não foi concluída. O Atlas Task Manager está em execução com permissões de usuário padrão. Repare a autorização em Configurações.",
     "notReady": "A autorização de inicialização como administrador não está pronta.",
-    "taskRejected": "O Agendador de Tarefas do Windows não pôde criar a tarefa de inicialização como administrador, possivelmente bloqueada pelo software de segurança. Permita-a no registro de bloqueios e tente novamente; se não houver registro correspondente, forneça o log de diagnóstico do Argus.",
-    "revokedRestartFailed": "A autorização de inicialização como administrador foi revogada. Este processo ainda está sendo executado com privilégios de administrador; feche e abra o Argus novamente para executá-lo com permissões de usuário padrão."
+    "taskRejected": "O Agendador de Tarefas do Windows não pôde criar a tarefa de inicialização como administrador, possivelmente bloqueada pelo software de segurança. Permita-a no registro de bloqueios e tente novamente; se não houver registro correspondente, forneça o log de diagnóstico do Atlas Task Manager.",
+    "revokedRestartFailed": "A autorização de inicialização como administrador foi revogada. Este processo ainda está sendo executado com privilégios de administrador; feche e abra o Atlas Task Manager novamente para executá-lo com permissões de usuário padrão."
   },
   "security": {
     "target": {

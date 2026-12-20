@@ -372,10 +372,10 @@
       "action": "注销",
       "title": "注销 {name}？",
       "body": "该用户运行的全部程序将被关闭，未保存的数据可能丢失。",
-      "bodyCurrent": "当前账户运行的全部程序将被关闭，Argus 也随之退出。未保存的数据可能丢失。",
+      "bodyCurrent": "当前账户运行的全部程序将被关闭，Atlas Task Manager 也随之退出。未保存的数据可能丢失。",
       "needsAdmin": "需要管理员权限",
       "done": "已注销 {name}",
-      "denied": "没有权限注销 {name}，以管理员身份运行 Argus 后可重试。",
+      "denied": "没有权限注销 {name}，以管理员身份运行 Atlas Task Manager 后可重试。",
       "gone": "{name} 已不在登录状态。",
       "failed": "无法注销 {name}：{error}"
     }
@@ -469,7 +469,7 @@
     "hide": "隐藏“{name}”列",
     "description": "拖动右侧列表项或表头可调整列顺序。",
     "networkUnavailable": "已选网络列将在采集可用时显示。",
-    "networkSlotsFull": "Windows 的事件跟踪会话名额已满，暂时无法统计逐进程网络流量。Argus 会自动重试；其他程序遗留的会话也会占用名额，重新启动计算机可释放。",
+    "networkSlotsFull": "Windows 的事件跟踪会话名额已满，暂时无法统计逐进程网络流量。Atlas Task Manager 会自动重试；其他程序遗留的会话也会占用名额，重新启动计算机可释放。",
     "gpuUnavailable": "未检测到 GPU，已选 GPU 列暂不显示。",
     "category": {
       "general": "基本信息",
@@ -557,8 +557,8 @@
   },
   "featured": {
     "title": "关注的进程",
-    "description": "逐项添加需要关注的程序。进程的文件名包含所填文字即视为关注，不区分大小写，如 argus 包括 argus.exe 与 argus-helper.exe。",
-    "entryHint": "程序文件名或其中一部分，多项以 | 分隔，如 argus|code.exe",
+    "description": "逐项添加需要关注的程序。进程的文件名包含所填文字即视为关注，不区分大小写，如 Atlas Task Manager 包括 argus.exe 与 argus-helper.exe。",
+    "entryHint": "程序文件名或其中一部分，多项以 | 分隔，如 Atlas Task Manager|code.exe",
     "addEntry": "添加",
     "removeEntry": "移除“{name}”",
     "emptyList": "暂无关注的进程",

@@ -381,10 +381,10 @@
       "action": "Oturumu kapat",
       "title": "{name} oturumu kapatılsın mı?",
       "body": "Bu kullanıcının çalıştırdığı tüm programlar kapatılacak. Kaydedilmemiş veriler kaybolabilir.",
-      "bodyCurrent": "Geçerli hesapta çalışan Argus dahil tüm programlar kapatılacak. Kaydedilmemiş veriler kaybolabilir.",
+      "bodyCurrent": "Geçerli hesapta çalışan Atlas Task Manager dahil tüm programlar kapatılacak. Kaydedilmemiş veriler kaybolabilir.",
       "needsAdmin": "Yönetici hakları gerekir",
       "done": "{name} oturumu kapatıldı",
-      "denied": "{name} oturumu kapatılamadı: erişim reddedildi. Argus'u yönetici olarak çalıştırıp tekrar deneyin.",
+      "denied": "{name} oturumu kapatılamadı: erişim reddedildi. Atlas Task Manager'u yönetici olarak çalıştırıp tekrar deneyin.",
       "gone": "{name} artık oturum açmış değil.",
       "failed": "{name} oturumu kapatılamadı: {error}"
     }
@@ -481,7 +481,7 @@
     "hide": "{name} sütununu gizle",
     "description": "Sütunları yeniden sıralamak için sağdaki listedeki öğeleri veya sütun başlıklarını sürükleyin.",
     "networkUnavailable": "Seçilen ağ sütunları, trafik verileri kullanılabilir olduğunda görünür.",
-    "networkSlotsFull": "Windows'ta boş olay izleme oturumu kalmadığından işlem başına ağ trafiği şimdilik ölçülemiyor. Argus otomatik olarak yeniden dener; diğer programların bıraktığı oturumlar da yer kaplar ve bilgisayarı yeniden başlatmak bunları serbest bırakır.",
+    "networkSlotsFull": "Windows'ta boş olay izleme oturumu kalmadığından işlem başına ağ trafiği şimdilik ölçülemiyor. Atlas Task Manager otomatik olarak yeniden dener; diğer programların bıraktığı oturumlar da yer kaplar ve bilgisayarı yeniden başlatmak bunları serbest bırakır.",
     "gpuUnavailable": "GPU algılanmadı. Seçilen GPU sütunları gizlendi.",
     "category": {
       "general": "Genel",
@@ -584,8 +584,8 @@
   },
   "featured": {
     "title": "Öne çıkan işlemler",
-    "description": "İzlenecek programları tek tek ekleyin. Dosya adı bir girdiyi içeren işlem, büyük/küçük harf fark etmeksizin öne çıkar: argus, argus.exe ve argus-helper.exe dosyalarını kapsar.",
-    "entryHint": "Dosya adı veya bir kısmı; birden çoğunu | ile ayırın, örneğin argus|code.exe",
+    "description": "İzlenecek programları tek tek ekleyin. Dosya adı bir girdiyi içeren işlem, büyük/küçük harf fark etmeksizin öne çıkar: Atlas Task Manager, argus.exe ve argus-helper.exe dosyalarını kapsar.",
+    "entryHint": "Dosya adı veya bir kısmı; birden çoğunu | ile ayırın, örneğin Atlas Task Manager|code.exe",
     "addEntry": "Ekle",
     "removeEntry": "“{name}” öğesini kaldır",
     "emptyList": "Henüz öne çıkan işlem yok",

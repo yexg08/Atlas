@@ -7,7 +7,7 @@
     "failed": "{name} sonlandırılamadı. {error}",
     "error": {
       "critical": "Bu, kritik bir sistem işlemi. Sonlandırılması Windows'un çökmesine yol açacağından eylem engellendi.",
-      "criticalityUnknown": "Argus bunun kritik bir sistem işlemi olup olmadığını denetleyemediği için eylem engellendi."
+      "criticalityUnknown": "Atlas Task Manager bunun kritik bir sistem işlemi olup olmadığını denetleyemediği için eylem engellendi."
     }
   },
   "endGroup": {
@@ -102,7 +102,7 @@
     },
     "confirm": "Askıya al",
     "error": {
-      "refused": "Bu bir sistem işlemi, Windows tarafından dondurulmuş bir işlem ya da askıya alınması ekranın veya Argus'un yanıt vermemesine yol açacak bir işlem.",
+      "refused": "Bu bir sistem işlemi, Windows tarafından dondurulmuş bir işlem ya da askıya alınması ekranın veya Atlas Task Manager'un yanıt vermemesine yol açacak bir işlem.",
       "critical": "{name} kritik bir sistem işlemi. Askıya alınması Windows'un yanıt vermemesine yol açacağından eylem engellendi.",
       "stillSuspended": "{name} hâlâ askıda olabilir: bazı iş parçacıkları sürdürülemedi ya da durumları okunamadı. Tekrar deneyin."
     },
@@ -144,7 +144,7 @@
     "done": "{name} için bellek dökümü dosyası oluşturuldu",
     "failed": "{name} için bellek dökümü dosyası oluşturulamadı. {error}",
     "error": {
-      "accessDenied": "{name} için erişim reddedildi. Bellek dökümü dosyasını oluşturmak için Argus'u yönetici olarak çalıştırın.",
+      "accessDenied": "{name} için erişim reddedildi. Bellek dökümü dosyasını oluşturmak için Atlas Task Manager'u yönetici olarak çalıştırın.",
       "accessDeniedPrivileged": "{name} Windows tarafından korunduğu için bellek dökümü dosyası oluşturulamıyor.",
       "refused": "{name} için bellek dökümü dosyası oluşturulamaz."
     }
@@ -155,9 +155,9 @@
     "started": "{name} için {debugger} başlatıldı.",
     "failed": "{name} hata ayıklanamadı. {error}",
     "error": {
-      "accessDenied": "{name} için erişim reddedildi. Hata ayıklamak için Argus'u yönetici olarak çalıştırın.",
+      "accessDenied": "{name} için erişim reddedildi. Hata ayıklamak için Atlas Task Manager'u yönetici olarak çalıştırın.",
       "accessDeniedPrivileged": "{name} Windows tarafından korunuyor ve hata ayıklanamaz.",
-      "refused": "{name} hata ayıklanamaz: duraklatıldığında ekran veya Argus yanıt vermeyi durdurur.",
+      "refused": "{name} hata ayıklanamaz: duraklatıldığında ekran veya Atlas Task Manager yanıt vermeyi durdurur.",
       "critical": "{name} kritik bir sistem işlemi. Hata ayıklama bittiğinde sonlanırsa Windows çöker; bu yüzden eylem engellendi.",
       "criticalityUnknown": "{name} işleminin kritik bir sistem işlemi olup olmadığı denetlenemedi. Hata ayıklama engellendi."
     }
@@ -247,18 +247,18 @@
   "window": {
     "failed": "{name} penceresi denetlenemedi. {error}",
     "error": {
-      "accessDenied": "Erişim reddedildi. Argus'u yönetici olarak çalıştırıp tekrar deneyin.",
+      "accessDenied": "Erişim reddedildi. Atlas Task Manager'u yönetici olarak çalıştırıp tekrar deneyin.",
       "accessDeniedPrivileged": "Pencere, yönetici haklarıyla bile işlemi reddetti.",
       "windowRejected": "Pencere işlemi reddetti.",
       "notFound": "Pencere kapandı veya işlem sonlandı.",
-      "refused": "Argus bu pencerenin denetlenmesine izin vermiyor."
+      "refused": "Atlas Task Manager bu pencerenin denetlenmesine izin vermiyor."
     }
   },
   "error": {
-    "accessDenied": "Erişim reddedildi. Ayarlar'dan ayrıcalıklı hizmeti açın ya da Argus'u yönetici olarak çalıştırın.",
+    "accessDenied": "Erişim reddedildi. Ayarlar'dan ayrıcalıklı hizmeti açın ya da Atlas Task Manager'u yönetici olarak çalıştırın.",
     "accessDeniedPrivileged": "Windows, yönetici haklarıyla bile işlemi reddetti. Bu işlem Windows veya güvenlik yazılımı tarafından korunuyor olabilir.",
     "serviceOutdated": "Erişim reddedildi. Ayrıcalıklı hizmet sürümü uyumsuz; hizmeti güncelleyip tekrar deneyin.",
-    "refused": "Argus bu işlem üzerinde bu işleme izin vermiyor.",
+    "refused": "Atlas Task Manager bu işlem üzerinde bu işleme izin vermiyor.",
     "notFound": "İşlem zaten sonlanmış.",
     "notFoundNamed": "{name} zaten sonlanmış."
   }

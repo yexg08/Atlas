@@ -89,7 +89,7 @@
     "holdHint": "프로세스 또는 성능 페이지에서 Ctrl 키를 누르고 있는 동안 새로 고침이 일시 중지됩니다.",
     "interval": "{seconds}초마다 새로 고침",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\n클릭하면 이 버전의 변경 사항을 볼 수 있습니다. 마우스 오른쪽 버튼을 클릭하면 버전 번호가 복사됩니다."
+    "versionHint": "Atlas Task Manager {version} · {build}\n클릭하면 이 버전의 변경 사항을 볼 수 있습니다. 마우스 오른쪽 버튼을 클릭하면 버전 번호가 복사됩니다."
   },
   "star": {
     "title": "GitHub에서 Argus에 별을 눌러 주세요",

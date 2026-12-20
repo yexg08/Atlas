@@ -33,13 +33,13 @@
     },
     "show": {
       "title": "Mostrar el icono de la bandeja",
-      "desc": "Desactivado, Argus sigue ejecutándose en segundo plano; el muestreo, el historial y las reglas continúan.",
-      "onlyRelaunch": "El atajo global, el monitor en la barra de tareas y el monitor de escritorio están desactivados: tras cerrar la ventana, solo se podrá abrir iniciando Argus de nuevo."
+      "desc": "Desactivado, Atlas Task Manager sigue ejecutándose en segundo plano; el muestreo, el historial y las reglas continúan.",
+      "onlyRelaunch": "El atajo global, el monitor en la barra de tareas y el monitor de escritorio están desactivados: tras cerrar la ventana, solo se podrá abrir iniciando Atlas Task Manager de nuevo."
     },
     "hide": {
       "title": "¿Ocultar el icono de la bandeja?",
       "confirm": "Ocultar icono",
-      "body": "Al ocultarlo, deberá volver a iniciar Argus para abrir la ventana. El muestreo y las reglas seguirán ejecutándose en segundo plano.",
+      "body": "Al ocultarlo, deberá volver a iniciar Atlas Task Manager para abrir la ventana. El muestreo y las reglas seguirán ejecutándose en segundo plano.",
       "toast": "Icono de bandeja oculto. Puede volver a mostrarlo en cualquier momento en Componentes."
     }
   },
@@ -204,7 +204,7 @@
   },
   "desktop": {
     "title": "Monitor de escritorio",
-    "desc": "Muestra las lecturas elegidas en una pequeña ventana del escritorio. Haga doble clic para abrir Argus o clic derecho para abrir el menú.",
+    "desc": "Muestra las lecturas elegidas en una pequeña ventana del escritorio. Haga doble clic para abrir Atlas Task Manager o clic derecho para abrir el menú.",
     "color": {
       "title": "Color de los valores",
       "desc": "Color de los valores en estado normal; cambia según los umbrales al superarlos.",
@@ -245,7 +245,7 @@
       "title": "Opacidad"
     },
     "menu": {
-      "open": "Abrir Argus",
+      "open": "Abrir Atlas Task Manager",
       "topmost": "Siempre visible",
       "locked": "Bloquear posición",
       "settings": "Configuración de componentes…",
@@ -476,14 +476,14 @@
     }
   },
   "panel": {
-    "label": "Panel rápido de Argus",
-    "open": "Abrir Argus",
+    "label": "Panel rápido de Atlas Task Manager",
+    "open": "Abrir Atlas Task Manager",
     "busiest": "Más activos",
     "update": "La versión {version} está lista",
     "updateHint": "Ver las novedades e instalar",
     "install": "Actualizar",
     "settings": "Configuración de la bandeja",
-    "quit": "Salir de Argus"
+    "quit": "Salir de Atlas Task Manager"
   },
   "card": {
     "click": "Clic: mostrar u ocultar la ventana",

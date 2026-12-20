@@ -33,13 +33,13 @@
     },
     "show": {
       "title": "Afficher l’icône dans la zone de notification",
-      "desc": "Désactivé, Argus continue de s’exécuter en arrière-plan ; l’échantillonnage, l’historique et les règles se poursuivent.",
-      "onlyRelaunch": "Le raccourci global, le moniteur de barre des tâches et le moniteur de bureau sont désactivés : une fois la fenêtre fermée, seul un nouveau lancement d’Argus la rouvre."
+      "desc": "Désactivé, Atlas Task Manager continue de s’exécuter en arrière-plan ; l’échantillonnage, l’historique et les règles se poursuivent.",
+      "onlyRelaunch": "Le raccourci global, le moniteur de barre des tâches et le moniteur de bureau sont désactivés : une fois la fenêtre fermée, seul un nouveau lancement d’Atlas Task Manager la rouvre."
     },
     "hide": {
       "title": "Masquer l’icône de la zone de notification ?",
       "confirm": "Masquer l’icône",
-      "body": "Une fois masquée, relancez Argus pour rouvrir la fenêtre. L’échantillonnage et les règles continuent en arrière-plan.",
+      "body": "Une fois masquée, relancez Atlas Task Manager pour rouvrir la fenêtre. L’échantillonnage et les règles continuent en arrière-plan.",
       "toast": "Icône masquée. Vous pouvez la réafficher à tout moment dans Composants."
     }
   },
@@ -204,7 +204,7 @@
   },
   "desktop": {
     "title": "Moniteur de bureau",
-    "desc": "Affiche les mesures choisies dans une petite fenêtre sur le bureau. Double-cliquez pour ouvrir Argus et cliquez avec le bouton droit pour ouvrir le menu.",
+    "desc": "Affiche les mesures choisies dans une petite fenêtre sur le bureau. Double-cliquez pour ouvrir Atlas Task Manager et cliquez avec le bouton droit pour ouvrir le menu.",
     "color": {
       "title": "Couleur des valeurs",
       "desc": "Couleur des valeurs à l’état normal ; change selon les seuils en cas de dépassement.",
@@ -245,7 +245,7 @@
       "title": "Opacité"
     },
     "menu": {
-      "open": "Ouvrir Argus",
+      "open": "Ouvrir Atlas Task Manager",
       "topmost": "Toujours au premier plan",
       "locked": "Verrouiller la position",
       "settings": "Paramètres des composants…",
@@ -476,14 +476,14 @@
     }
   },
   "panel": {
-    "label": "Panneau rapide d’Argus",
-    "open": "Ouvrir Argus",
+    "label": "Panneau rapide d’Atlas Task Manager",
+    "open": "Ouvrir Atlas Task Manager",
     "busiest": "Les plus actifs",
     "update": "La version {version} est prête",
     "updateHint": "Voir les nouveautés et installer",
     "install": "Mettre à jour",
     "settings": "Paramètres de la zone de notification",
-    "quit": "Quitter Argus"
+    "quit": "Quitter Atlas Task Manager"
   },
   "card": {
     "click": "Clic : afficher ou masquer la fenêtre",

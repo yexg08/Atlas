@@ -88,7 +88,7 @@
     "bodyGroup": "{name} の全 {count} 個のプロセスは再開するまで停止します。ウィンドウが応答しなくなり、ネットワーク接続が切れる場合があります。",
     "confirm": "中断",
     "error": {
-      "refused": "システム プロセスであるか、Windows によって凍結されているか、中断すると画面または Argus が応答しなくなるプロセスです。",
+      "refused": "システム プロセスであるか、Windows によって凍結されているか、中断すると画面または Atlas Task Manager が応答しなくなるプロセスです。",
       "critical": "{name} は重要なシステム プロセスです。中断すると Windows が応答しなくなるため、操作をブロックしました。",
       "stillSuspended": "{name} はまだ中断されている可能性があります。一部のスレッドを再開できないか、状態を読み取れませんでした。もう一度お試しください。"
     },
@@ -128,7 +128,7 @@
     "done": "{name} のメモリ ダンプ ファイルを作成しました",
     "failed": "{name} のメモリ ダンプ ファイルを作成できませんでした。{error}",
     "error": {
-      "accessDenied": "{name} へのアクセスが拒否されました。メモリ ダンプ ファイルを作成するには Argus を管理者として実行してください。",
+      "accessDenied": "{name} へのアクセスが拒否されました。メモリ ダンプ ファイルを作成するには Atlas Task Manager を管理者として実行してください。",
       "accessDeniedPrivileged": "{name} は Windows によって保護されているため、メモリ ダンプ ファイルを作成できません。",
       "refused": "{name} のメモリ ダンプ ファイルは作成できません。"
     }
@@ -139,9 +139,9 @@
     "started": "{name} に対して {debugger} を起動しました。",
     "failed": "{name} をデバッグできませんでした。{error}",
     "error": {
-      "accessDenied": "{name} へのアクセスが拒否されました。デバッグするには Argus を管理者として実行してください。",
+      "accessDenied": "{name} へのアクセスが拒否されました。デバッグするには Atlas Task Manager を管理者として実行してください。",
       "accessDeniedPrivileged": "{name} は Windows によって保護されているため、デバッグできません。",
-      "refused": "{name} はデバッグできません。このプロセスが一時停止すると、画面または Argus が応答しなくなります。",
+      "refused": "{name} はデバッグできません。このプロセスが一時停止すると、画面または Atlas Task Manager が応答しなくなります。",
       "critical": "{name} は重要なシステム プロセスです。デバッグの終了時にプロセスが終了すると Windows がクラッシュするため、操作をブロックしました。",
       "criticalityUnknown": "{name} が重要なシステム プロセスか確認できませんでした。デバッグはブロックされました。"
     }
@@ -195,18 +195,18 @@
   "window": {
     "failed": "{name} のウィンドウを操作できませんでした。{error}",
     "error": {
-      "accessDenied": "アクセスが拒否されました。Argus を管理者として実行してからもう一度お試しください。",
+      "accessDenied": "アクセスが拒否されました。Atlas Task Manager を管理者として実行してからもう一度お試しください。",
       "accessDeniedPrivileged": "管理者権限で実行しても、対象のウィンドウがこの操作を拒否しました。",
       "windowRejected": "対象のウィンドウがこの操作を拒否しました。",
       "notFound": "ウィンドウが閉じられたか、プロセスがすでに終了しています。",
-      "refused": "Argus はこのウィンドウの操作を許可していません。"
+      "refused": "Atlas Task Manager はこのウィンドウの操作を許可していません。"
     }
   },
   "error": {
-    "accessDenied": "アクセスが拒否されました。設定で特権サービスを有効にするか、Argus を管理者として実行してください。",
+    "accessDenied": "アクセスが拒否されました。設定で特権サービスを有効にするか、Atlas Task Manager を管理者として実行してください。",
     "accessDeniedPrivileged": "管理者権限で実行しても、Windows はこの操作を拒否しました。このプロセスは Windows またはセキュリティ ソフトによって保護されている可能性があります。",
     "serviceOutdated": "アクセスが拒否されました。特権サービスのバージョンに互換性がありません。サービスを更新してから再試行してください。",
-    "refused": "Argus はこのプロセスに対するこの操作を許可していません。",
+    "refused": "Atlas Task Manager はこのプロセスに対するこの操作を許可していません。",
     "notFound": "このプロセスはすでに終了しています。",
     "notFoundNamed": "{name} はすでに終了しています。"
   }

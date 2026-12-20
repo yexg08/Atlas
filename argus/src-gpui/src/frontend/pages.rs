@@ -5,7 +5,7 @@ mod details;
 pub(in crate::frontend) mod history;
 pub(in crate::frontend) mod performance;
 pub(in crate::frontend) mod section_rail;
-mod settings;
+pub(super) mod settings;
 mod vitals;
 pub(in crate::frontend) mod watch;
 use super::*;

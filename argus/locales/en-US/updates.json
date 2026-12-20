@@ -1,14 +1,14 @@
 {
-  "updated": "Argus has been updated to {version}.",
+  "updated": "Atlas Task Manager has been updated to {version}.",
   "whatsNew": "What's new",
-  "readyToast": "Argus {version} is ready to install",
-  "availableToast": "Argus {version} is available",
+  "readyToast": "Atlas Task Manager {version} is ready to install",
+  "availableToast": "Atlas Task Manager {version} is available",
   "view": "View",
   "openDialog": "See what's new",
   "button": {
-    "title": "Argus {version} is ready. Click to see what's new and install it",
-    "availableTitle": "Argus {version} is available. Click to see what's new",
-    "downloadingTitle": "Downloading Argus {version}. It can be installed when done. Click to see what’s new"
+    "title": "Atlas Task Manager {version} is ready. Click to see what's new and install it",
+    "availableTitle": "Atlas Task Manager {version} is available. Click to see what's new",
+    "downloadingTitle": "Downloading Atlas Task Manager {version}. It can be installed when done. Click to see what’s new"
   },
   "badge": {
     "ready": "Install {version}",
@@ -19,11 +19,11 @@
     "dismiss": "Don't remind me about this version"
   },
   "dialog": {
-    "ready": "Argus {version} is ready",
-    "available": "Argus {version} is available",
-    "downloading": "Downloading Argus {version}",
+    "ready": "Atlas Task Manager {version} is ready",
+    "available": "Atlas Task Manager {version} is available",
+    "downloading": "Downloading Atlas Task Manager {version}",
     "installing": "Starting the installer",
-    "installed": "What's new in Argus {version}",
+    "installed": "What's new in Atlas Task Manager {version}",
     "current": "Current version",
     "previous": "Before the update",
     "next": "New version",
@@ -42,7 +42,7 @@
     "earlier": "Notes for earlier versions are on GitHub.",
     "empty": "No release notes to show here; see the releases on GitHub.",
     "language": "Some of these release notes are only available in Chinese.",
-    "hint": "Installing requires administrator permission. Argus closes briefly and reopens on the same page when the installation finishes.",
+    "hint": "Installing requires administrator permission. Atlas Task Manager closes briefly and reopens on the same page when the installation finishes.",
     "portable": "The portable version doesn't update automatically. Download the new version from the release page.",
     "github": "View on GitHub",
     "install": "Restart and update",
@@ -53,8 +53,8 @@
   },
   "service": {
     "title": "Update the privileged service?",
-    "body": "The privileged service is version {serviceVersion}, which doesn't match Argus {version}. Some features may not work. Updating requires administrator permission.",
-    "bodyOlder": "The privileged service is older and incompatible with Argus {version}. Service-backed actions and data are unavailable until updated. Updating requires administrator permission.",
+    "body": "The privileged service is version {serviceVersion}, which doesn't match Atlas Task Manager {version}. Some features may not work. Updating requires administrator permission.",
+    "bodyOlder": "The privileged service is older and incompatible with Atlas Task Manager {version}. Service-backed actions and data are unavailable until updated. Updating requires administrator permission.",
     "confirm": "Update service"
   },
   "notification": {

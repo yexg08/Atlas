@@ -33,13 +33,13 @@
     },
     "show": {
       "title": "Show tray icon",
-      "desc": "When off, Argus keeps running in the background; sampling, history and rules carry on.",
-      "onlyRelaunch": "The global shortcut, the taskbar monitor and the desktop monitor are all off: once the window is closed, only starting Argus again opens it."
+      "desc": "When off, Atlas Task Manager keeps running in the background; sampling, history and rules carry on.",
+      "onlyRelaunch": "The global shortcut, the taskbar monitor and the desktop monitor are all off: once the window is closed, only starting Atlas Task Manager again opens it."
     },
     "hide": {
       "title": "Hide the tray icon?",
       "confirm": "Hide icon",
-      "body": "Once hidden, reopen the window by launching Argus again. Background sampling and rules continue running as usual.",
+      "body": "Once hidden, reopen the window by launching Atlas Task Manager again. Background sampling and rules continue running as usual.",
       "toast": "Tray icon hidden. You can show it again anytime on the Components page."
     }
   },
@@ -204,7 +204,7 @@
   },
   "desktop": {
     "title": "Desktop monitor",
-    "desc": "Shows the chosen readings in a small window on the desktop. Double-click it to open Argus, or right-click it to open the menu.",
+    "desc": "Shows the chosen readings in a small window on the desktop. Double-click it to open Atlas Task Manager, or right-click it to open the menu.",
     "color": {
       "title": "Value color",
       "desc": "Value color in normal state; changes by thresholds when exceeded.",
@@ -245,7 +245,7 @@
       "title": "Opacity"
     },
     "menu": {
-      "open": "Open Argus",
+      "open": "Open Atlas Task Manager",
       "topmost": "Always on top",
       "locked": "Lock position",
       "settings": "Component settings…",
@@ -472,14 +472,14 @@
     }
   },
   "panel": {
-    "label": "Argus quick panel",
-    "open": "Open Argus",
+    "label": "Atlas Task Manager quick panel",
+    "open": "Open Atlas Task Manager",
     "busiest": "Busiest",
     "update": "Version {version} is ready",
     "updateHint": "See what changed and install",
     "install": "Update",
     "settings": "Tray settings",
-    "quit": "Exit Argus"
+    "quit": "Exit Atlas Task Manager"
   },
   "card": {
     "click": "Click: show or hide the window",

@@ -107,6 +107,9 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
             }
             if !args.iter().any(|arg| arg == "--hidden") {
                 crate::shell::show_main(app);
+                if let Some(page) = args.windows(2).find(|pair| pair[0] == "--page").map(|pair| pair[1].clone()) {
+                    app.emit(HostEvent::Navigate(page));
+                }
                 if crate::task_manager_start::is_probe() {
                     crate::startup_timeline::mark(crate::startup_timeline::Step::Shown);
                 }

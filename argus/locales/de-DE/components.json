@@ -33,13 +33,13 @@
     },
     "show": {
       "title": "Symbol im Infobereich anzeigen",
-      "desc": "Ausgeschaltet läuft Argus im Hintergrund weiter; Messung, Verlauf und Regeln bleiben aktiv.",
-      "onlyRelaunch": "Globale Tastenkombination, Taskleistenanzeige und Desktopanzeige sind aus: Nach dem Schließen öffnet nur ein erneuter Start von Argus das Fenster."
+      "desc": "Ausgeschaltet läuft Atlas Task Manager im Hintergrund weiter; Messung, Verlauf und Regeln bleiben aktiv.",
+      "onlyRelaunch": "Globale Tastenkombination, Taskleistenanzeige und Desktopanzeige sind aus: Nach dem Schließen öffnet nur ein erneuter Start von Atlas Task Manager das Fenster."
     },
     "hide": {
       "title": "Symbol im Infobereich ausblenden?",
       "confirm": "Symbol ausblenden",
-      "body": "Nach dem Ausblenden lässt sich das Fenster nur durch erneutes Starten von Argus öffnen. Datenerfassung und Regeln laufen im Hintergrund weiter.",
+      "body": "Nach dem Ausblenden lässt sich das Fenster nur durch erneutes Starten von Atlas Task Manager öffnen. Datenerfassung und Regeln laufen im Hintergrund weiter.",
       "toast": "Tray-Symbol ausgeblendet. Es lässt sich unter „Komponenten“ jederzeit wieder einblenden."
     }
   },
@@ -204,7 +204,7 @@
   },
   "desktop": {
     "title": "Desktopanzeige",
-    "desc": "Zeigt die ausgewählten Werte in einem kleinen Fenster auf dem Desktop. Ein Doppelklick öffnet Argus, ein Rechtsklick das Menü.",
+    "desc": "Zeigt die ausgewählten Werte in einem kleinen Fenster auf dem Desktop. Ein Doppelklick öffnet Atlas Task Manager, ein Rechtsklick das Menü.",
     "color": {
       "title": "Wertfarbe",
       "desc": "Farbe der Werte im Normalzustand; bei Überschreitung gelten die Schwellenwerte.",
@@ -245,7 +245,7 @@
       "title": "Deckkraft"
     },
     "menu": {
-      "open": "Argus öffnen",
+      "open": "Atlas Task Manager öffnen",
       "topmost": "Immer im Vordergrund",
       "locked": "Position sperren",
       "settings": "Komponenteneinstellungen…",
@@ -473,13 +473,13 @@
   },
   "panel": {
     "label": "Argus-Schnellfenster",
-    "open": "Argus öffnen",
+    "open": "Atlas Task Manager öffnen",
     "busiest": "Höchste Auslastung",
     "update": "Version {version} ist bereit",
     "updateHint": "Neuerungen ansehen und installieren",
     "install": "Aktualisieren",
     "settings": "Einstellungen für den Infobereich",
-    "quit": "Argus beenden"
+    "quit": "Atlas Task Manager beenden"
   },
   "card": {
     "click": "Klicken: Fenster ein- oder ausblenden",

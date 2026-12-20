@@ -1,14 +1,14 @@
 {
-  "updated": "O Argus foi atualizado para {version}.",
+  "updated": "O Atlas Task Manager foi atualizado para {version}.",
   "whatsNew": "Novidades",
-  "readyToast": "O Argus {version} está pronto para instalar",
-  "availableToast": "O Argus {version} está disponível",
+  "readyToast": "O Atlas Task Manager {version} está pronto para instalar",
+  "availableToast": "O Atlas Task Manager {version} está disponível",
   "view": "Ver",
   "openDialog": "Ver novidades",
   "button": {
-    "title": "O Argus {version} está pronto. Clique para ver as novidades e instalar",
-    "availableTitle": "O Argus {version} está disponível. Clique para ver as novidades",
-    "downloadingTitle": "Baixando o Argus {version}. Poderá ser instalado ao concluir. Clique para ver as novidades"
+    "title": "O Atlas Task Manager {version} está pronto. Clique para ver as novidades e instalar",
+    "availableTitle": "O Atlas Task Manager {version} está disponível. Clique para ver as novidades",
+    "downloadingTitle": "Baixando o Atlas Task Manager {version}. Poderá ser instalado ao concluir. Clique para ver as novidades"
   },
   "badge": {
     "ready": "Instalar {version}",
@@ -19,11 +19,11 @@
     "dismiss": "Não lembrar sobre esta versão"
   },
   "dialog": {
-    "ready": "O Argus {version} está pronto",
-    "available": "O Argus {version} está disponível",
-    "downloading": "Baixando o Argus {version}",
+    "ready": "O Atlas Task Manager {version} está pronto",
+    "available": "O Atlas Task Manager {version} está disponível",
+    "downloading": "Baixando o Atlas Task Manager {version}",
     "installing": "Iniciando o instalador",
-    "installed": "Novidades do Argus {version}",
+    "installed": "Novidades do Atlas Task Manager {version}",
     "current": "Versão atual",
     "previous": "Antes da atualização",
     "next": "Nova versão",
@@ -43,7 +43,7 @@
     "earlier": "As notas de versões anteriores estão disponíveis no GitHub.",
     "empty": "Não há notas de versão para exibir aqui; consulte os lançamentos no GitHub.",
     "language": "Algumas dessas notas de versão estão disponíveis apenas em chinês.",
-    "hint": "A instalação requer permissão de administrador. O Argus será fechado brevemente e reaberto na mesma página ao término da instalação.",
+    "hint": "A instalação requer permissão de administrador. O Atlas Task Manager será fechado brevemente e reaberto na mesma página ao término da instalação.",
     "portable": "A versão portátil não é atualizada automaticamente. Baixe a nova versão na página de lançamentos.",
     "github": "Ver no GitHub",
     "install": "Reiniciar e atualizar",
@@ -54,8 +54,8 @@
   },
   "service": {
     "title": "Atualizar o serviço privilegiado?",
-    "body": "O serviço privilegiado está na versão {serviceVersion}, que não corresponde ao Argus {version}. Alguns recursos podem não funcionar. A atualização requer permissão de administrador.",
-    "bodyOlder": "O serviço privilegiado é mais antigo e incompatível com o Argus {version}. Ações e dados fornecidos pelo serviço ficam indisponíveis até a atualização. Requer permissão de administrador.",
+    "body": "O serviço privilegiado está na versão {serviceVersion}, que não corresponde ao Atlas Task Manager {version}. Alguns recursos podem não funcionar. A atualização requer permissão de administrador.",
+    "bodyOlder": "O serviço privilegiado é mais antigo e incompatível com o Atlas Task Manager {version}. Ações e dados fornecidos pelo serviço ficam indisponíveis até a atualização. Requer permissão de administrador.",
     "confirm": "Atualizar serviço"
   },
   "notification": {

@@ -29,7 +29,7 @@
   "background": {
     "notice": {
       "minimized": "Mientras la ventana está minimizada, el intervalo de actualización pasa de {from} s a {to} s para reducir el consumo en segundo plano.",
-      "tray": "Mientras Argus permanece en la bandeja, el intervalo de actualización pasa de {from} s a {to} s para reducir el consumo en segundo plano.",
+      "tray": "Mientras Atlas Task Manager permanece en la bandeja, el intervalo de actualización pasa de {from} s a {to} s para reducir el consumo en segundo plano.",
       "adjust": "Ajustar",
       "quiet": "No volver a avisar"
     }
@@ -93,11 +93,11 @@
     "holdHint": "Mantenga pulsada Ctrl en las páginas Procesos y Rendimiento para pausar brevemente",
     "interval": "Actualiza cada {seconds} s",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nHaga clic para ver las novedades de esta versión; haga clic derecho para copiar el número de versión"
+    "versionHint": "Atlas Task Manager {version} · {build}\nHaga clic para ver las novedades de esta versión; haga clic derecho para copiar el número de versión"
   },
   "star": {
-    "title": "Dar una estrella a Argus en GitHub",
-    "body": "Argus es gratuito y de código abierto. Una estrella en GitHub ayuda a que más personas lo descubran e impulsa su desarrollo.",
+    "title": "Dar una estrella a Atlas Task Manager en GitHub",
+    "body": "Atlas Task Manager es gratuito y de código abierto. Una estrella en GitHub ayuda a que más personas lo descubran e impulsa su desarrollo.",
     "open": "Dar estrella en GitHub",
     "quiet": "No volver a avisar",
     "off": "El recordatorio de estrella se ha desactivado. Puede volver a activarse en Configuración.",

@@ -1,14 +1,14 @@
 {
-  "updated": "Argus עודכן לגרסה {version}.",
+  "updated": "Atlas Task Manager עודכן לגרסה {version}.",
   "whatsNew": "מה חדש",
-  "readyToast": "Argus {version} מוכן להתקנה",
-  "availableToast": "Argus {version} זמין",
+  "readyToast": "Atlas Task Manager {version} מוכן להתקנה",
+  "availableToast": "Atlas Task Manager {version} זמין",
   "view": "הצג",
   "openDialog": "הצג את החידושים",
   "button": {
-    "title": "Argus {version} מוכן. לחיצה מציגה את החידושים ומאפשרת להתקין אותו",
-    "availableTitle": "Argus {version} זמין. לחיצה מציגה את החידושים",
-    "downloadingTitle": "מוריד את Argus {version}. ניתן יהיה להתקין אותו בסיום. לחיצה מציגה את החידושים"
+    "title": "Atlas Task Manager {version} מוכן. לחיצה מציגה את החידושים ומאפשרת להתקין אותו",
+    "availableTitle": "Atlas Task Manager {version} זמין. לחיצה מציגה את החידושים",
+    "downloadingTitle": "מוריד את Atlas Task Manager {version}. ניתן יהיה להתקין אותו בסיום. לחיצה מציגה את החידושים"
   },
   "badge": {
     "ready": "התקן את {version}",
@@ -19,9 +19,9 @@
     "dismiss": "אל תזכיר לי על גרסה זו"
   },
   "dialog": {
-    "ready": "Argus {version} מוכן",
-    "available": "Argus {version} זמין",
-    "downloading": "מוריד את Argus {version}",
+    "ready": "Atlas Task Manager {version} מוכן",
+    "available": "Atlas Task Manager {version} זמין",
+    "downloading": "מוריד את Atlas Task Manager {version}",
     "installing": "מפעיל את תוכנית ההתקנה",
     "installed": "מה חדש ב-Argus {version}",
     "current": "הגרסה הנוכחית",
@@ -43,7 +43,7 @@
     "earlier": "הערות לגרסאות קודמות זמינות ב-GitHub.",
     "empty": "אין הערות גרסה להצגה כאן; ניתן לעיין בגרסאות ב-GitHub.",
     "language": "חלק מהערות גרסה אלה זמינות בסינית בלבד.",
-    "hint": "ההתקנה דורשת הרשאת מנהל מערכת. Argus ייסגר לזמן קצר וייפתח מחדש באותו דף בסיום ההתקנה.",
+    "hint": "ההתקנה דורשת הרשאת מנהל מערכת. Atlas Task Manager ייסגר לזמן קצר וייפתח מחדש באותו דף בסיום ההתקנה.",
     "portable": "הגרסה הניידת אינה מתעדכנת אוטומטית. יש להוריד את הגרסה החדשה מדף ההפצה.",
     "github": "הצג ב-GitHub",
     "install": "הפעל מחדש ועדכן",

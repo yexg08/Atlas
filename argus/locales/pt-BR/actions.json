@@ -114,7 +114,7 @@
     },
     "confirm": "Suspender",
     "error": {
-      "refused": "É um processo do sistema, congelado pelo Windows ou cuja suspensão faria a tela ou o Argus parar de responder.",
+      "refused": "É um processo do sistema, congelado pelo Windows ou cuja suspensão faria a tela ou o Atlas Task Manager parar de responder.",
       "critical": "{name} é um processo crítico do sistema. Suspendê-lo faria o Windows parar de responder, portanto a ação foi bloqueada.",
       "stillSuspended": "{name} ainda pode estar suspenso: algumas threads não puderam ser retomadas ou não foi possível ler seu estado. Tente novamente."
     },
@@ -158,7 +158,7 @@
     "done": "Arquivo de despejo de memória de {name} criado",
     "failed": "Não foi possível criar o arquivo de despejo de memória de {name}. {error}",
     "error": {
-      "accessDenied": "O acesso a {name} foi negado. Execute o Argus como administrador para criar o arquivo de despejo de memória.",
+      "accessDenied": "O acesso a {name} foi negado. Execute o Atlas Task Manager como administrador para criar o arquivo de despejo de memória.",
       "accessDeniedPrivileged": "{name} é protegido pelo Windows, portanto seu arquivo de despejo de memória não pode ser criado.",
       "refused": "Não é possível criar um arquivo de despejo de memória para {name}."
     }
@@ -169,9 +169,9 @@
     "started": "{debugger} iniciado para {name}.",
     "failed": "Não foi possível depurar {name}. {error}",
     "error": {
-      "accessDenied": "O acesso a {name} foi negado. Execute o Argus como administrador para depurá-lo.",
+      "accessDenied": "O acesso a {name} foi negado. Execute o Atlas Task Manager como administrador para depurá-lo.",
       "accessDeniedPrivileged": "{name} é protegido pelo Windows e não pode ser depurado.",
-      "refused": "Não é possível depurar {name}: enquanto estiver pausado, a tela ou o Argus para de responder.",
+      "refused": "Não é possível depurar {name}: enquanto estiver pausado, a tela ou o Atlas Task Manager para de responder.",
       "critical": "{name} é um processo crítico do sistema. Se ele encerrar ao final da depuração, o Windows falhará, portanto a ação foi bloqueada.",
       "criticalityUnknown": "Não foi possível verificar se {name} é um processo crítico do sistema. A depuração foi bloqueada."
     }
@@ -273,18 +273,18 @@
   "window": {
     "failed": "Não foi possível controlar a janela de {name}. {error}",
     "error": {
-      "accessDenied": "Acesso negado. Execute o Argus como administrador e tente novamente.",
+      "accessDenied": "Acesso negado. Execute o Atlas Task Manager como administrador e tente novamente.",
       "accessDeniedPrivileged": "A janela recusou a operação, mesmo com privilégios de administrador.",
       "windowRejected": "A janela recusou a operação.",
       "notFound": "A janela foi fechada ou o processo foi encerrado.",
-      "refused": "O Argus não permite controlar esta janela."
+      "refused": "O Atlas Task Manager não permite controlar esta janela."
     }
   },
   "error": {
-    "accessDenied": "Acesso negado. Ative o serviço privilegiado em Configurações ou execute o Argus como administrador.",
+    "accessDenied": "Acesso negado. Ative o serviço privilegiado em Configurações ou execute o Atlas Task Manager como administrador.",
     "accessDeniedPrivileged": "O Windows negou a operação, mesmo com privilégios de administrador. Este processo pode estar protegido pelo Windows ou por um software de segurança.",
     "serviceOutdated": "Acesso negado. A versão do serviço privilegiado é incompatível; atualize o serviço e tente novamente.",
-    "refused": "O Argus não permite esta operação neste processo.",
+    "refused": "O Atlas Task Manager não permite esta operação neste processo.",
     "notFound": "O processo já foi encerrado.",
     "notFoundNamed": "{name} já foi encerrado."
   }

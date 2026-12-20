@@ -254,7 +254,7 @@
     "limitHistory": "Günlüğe alınan",
     "limitLogged": "Kaydedildi",
     "limitNever": "Kaydedilmedi",
-    "limitHistoryHint": "Argus başlamadan önceki tetiklemeleri içerebilir.",
+    "limitHistoryHint": "Atlas Task Manager başlamadan önceki tetiklemeleri içerebilir.",
     "columnCoreType": "Tür",
     "pCore": "P çekirdeği",
     "eCore": "E çekirdeği",
@@ -365,7 +365,7 @@
     "unavailable": "Disk ayrıntısı yok.",
     "held": {
       "title": "Otomatik okuma duraklatıldı",
-      "reason": "Argus son okuma sırasında veya hemen sonrasında beklenmedik şekilde kapandı. Windows çöktüyse yeniden denemek başka bir çökmeyi tetikleyebilir. Otomatik okumalar, okumanın ardından Argus 2 dakika normal çalıştıktan sonra sürer.",
+      "reason": "Atlas Task Manager son okuma sırasında veya hemen sonrasında beklenmedik şekilde kapandı. Windows çöktüyse yeniden denemek başka bir çökmeyi tetikleyebilir. Otomatik okumalar, okumanın ardından Atlas Task Manager 2 dakika normal çalıştıktan sonra sürer.",
       "read": "Yine de oku"
     },
     "performanceUnavailable": "Disk performans sayaçları geçici olarak kullanılamıyor.",
@@ -685,7 +685,7 @@
     "sensors": "GPU sensörleri",
     "average": "Ortalama güç (1 sn)",
     "slowdownTime": "Saat düşürme süresi",
-    "sinceStart": "Argus başlatıldığından beri",
+    "sinceStart": "Atlas Task Manager başlatıldığından beri",
     "powerCapTime": "Güç sınırı",
     "driverThermalTime": "Sıcaklık sınırı (sürücü)",
     "hardwareThermalTime": "Sıcaklık sınırı (donanım)"

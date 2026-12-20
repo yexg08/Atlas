@@ -1,14 +1,14 @@
 {
   "app": {
     "invalidRequest": "Die Anforderungsparameter sind ungültig.",
-    "devTitle": "Argus (Entwicklung)",
+    "devTitle": "Atlas Task Manager (Entwicklung)",
     "join": "{first}; {second}",
     "osError": "{error} ({code})",
     "osCode": "Fehlercode {code}",
     "sentences": "{first} {second}",
     "unexplained": "Die Ursache ist unbekannt.",
     "failed": "Der Vorgang konnte nicht abgeschlossen werden; die Ursache ist unbekannt.",
-    "settingsUnread": "Die Einstellungsdatei konnte nicht gelesen werden. Diese Funktion ist daher bis zum Neustart von Argus angehalten.",
+    "settingsUnread": "Die Einstellungsdatei konnte nicht gelesen werden. Diese Funktion ist daher bis zum Neustart von Atlas Task Manager angehalten.",
     "io": {
       "notFound": "Die Datei oder der Ordner wurde nicht gefunden.",
       "permissionDenied": "Zugriff verweigert.",
@@ -19,7 +19,7 @@
   },
   "installer": {
     "title": "Argus-Setup",
-    "occupied": "Diese Programme verwenden die Programmdatei Argus:",
+    "occupied": "Diese Programme verwenden die Programmdatei Atlas Task Manager:",
     "unknownLocker": "Die Argus-Programmdatei wird noch verwendet. Windows hat noch keine Informationen zum verwendenden Prozess bereitgestellt.",
     "accessDenied": "Windows hat den Zugriff auf die Programmdatei verweigert. Überprüfen Sie die Dateiattribute, Verzeichnisberechtigungen und alle Warnungen der Sicherheitssoftware.",
     "mappedFile": "Die Argus-Programmdatei ist noch in den Arbeitsspeicher eingeblendet. Beenden Sie die verwendenden Programme oder speichern Sie Ihre Arbeit und starten Sie den PC vor einem erneuten Versuch neu.",
@@ -48,7 +48,7 @@
     "locationContinue": "Trotzdem an diesem Ort installieren?"
   },
   "tray": {
-    "show": "Argus anzeigen",
+    "show": "Atlas Task Manager anzeigen",
     "quit": "Beenden",
     "update": "Update auf {version}…",
     "tooltip": "CPU {cpu} % Speicher {memory} %"
@@ -69,7 +69,7 @@
     "pickTask": "Wählen Sie eine App oder Datei zum Ausführen aus",
     "pickFailed": "Das Dialogfeld zum Auswählen einer Datei oder eines Ordners konnte nicht geöffnet werden.",
     "invalidInterval": "Dieses Aktualisierungsintervall wird nicht unterstützt",
-    "autostartNotInstalled": "Dieses Fenster wurde durch den Task-Manager-Ersatz geöffnet und es wurde kein installiertes Argus gefunden, daher kann „Starten bei der Anmeldung“ hier nicht aktiviert werden. Beenden Sie Argus, führen Sie es direkt aus und schalten Sie es dann ein."
+    "autostartNotInstalled": "Dieses Fenster wurde durch den Task-Manager-Ersatz geöffnet und es wurde kein installiertes Atlas Task Manager gefunden, daher kann „Starten bei der Anmeldung“ hier nicht aktiviert werden. Beenden Sie Atlas Task Manager, führen Sie es direkt aus und schalten Sie es dann ein."
   },
   "updater": {
     "devBuild": "Dev-Builds suchen nicht nach Updates.",
@@ -124,13 +124,13 @@
   "service": {
     "displayName": "Privilegierter Argus-Dienst",
     "displayNameDev": "Privilegierter Argus-Dienst (Entwicklung)",
-    "description": "Stellt Argus Prozess- und Dienstverwaltungsvorgänge für ein autorisiertes lokales Konto bereit.",
+    "description": "Stellt Atlas Task Manager Prozess- und Dienstverwaltungsvorgänge für ein autorisiertes lokales Konto bereit.",
     "busy": "Ein anderer Dienstvorgang wird bereits ausgeführt.",
     "otherOwner": "Der privilegierte Dienst ist für ein anderes Windows-Konto autorisiert. Deinstallieren Sie ihn vor einer erneuten Installation",
     "incompatible": "Die privilegierte Dienstversion ist inkompatibel; aktualisieren Sie den Dienst in den Einstellungen",
-    "foreignService": "Ein Dienst mit demselben Namen wird nicht von Argus konfiguriert; der Vorgang wurde gestoppt",
+    "foreignService": "Ein Dienst mit demselben Namen wird nicht von Atlas Task Manager konfiguriert; der Vorgang wurde gestoppt",
     "taskManagerActive": "Die Wiederherstellung des Task-Managers ist nicht zuverlässig abgeschlossen. Die Aktualisierung oder Deinstallation des Dienstes wurde angehalten. Stellen Sie zuerst den Windows-Task-Manager in den Einstellungen wieder her",
-    "taskManagerConflict": "Der IFEO-Schlüssel von taskmgr.exe enthält eine Ersetzung oder einen Pfadfilter eines anderen Programms. Argus überschreibt diese Konfiguration nicht; die Aktualisierung oder Deinstallation des Dienstes wurde angehalten. Deaktivieren Sie die Konfiguration im ursprünglichen Programm und versuchen Sie es erneut",
+    "taskManagerConflict": "Der IFEO-Schlüssel von taskmgr.exe enthält eine Ersetzung oder einen Pfadfilter eines anderen Programms. Atlas Task Manager überschreibt diese Konfiguration nicht; die Aktualisierung oder Deinstallation des Dienstes wurde angehalten. Deaktivieren Sie die Konfiguration im ursprünglichen Programm und versuchen Sie es erneut",
     "taskManagerFollow": "Die Dateien für „Task-Manager ersetzen“ konnten nicht aktualisiert werden; der Dienst wurde nicht aktualisiert. Versuchen Sie es später erneut. Falls der Fehler bestehen bleibt, stellen Sie zuerst den Windows-Task-Manager wieder her und aktualisieren Sie anschließend den Dienst",
     "canceled": "Die Administratorfreigabe wurde abgebrochen. Der Dienst wurde nicht geändert.",
     "timeout": "Der privilegierte Dienst hat nicht rechtzeitig geantwortet; aktualisieren Sie den Status, um das Ergebnis zu bestätigen",
@@ -142,7 +142,7 @@
       "ownerAndImage": "Der privilegierte Dienst ist noch in Windows registriert, seine Programmdatei und sein Autorisierungseintrag sind jedoch nicht mehr vorhanden; der Dienst kann nicht gestartet werden"
     },
     "handles": {
-      "accessDenied": "Keine Berechtigung zur Abfrage der Systemhandles. Aktivieren Sie den privilegierten Dienst oder führen Sie Argus als Administrator aus",
+      "accessDenied": "Keine Berechtigung zur Abfrage der Systemhandles. Aktivieren Sie den privilegierten Dienst oder führen Sie Atlas Task Manager als Administrator aus",
       "targetGone": "Das Ziel existiert nicht mehr oder wurde während der Suche verschoben",
       "failed": "Die Handle-Suche konnte nicht abgeschlossen werden",
       "busy": "Eine weitere Handlesuche läuft noch. Später erneut prüfen.",
@@ -159,17 +159,17 @@
     }
   },
   "taskManager": {
-    "alertTitle": "Task-Manager-Ersetzung durch Argus",
-    "recoveryFile": "Argus: Notfallwiederherstellung des Task-Managers\r\n\r\nZuerst argus-taskmgr-recover.exe in diesem Ordner ausführen und die Administratorfreigabe bestätigen. Das Programm funktioniert ohne das Argus-Fenster oder den Hintergrunddienst.\r\nIst auch dieses Programm beschädigt: Win+R drücken, regedit eingeben, als Administrator öffnen und zu HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe wechseln. Prüfen, dass der Wert Debugger auf argus-taskmgr-launcher.exe --task-manager in diesem Ordner verweist und before.debugger in taskmgr-recovery.json den JSON-Wert null hat. Nur wenn beide Bedingungen erfüllt sind, ausschließlich den Wert Debugger löschen. Den gesamten Schlüssel taskmgr.exe sowie Einstellungen anderer Programme beibehalten.\r\nDie Wiederherstellung löscht nur einen Debugger-Wert, der genau dem Argus-Startbefehl entspricht, und behält andere Einstellungen bei. Sie ist auch bei geänderten Ordnerberechtigungen oder fehlendem Wiederherstellungsdatensatz verfügbar.\r\n",
+    "alertTitle": "Task-Manager-Ersetzung durch Atlas Task Manager",
+    "recoveryFile": "Atlas Task Manager: Notfallwiederherstellung des Task-Managers\r\n\r\nZuerst argus-taskmgr-recover.exe in diesem Ordner ausführen und die Administratorfreigabe bestätigen. Das Programm funktioniert ohne das Argus-Fenster oder den Hintergrunddienst.\r\nIst auch dieses Programm beschädigt: Win+R drücken, regedit eingeben, als Administrator öffnen und zu HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe wechseln. Prüfen, dass der Wert Debugger auf argus-taskmgr-launcher.exe --task-manager in diesem Ordner verweist und before.debugger in taskmgr-recovery.json den JSON-Wert null hat. Nur wenn beide Bedingungen erfüllt sind, ausschließlich den Wert Debugger löschen. Den gesamten Schlüssel taskmgr.exe sowie Einstellungen anderer Programme beibehalten.\r\nDie Wiederherstellung löscht nur einen Debugger-Wert, der genau dem Argus-Startbefehl entspricht, und behält andere Einstellungen bei. Sie ist auch bei geänderten Ordnerberechtigungen oder fehlendem Wiederherstellungsdatensatz verfügbar.\r\n",
     "status": {
       "native": "Windows-Task-Manager wird verwendet.",
       "revoked": "Die zuvor aktivierte Ersetzung wurde aufgehoben. Der Windows-Task-Manager wird wieder verwendet. Prüfen Sie vor der erneuten Aktivierung die Erkennungsberichte Ihrer Sicherheitssoftware.",
       "needsService": "Installieren Sie den privilegierten Dienst, bevor Sie den Task-Manager-Ersatz aktivieren.",
-      "conflict": "Eine andere Ersetzung oder ein Pfadfilter ist eingerichtet. Argus überschreibt diese Konfiguration nicht.",
-      "enabled": "Task-Manager-Aufrufe öffnen jetzt Argus. Schlägt der Start fehl, wird versucht, den Windows-Task-Manager zu öffnen.",
-      "enabledOlder": "Task-Manager-Aufrufe öffnen weiterhin die ältere Version Argus {version}. Klicken Sie unter Privilegierter Dienst auf „Dienst aktualisieren“, um die aktuelle Version zu verwenden.",
+      "conflict": "Eine andere Ersetzung oder ein Pfadfilter ist eingerichtet. Atlas Task Manager überschreibt diese Konfiguration nicht.",
+      "enabled": "Task-Manager-Aufrufe öffnen jetzt Atlas Task Manager. Schlägt der Start fehl, wird versucht, den Windows-Task-Manager zu öffnen.",
+      "enabledOlder": "Task-Manager-Aufrufe öffnen weiterhin die ältere Version Atlas Task Manager {version}. Klicken Sie unter Privilegierter Dienst auf „Dienst aktualisieren“, um die aktuelle Version zu verwenden.",
       "interrupted": "Der letzte Vorgang wurde nicht abgeschlossen. Stellen Sie zuerst den Windows-Task-Manager wieder her.",
-      "modified": "Ein anderes Programm hat die Konfiguration geändert. Argus überschreibt sie nicht; der Wiederherstellungsdatensatz bleibt erhalten.",
+      "modified": "Ein anderes Programm hat die Konfiguration geändert. Atlas Task Manager überschreibt sie nicht; der Wiederherstellungsdatensatz bleibt erhalten.",
       "recordMissing": "Für den Argus-Ersatz fehlt der Wiederherstellungsdatensatz. Der Windows-Task-Manager kann mit Administratorfreigabe wiederhergestellt werden.",
       "unsafeRecovery": "Die Ordnerberechtigungen oder der Wiederherstellungsdatensatz sind ungültig. Der Windows-Task-Manager kann mit Administratorfreigabe wiederhergestellt werden.",
       "serviceRemoved": "Der privilegierte Dienst wurde deinstalliert; das Wiederherstellungsprogramm und die Sicherung bleiben erhalten.",
@@ -199,7 +199,7 @@
     "selfTestFailed": "Der Start-Selbsttest ist fehlgeschlagen: {error}",
     "uiStartFailed": "Der Selbsttest der Oberfläche konnte nicht unter dem Konto gestartet werden, das den Vorgang angefordert hat: {error}",
     "programBusy": "{error}. Die Programmdatei blieb in Verwendung; möglicherweise prüft Ihre Sicherheitssoftware das neu geschriebene Programm noch. Versuchen Sie es später erneut oder prüfen Sie die Blockierungsberichte Ihrer Sicherheitssoftware",
-    "uiNotReady": "Das Standardbenutzerfenster Argus hat die Bereitschaftsprüfung nicht bestanden. Der Ersatz wurde nicht aktiviert. Der Grund liegt in taskmgr.log im Protokollordner",
+    "uiNotReady": "Das Standardbenutzerfenster Atlas Task Manager hat die Bereitschaftsprüfung nicht bestanden. Der Ersatz wurde nicht aktiviert. Der Grund liegt in taskmgr.log im Protokollordner",
     "uiExited": "Der untergeordnete Prozess der Oberfläche wurde vor Abschluss der Bereitschaftsbestätigung mit dem Exit-Code {code} beendet",
     "probeNameTaken": "Der Name des Startselbsttests wird bereits verwendet",
     "probeUnexpectedExit": "Der Selbsttest des Launchers wurde nicht erfolgreich beendet",
@@ -210,7 +210,7 @@
     "probeFilesFailed": "Der Start-Selbsttest konnte seine temporären Dateien nicht vorbereiten: {error}",
     "probeStartFailed": "Der Start-Selbsttest konnte sein Testprogramm nicht ausführen: {error}",
     "probeCleanupFailed": "Die temporären Dateien oder Registrierungseinträge des Startselbsttests konnten nicht entfernt werden: {error}",
-    "probeKept": "{error}. {cleanup}. Argus versucht, es erneut zu entfernen, wenn der Ersatz das nächste Mal aktiviert oder wiederhergestellt wird oder wenn der privilegierte Dienst gestartet wird",
+    "probeKept": "{error}. {cleanup}. Atlas Task Manager versucht, es erneut zu entfernen, wenn der Ersatz das nächste Mal aktiviert oder wiederhergestellt wird oder wenn der privilegierte Dienst gestartet wird",
     "entryChangeFailed": "Die IFEO-Konfiguration von taskmgr.exe konnte nicht geändert werden: {error}",
     "registryCallFailed": "{api} fehlgeschlagen: {error}",
     "refused": {
@@ -232,7 +232,7 @@
     "callerAccount": "Das Konto, das den Vorgang gestartet hat, stimmt nicht überein",
     "callerSession": "Die Sitzung, die den Vorgang gestartet hat, stimmt nicht überein",
     "noStandardToken": "Für das aktuelle Konto konnte kein Standardbenutzertoken abgerufen werden",
-    "noShell": "Die Desktop-Shell (Explorer) zum Starten von Argus mit Standardbenutzerrechten konnte nicht gefunden werden",
+    "noShell": "Die Desktop-Shell (Explorer) zum Starten von Atlas Task Manager mit Standardbenutzerrechten konnte nicht gefunden werden",
     "detachFailed": "Der Debugger konnte nicht vom nativen Start getrennt werden: {error}",
     "wrongAccount": "Das aktuelle Konto oder seine Berechtigungen erlauben den Start der Argus-Oberfläche mit Standardrechten nicht",
     "uiTimeout": "Das Argus-Fenster war nicht innerhalb von 10 Sekunden bereit",
@@ -241,19 +241,19 @@
     "recordTooLong": "Der Wiederherstellungsdatensatz ist zu lang",
     "recordCorrupt": "Der Wiederherstellungsdatensatz ist beschädigt. Verwenden Sie die Anweisungen zur Notfallwiederherstellung",
     "recordMismatch": "Der Wiederherstellungsdatensatz stimmt nicht mit dieser Installation überein; der Vorgang wurde gestoppt",
-    "alreadyReplaced": "Ein Task-Manager-Ersatz oder Pfadfilter ist bereits konfiguriert; deaktivieren Sie es in dem Tool, das es zuerst festgelegt hat, da Argus es nicht überschreibt",
+    "alreadyReplaced": "Ein Task-Manager-Ersatz oder Pfadfilter ist bereits konfiguriert; deaktivieren Sie es in dem Tool, das es zuerst festgelegt hat, da Atlas Task Manager es nicht überschreibt",
     "changedBeforeEnable": "Ein anderes Programm hat die Konfiguration vor der Aktivierung geändert; der Vorgang wurde gestoppt",
     "restoreIncomplete": "{error}; die Wiederherstellung wurde nicht abgeschlossen: {recovery}",
     "changedAfterWrite": "Die Konfiguration hat sich nach dem Schreiben geändert und der Wiederherstellungsdatensatz wurde beibehalten; überprüfen Sie den Ersatzstatus",
     "commitFailed": "Der Aktivierungsdatensatz konnte nicht abgeschlossen werden: {error}; {recovery}",
     "restoredOriginal": "Die ursprünglichen Einstellungen wurden wiederhergestellt",
-    "modified": "Ein anderes Programm hat die Konfiguration geändert. Argus überschreibt sie nicht; der Wiederherstellungsdatensatz bleibt erhalten",
+    "modified": "Ein anderes Programm hat die Konfiguration geändert. Atlas Task Manager überschreibt sie nicht; der Wiederherstellungsdatensatz bleibt erhalten",
     "changedBeforeRestore": "Die Konfiguration wurde vor der Wiederherstellung erneut geändert. Der Vorgang wurde gestoppt",
     "verifyFailed": "Überprüfung nach Wiederherstellung fehlgeschlagen; es wurden keine Wiederherstellungsdateien gelöscht"
   },
   "sensorSetup": {
     "busy": "Die Einrichtung des Kernel-Sensors ist im Gange. Warten Sie, bis der aktuelle Vorgang abgeschlossen ist.",
-    "serviceRequired": "Installieren oder aktualisieren Sie den privilegierten Dienst Argus und starten Sie ihn unter „Berechtigungen“, bevor Sie Kernelsensoren aktivieren.",
+    "serviceRequired": "Installieren oder aktualisieren Sie den privilegierten Dienst Atlas Task Manager und starten Sie ihn unter „Berechtigungen“, bevor Sie Kernelsensoren aktivieren.",
     "download": "Das offizielle PawnIO-Installationsprogramm konnte nicht heruntergeladen werden. Überprüfen Sie die Netzwerkverbindung oder installieren Sie es von der PawnIO-Website und versuchen Sie es erneut.",
     "packageInvalid": "Die Größe oder SHA-256-Prüfsumme des PawnIO-Installationsprogramms stimmt nicht mit dem erwarteten Wert überein. Die Installation wurde gestoppt.",
     "signatureInvalid": "Windows konnte die Signatur des PawnIO-Installationsprogramms nicht überprüfen. Die Installation wurde gestoppt.",
@@ -283,12 +283,12 @@
   },
   "admin": {
     "development": "Die dauerhafte Administratorautorisierung ist beim Hot-Reload der Entwicklung nicht verfügbar. Verwenden Sie einen Release-Build.",
-    "outdated": "Die Startkopie für den Administratorbetrieb muss aktualisiert werden. Beenden Sie Argus, öffnen Sie die neue Programmdatei und klicken Sie auf „Berechtigung reparieren“.",
+    "outdated": "Die Startkopie für den Administratorbetrieb muss aktualisiert werden. Beenden Sie Atlas Task Manager, öffnen Sie die neue Programmdatei und klicken Sie auf „Berechtigung reparieren“.",
     "standardAccount": "Dieses Konto hat keine Administratoridentität, daher ist der automatische Administratorstart nicht verfügbar. Der privilegierte Dienst kann unterstützte Verwaltungsaktionen ausführen.",
-    "fallback": "Der automatische Administratorstart wurde nicht abgeschlossen. Argus läuft mit Standardrechten. Verwenden Sie „Berechtigung reparieren“ in den Einstellungen.",
+    "fallback": "Der automatische Administratorstart wurde nicht abgeschlossen. Atlas Task Manager läuft mit Standardrechten. Verwenden Sie „Berechtigung reparieren“ in den Einstellungen.",
     "notReady": "Die Administrator-Startautorisierung ist nicht bereit.",
     "taskRejected": "Die Windows-Aufgabenplanung konnte die Administratorstart-Aufgabe nicht erstellen, möglicherweise wegen des Schutzes einer Sicherheitssoftware. Lassen Sie den Vorgang im Schutzprotokoll zu und versuchen Sie es erneut; fehlt ein passender Eintrag, stellen Sie das Argus-Diagnoseprotokoll bereit.",
-    "revokedRestartFailed": "Die Freigabe für den Administratorstart wurde widerrufen. Dieser Prozess hat weiterhin Administratorrechte. Argus beenden und erneut öffnen, um es mit Standardrechten auszuführen."
+    "revokedRestartFailed": "Die Freigabe für den Administratorstart wurde widerrufen. Dieser Prozess hat weiterhin Administratorrechte. Atlas Task Manager beenden und erneut öffnen, um es mit Standardrechten auszuführen."
   },
   "security": {
     "target": {

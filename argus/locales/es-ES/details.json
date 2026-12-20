@@ -100,10 +100,10 @@
   "gpuDedicated": "Memoria dedicada de GPU",
   "gpuShared": "Memoria compartida de GPU",
   "powerTrend": "{level} · tendencia: {trend}",
-  "netNeedsAdmin": "Ejecute Argus como administrador para ver",
+  "netNeedsAdmin": "Ejecute Atlas Task Manager como administrador para ver",
   "threads": "Subprocesos",
   "handles": "Identificadores",
-  "noAccess": "Los permisos actuales no permiten leer la línea de comandos ni los datos del usuario. Pruebe a ejecutar Argus como administrador.",
+  "noAccess": "Los permisos actuales no permiten leer la línea de comandos ni los datos del usuario. Pruebe a ejecutar Atlas Task Manager como administrador.",
   "product": "Producto",
   "version": "Versión",
   "copy": {

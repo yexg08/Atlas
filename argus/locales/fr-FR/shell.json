@@ -93,11 +93,11 @@
     "holdHint": "Maintenez Ctrl enfoncée sur les pages Processus et Performances pour suspendre brièvement",
     "interval": "Actualisation toutes les {seconds} s",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nCliquez pour voir les nouveautés de cette version ; faites un clic droit pour copier le numéro de version"
+    "versionHint": "Atlas Task Manager {version} · {build}\nCliquez pour voir les nouveautés de cette version ; faites un clic droit pour copier le numéro de version"
   },
   "star": {
-    "title": "Attribuer une étoile à Argus sur GitHub",
-    "body": "Argus est gratuit et open source. Une étoile sur GitHub aide d’autres personnes à le découvrir et encourage son développement.",
+    "title": "Attribuer une étoile à Atlas Task Manager sur GitHub",
+    "body": "Atlas Task Manager est gratuit et open source. Une étoile sur GitHub aide d’autres personnes à le découvrir et encourage son développement.",
     "open": "Ajouter une étoile sur GitHub",
     "quiet": "Ne plus rappeler",
     "off": "Le rappel d’étoile est désactivé. Il peut être réactivé dans les paramètres.",

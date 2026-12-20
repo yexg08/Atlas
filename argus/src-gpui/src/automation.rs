@@ -393,7 +393,7 @@ fn unreachable_reason(identifier: &str, code: u32) -> String {
         2 => "Argus is not running. Start Argus, then try again.".to_owned(),
         121 | 231 | 1460 => "Argus is busy answering another request. Try again.".to_owned(),
         5 | 109 | 232 | 233 => "Argus did not answer: it answers only programs of the same Windows user that are not sandboxed. Start the AI client as that user, outside any sandbox.".to_owned(),
-        code => format!("Argus could not be reached (system error {code})."),
+        code => format!("Atlas Task Manager could not be reached (system error {code})."),
     }
 }
 
