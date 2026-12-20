@@ -332,15 +332,17 @@ impl Render for AtlasHome {
                 if self.integration.can_recover {
                     body = body.child(div().text_sm().text_color(muted).child("Cierra los módulos antes de recuperar la versión anterior."));
                     #[cfg(windows)]
-                    body = body.child(div().id("recover-previous").role(Role::Button).tab_index(0).cursor_pointer()
-                        .px_3().py_2().rounded(px(6.)).border_1().border_color(line).child("Recuperar versión anterior")
-                        .on_click(cx.listener(|view, _, _, cx| {
-                            match request_recovery() {
-                                Ok(true) => cx.quit(),
-                                Ok(false) => {},
-                                Err(error) => { view.status = error.to_string(); cx.notify(); }
-                            }
-                        })));
+                    {
+                        body = body.child(div().id("recover-previous").role(Role::Button).tab_index(0).cursor_pointer()
+                            .px_3().py_2().rounded(px(6.)).border_1().border_color(line).child("Recuperar versión anterior")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                match request_recovery() {
+                                    Ok(true) => cx.quit(),
+                                    Ok(false) => {},
+                                    Err(error) => { view.status = error.to_string(); cx.notify(); }
+                                }
+                            })));
+                    }
                 }
             }
             Section::WhatsNew => {
