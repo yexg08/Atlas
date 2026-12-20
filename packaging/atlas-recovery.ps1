@@ -92,9 +92,9 @@ try {
             try {
                 $integrations = Join-Path $current.Directory 'atlas-integrations.ps1'
                 $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
-                $result = Start-Process $powershell -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $integrations + '" -Mode RemoveUpdates') -WindowStyle Hidden -Wait -PassThru
-                if ($result.ExitCode -ne 0) { Write-Warning 'Could not remove the automatic Atlas update task.' }
-            } catch { Write-Warning 'Could not remove the automatic Atlas update task.' }
+                $result = Start-Process $powershell -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $integrations + '" -Mode RestoreLegacyIntegration') -WindowStyle Hidden -Wait -PassThru
+                if ($result.ExitCode -ne 0) { Write-Warning 'Could not restore the legacy Atlas integrations.' }
+            } catch { Write-Warning 'Could not restore the legacy Atlas integrations.' }
         }
     } finally { if ($locked) { $mutex.ReleaseMutex() }; $mutex.Dispose() }
 } finally { $key.Dispose(); $hive.Dispose() }

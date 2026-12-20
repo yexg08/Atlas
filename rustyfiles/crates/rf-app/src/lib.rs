@@ -41,6 +41,7 @@ mod bench_view;
 #[cfg(windows)]
 mod fast_start;
 mod brand;
+mod ui_font;
 mod settings_transfer;
 mod donate;
 mod ferry;
@@ -51,6 +52,7 @@ mod hd_history;
 mod downloads_view;
 mod archive_dialog;
 mod new_folders;
+mod tc_confirm;
 mod archive_view;
 mod bookmarks;
 mod bulk_rename;
@@ -71,6 +73,8 @@ mod fluent_menu;
 mod flyout;
 #[cfg(windows)]
 mod glass;
+#[cfg(windows)]
+mod clip_panel;
 #[cfg(windows)]
 mod glass_watch;
 mod liquid;
@@ -108,6 +112,7 @@ mod organizer;
 mod picker;
 mod nav_touch;
 mod ui_stall;
+mod settings_find;
 mod places;
 mod settings;
 mod settings_merge;
@@ -643,6 +648,10 @@ fn open_main_window_handle(
         let _ = atlas_runtime::request_background_updates();
     }
     activate_main_services(cx);
+    // (a window coming up while none is open is a start for the star and coffee strips' count, also when no process started for it)
+    if !workspace::any_main_window(cx) {
+        installer::count_window_from_none(cx);
+    }
     let (bounds, display_id) = match bounds {
         Some(bounds) => (bounds, None),
         None => {
@@ -1790,6 +1799,8 @@ pub fn main() {
                     let _ = cx.update(|cx| {
                         open_main_window(first, None, None, cx);
                         start_mark("window opened");
+                        // a new install: one question in this window, nothing taken over without it
+                        installer::ask_first_start(cx);
                 fast_start::remember(cx);
                     });
                 })
@@ -1891,6 +1902,7 @@ pub fn main() {
         if !elevated_one_shot {
             background::init(cx);
         }
+        last_window::start_gpu_log();
         quick_search::init(cx);
         usb_hotkey::init(cx);
         // GPUI would quit by itself when the last window closes (QuitMode::Default on Windows):

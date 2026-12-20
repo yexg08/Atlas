@@ -139,6 +139,16 @@ jobs:
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               cargo test --release --locked --target-dir $target -p rf-win --lib default_fm -- --test-threads=1
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p rf-win --lib cliphist
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p rf-core --lib treecompare
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p rf-core --lib cliphist
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p rf-app --lib disk_dupes::tests
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              cargo test --release --locked --target-dir $target -p rf-app --lib atlas_catalog_contains_only_pinned_downloads
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
               $files = @('atlas.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll')
             }
             'updater' {

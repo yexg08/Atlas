@@ -99,6 +99,13 @@ pub fn remove_archive_verbs(classes_root: &str) -> bool {
     removed
 }
 
+/// The classes another program's handler is looked for in, and what the backup calls each one's two values. `Directory` is a
+/// folder on a disk; `Drive` is a drive itself, and a program that registers for folders registers for it too (Discord, 2026-12-18:
+/// File Pilot's `Drive\shell\open` stayed after `Directory` had been taken over (`default_fm::take_over_folders`), so `D:` and the folders programs open through it
+/// still went to an exe that was gone).
+pub const HANDLER_CLASSES: [(&str, &str, &str, &str); 2] =
+    [("Directory", "ShellDefault", "OpenCommand", "Saved"), ("Drive", "DriveShellDefault", "DriveOpenCommand", "DriveSaved")];
+
 /// Where the other handler's values are kept while ours stand in their place (see [`take_over_folders`]).
 pub fn backup_key(classes_root: &str) -> String {
     format!(r"{}\{APP_KEY}\FolderHandlerBackup", software_root(classes_root))
@@ -106,23 +113,32 @@ pub fn backup_key(classes_root: &str) -> String {
 
 /// Puts back what [`take_over_folders`] replaced (nothing when it never ran).
 pub fn give_back_folders(classes_root: &str) {
-    let Ok(backup) = CURRENT_USER.open(backup_key(classes_root)) else { return };
-    if backup.get_string("Saved").is_err() {
-        return;
-    }
-    let (default, open) = (backup.get_string("ShellDefault").unwrap_or_default(), backup.get_string("OpenCommand").unwrap_or_default());
-    if let Ok(base) = CURRENT_USER.create(classes_root) {
-        if open.is_empty() {
-            let _ = base.remove_tree(r"Directory\shell\open");
-        } else if let Ok(k) = base.create(r"Directory\shell\open\command") {
-            let _ = k.set_string("", &open);
-            let _ = k.remove_value("DelegateExecute");
+    let backup = CURRENT_USER.open(backup_key(classes_root)).ok();
+    for (class, default_name, open_name, saved_name) in HANDLER_CLASSES {
+        if !ours(classes_root, &format!(r"{class}\shell\open")) { continue; }
+        let saved = backup.as_ref().filter(|key| key.get_string(saved_name).is_ok());
+        let open = saved.and_then(|key| key.get_string(open_name).ok()).unwrap_or_default();
+        if let Ok(base) = CURRENT_USER.create(classes_root) {
+            if let Ok(key) = base.create(format!(r"{class}\shell\open\command")) {
+                let _ = if open.is_empty() { key.remove_value("") } else { key.set_string("", &open) };
+                if key.get_string("DelegateExecute").is_ok_and(|value| value.is_empty()) {
+                    if let Some(delegate) = saved.and_then(|backup| backup.get_string(&format!("{saved_name}Delegate")).ok()) {
+                        let _ = key.set_string("DelegateExecute", &delegate);
+                    } else {
+                        let _ = key.remove_value("DelegateExecute");
+                    }
+                }
+            }
+            if let Some(saved) = saved
+                && let Ok(shell) = base.create(format!(r"{class}\shell"))
+                && shell.get_string("").is_ok_and(|value| value == "open")
+            {
+                let default = saved.get_string(default_name).unwrap_or_default();
+                let _ = if default.is_empty() { shell.remove_value("") } else { shell.set_string("", &default) };
+            }
         }
-        if let Ok(shell) = base.create(r"Directory\shell") {
-            let _ = if default.is_empty() { shell.remove_value("") } else { shell.set_string("", &default) };
-        }
     }
-    let _ = CURRENT_USER.remove_tree(backup_key(classes_root));
+    if backup.is_some() { let _ = CURRENT_USER.remove_tree(backup_key(classes_root)); }
 }
 
 /// Removes our overrides (the system defaults under HKLM take over again), and gives another program's folder handler back when we
@@ -166,7 +182,7 @@ pub fn disable(classes_root: &str) -> anyhow::Result<()> {
             let _ = base.remove_tree(format!(r"{clsid}\shell\open"));
         }
     }
-    if ours(classes_root, r"Directory\shell\open") { give_back_folders(classes_root); }
+    give_back_folders(classes_root);
     remove_archive_verbs(classes_root);
     unregister_app(classes_root);
     Ok(())

@@ -17,6 +17,8 @@
     "Aislamiento de los diálogos Abrir y Guardar de Atlas Files respecto a la instalación original de RustyFiles."
   ],
   "2.0.3": [
-    "Búsqueda automática de actualizaciones al abrir Atlas Files o Atlas Task Manager y cada 30 minutos sin abrir el centro de Atlas."
+    "Búsqueda automática de actualizaciones al abrir Atlas Files o Atlas Task Manager y cada 30 minutos sin abrir el centro de Atlas.",
+    "Atlas Files incorpora las mejoras revisadas de RustyFiles 1.3.1: comparación de carpetas, Dock, búsqueda en ajustes, mejoras de rendimiento y correcciones de gestión de archivos.",
+    "Historial de portapapeles opcional, limitado a la memoria y a permisos normales, con mayor protección de los formatos privados."
   ]
 }

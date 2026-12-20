@@ -88,6 +88,26 @@ try {
     Assert-True $failed 'Non-text debugger should be preserved'
     Restore-Manager
     Assert-True ((Get-Value $machine $ifeoPath 'Debugger').Kind -eq 'DWord') 'Unsupported debugger type changed'
+    $drive = 'Software\Classes\Drive\shell\open\command'
+    $driveShell = 'Software\Classes\Drive\shell'
+    $driveBackup = 'Software\AtlasFiles\FolderHandlerBackup'
+    $atlasDrive = New-Text ('"' + (Join-Path $directory 'rustyfiles.exe') + '" "%1"')
+    Set-Value $user $drive '' $atlasDrive
+    Set-Value $user $drive 'DelegateExecute' (New-Text '')
+    Set-Value $user $driveShell '' (New-Text 'open')
+    Set-Value $user $driveBackup 'DriveSaved' (New-Text '1')
+    Set-Value $user $driveBackup 'DriveOpenCommand' $foreignManager
+    Set-Value $user $driveBackup 'DriveShellDefault' (New-Text 'custom')
+    Set-Value $user $driveBackup 'DriveSavedDelegate' (New-Text '{old-delegate}')
+    Set-Value $user $driveBackup 'Saved' (New-Text '1')
+    Restore-DriveIntegration $user $directory
+    Assert-True (Test-Value (Get-Value $user $drive '') $foreignManager) 'Legacy recovery lost the drive handler'
+    Assert-True (Test-Value (Get-Value $user $drive 'DelegateExecute') (New-Text '{old-delegate}')) 'Legacy recovery lost the drive delegate'
+    Assert-True (Test-Value (Get-Value $user $driveShell '') (New-Text 'custom')) 'Legacy recovery lost the drive shell default'
+    Assert-True ((Get-Value $user $driveBackup 'Saved').Text -eq '1') 'Directory recovery record was removed'
+    Set-Value $user $drive '' $laterManager
+    Restore-DriveIntegration $user $directory
+    Assert-True (Test-Value (Get-Value $user $drive '') $laterManager) 'Legacy recovery modified a foreign drive handler'
     Write-Host 'Atlas integration fixtures passed.'
 } finally {
     $user.Dispose()

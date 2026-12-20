@@ -722,23 +722,10 @@ fn forget_in(map: &mut HashMap<String, Use>, picks: &mut Picks, key: Option<&str
 // ---------------------------------------------------------------------------------------------
 // Matching and ranking (pure)
 
-/// Lower case without Turkish / accented letters' marks: "Şarkı" and "sarki" match.
+/// Lower case without Turkish / accented letters' marks, through the shared search folding:
+/// "Şarkı" and "sarki" match, and an Arabic name folds the way the folder filter folds it.
 pub fn fold(s: &str) -> String {
-    s.chars()
-        .flat_map(char::to_lowercase)
-        .filter(|c| *c != '\u{307}')
-        .map(|c| match c {
-            'ş' => 's',
-            'ğ' => 'g',
-            'ü' | 'û' => 'u',
-            'ö' => 'o',
-            'ç' => 'c',
-            'ı' | 'î' => 'i',
-            'â' | 'á' | 'à' | 'ä' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            c => c,
-        })
-        .collect()
+    rf_core::entry::fold_search(s)
 }
 
 /// How well `name` matches the folded query `q`: whole name, start, start of a word, anywhere.
@@ -934,6 +921,31 @@ fn direct_web_url(query: &str) -> Option<String> {
     Some(url)
 }
 
+/// `%NAME%` replaced by that environment variable's value; a name that is not set stays as written, and so does a lone `%`.
+fn expand_percent_vars(s: &str) -> std::borrow::Cow<'_, str> {
+    if !s.contains('%') {
+        return std::borrow::Cow::Borrowed(s);
+    }
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(start) = rest.find('%') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        match after.find('%').map(|end| (end, std::env::var(&after[..end]))) {
+            Some((end, Ok(value))) if end > 0 => {
+                out.push_str(&value);
+                rest = &after[end + 1..];
+            }
+            _ => {
+                out.push('%');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    std::borrow::Cow::Owned(out)
+}
+
 /// Resolve a complete drive path directly, even when it has not been indexed.
 fn direct_file_path(query: &str) -> Option<Item> {
     let query = query.trim();
@@ -941,7 +953,9 @@ fn direct_file_path(query: &str) -> Option<Item> {
     let query = query.strip_prefix('"').and_then(|path| path.strip_suffix('"'))
         .or_else(|| query.strip_prefix('\'').and_then(|path| path.strip_suffix('\'')))
         .unwrap_or(query);
-    let path = Path::new(query);
+    // "%appdata%" and "%temp%\logs" are paths too, as in Win+R and the address bar (Discord, 2026-12-17: they went to the web search)
+    let query = expand_percent_vars(query);
+    let path = Path::new(&*query);
     // A popup has no current folder to resolve relative paths against. A pasted network share
     // can stall on an offline server, so only drive paths are looked up here.
     if !path.is_absolute() || !matches!(path.components().next(), Some(std::path::Component::Prefix(p)) if matches!(p.kind(), std::path::Prefix::Disk(_))) {
@@ -2170,6 +2184,21 @@ mod tests {
         assert!(missing.is_none());
         assert!(super::direct_file_path(r"sample image.png").is_none());
         assert!(super::direct_file_path(r"C:sample image.png").is_none());
+    }
+
+    #[test]
+    fn a_path_written_with_an_environment_variable_is_found() {
+        let root = std::env::var("SystemRoot").unwrap();
+        let found = super::direct_file_path("%systemroot%").unwrap();
+        assert_eq!(found.target, Target::Path { path: std::path::PathBuf::from(&root), dir: true });
+        let inside = super::direct_file_path(r" %SystemRoot%\System32 ").unwrap();
+        assert_eq!(inside.target, Target::Path { path: std::path::Path::new(&root).join("System32"), dir: true });
+        // a name that is not set, a lone sign and a percent in a plain search stay as they were typed
+        assert_eq!(super::expand_percent_vars(r"%no such name here%\a"), r"%no such name here%\a");
+        assert_eq!(super::expand_percent_vars("100% done"), "100% done");
+        assert_eq!(super::expand_percent_vars("%%"), "%%");
+        assert!(super::direct_file_path(r"%no such name here%\a").is_none());
+        assert!(super::direct_file_path("50% off").is_none());
     }
 
     #[test]

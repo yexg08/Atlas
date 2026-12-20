@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidateSet('Configure','LaunchSetup','TaskManager','ConfigureUpdates','RemoveUpdates','FilesRestore','FilesJournalRestore','Restore','Library')][string]$Mode = 'Configure',
+    [ValidateSet('Configure','LaunchSetup','TaskManager','ConfigureUpdates','RestoreLegacyIntegration','FilesRestore','FilesJournalRestore','Restore','Library')][string]$Mode = 'Configure',
     [switch]$Initial,
     [switch]$Enable
 )
@@ -138,11 +138,37 @@ function Restore-UserFiles($Hive, [string]$Directory) {
         $value = Get-Value $Hive $entry.Path ''
         if ($value -and $value.Text -ieq $entry.Command) { $managed = $true; break }
     }
+    $drive = Get-Value $Hive 'Software\Classes\Drive\shell\open\command' ''
+    if ($drive -and $drive.Text -ieq ('"' + (Join-Path $Directory 'rustyfiles.exe') + '" "%1"')) { $managed = $true }
     if (-not $managed) { return }
     if (Read-Record $Hive 'FilesPrevious') { Restore-Files $Hive $Directory }
     $result = Start-Process -FilePath (Join-Path $Directory 'rustyfiles.exe') -ArgumentList '--atlas-default-disable' -WindowStyle Hidden -Wait -PassThru
     if ($result.ExitCode -ne 0) { throw 'No se pudo retirar el explorador predeterminado de Atlas.' }
 }
+function Restore-DriveIntegration($Hive, [string]$Directory) {
+    $path = 'Software\Classes\Drive\shell\open\command'
+    $shell = 'Software\Classes\Drive\shell'
+    $backup = 'Software\AtlasFiles\FolderHandlerBackup'
+    $expected = '"' + (Join-Path $Directory 'rustyfiles.exe') + '" "%1"'
+    $current = Get-Value $Hive $path ''
+    if (-not $current -or $current.Text -ine $expected) { return }
+    $saved = Get-Value $Hive $backup 'DriveSaved'
+    $previous = if ($saved) { Get-Value $Hive $backup 'DriveOpenCommand' }
+    $default = if ($saved) { Get-Value $Hive $backup 'DriveShellDefault' }
+    $delegate = if ($saved) { Get-Value $Hive $backup 'DriveSavedDelegate' }
+    foreach ($value in @($previous,$default,$delegate)) { Assert-RestorableValue $value }
+    if (Test-Value (Get-Value $Hive $path 'DelegateExecute') (New-Text '')) {
+        Set-Value $Hive $path 'DelegateExecute' $delegate
+    }
+    if ($saved -and (Test-Value (Get-Value $Hive $shell '') (New-Text 'open'))) {
+        Set-Value $Hive $shell '' $(if ($default -and $default.Text) { $default })
+    }
+    Set-Value $Hive $path '' $(if ($previous -and $previous.Text) { $previous })
+    foreach ($name in @('DriveSaved','DriveOpenCommand','DriveShellDefault','DriveSavedDelegate')) {
+        Set-Value $Hive $backup $name $null
+    }
+}
+
 function Get-FilesDescription($Hive) {
     foreach ($class in @('Directory','Folder')) {
         $root = "Software\Classes\$class\shell"
@@ -435,7 +461,20 @@ try {
         if (-not $elevated) { throw 'Administrator rights required' }
         switch ($Mode) {
             'ConfigureUpdates' { Register-AtlasUpdateTask (Get-DesktopUser).Sid }
-            'RemoveUpdates' { Remove-AtlasUpdateTasks }
+            'RestoreLegacyIntegration' {
+                $registered = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Atlas'
+                $version = (Get-Value $machine $registered 'DisplayVersion').Text
+                $directory = (Get-Value $machine $registered 'InstallLocation').Text
+                if ($version -notmatch '^\d+\.\d+\.\d+$' -or [version]$version -ge [version]'2.0.3' -or $directory -ine (Join-Path $root "app-$version")) { throw 'Unexpected legacy installation' }
+                try {
+                    foreach ($sid in [Microsoft.Win32.Registry]::Users.GetSubKeyNames() | Where-Object { $_ -match '^S-1-(5-21|12-1)-(\d+-){3}\d+$' }) {
+                        $hive = [Microsoft.Win32.Registry]::Users.OpenSubKey($sid, $true)
+                        if ($hive) {
+                            try { Restore-DriveIntegration $hive $directory } finally { $hive.Dispose() }
+                        }
+                    }
+                } finally { Remove-AtlasUpdateTasks }
+            }
             'LaunchSetup' { Start-UserConfiguration (Get-DesktopUser).Sid 'Configure' }
             'TaskManager' {
                 $mutex = New-Object Threading.Mutex($false, 'Global\AtlasDefaultTaskManager')
@@ -456,6 +495,8 @@ try {
                             $value = Get-Value $hive $entry.Path ''
                             if ($value -and $value.Text -ieq $entry.Command) { $managed = $true; break }
                         }
+                        $drive = Get-Value $hive 'Software\Classes\Drive\shell\open\command' ''
+                        if ($drive -and $drive.Text -ieq ('"' + (Join-Path $application 'rustyfiles.exe') + '" "%1"')) { $managed = $true }
                     } finally { $hive.Dispose() }
                     if ($managed) { Start-UserConfiguration $sid 'FilesRestore' }
                 }
