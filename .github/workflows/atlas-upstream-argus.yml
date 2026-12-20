@@ -1,0 +1,127 @@
+name: Monitor Argus upstream
+
+on:
+  schedule:
+    - cron: '43 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Prepare and validate without applying the candidate
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-upstream-rustyfiles
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      ready: ${{ steps.prepare.outputs.ready }}
+      atlas_head: ${{ steps.prepare.outputs.atlas_head }}
+      patch_sha: ${{ steps.prepare.outputs.patch_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test upstream import policy
+        run: python packaging/test-sync-rustyfiles.py
+      - name: Compare stable upstream release
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python packaging/sync-rustyfiles.py --component argus --output upstream-report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: argus-upstream-report
+          path: |
+            upstream-report/report.json
+            upstream-report/upstream.patch
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.prepare.outputs.ready == 'true'
+        with:
+          name: argus-upstream-candidate
+          path: upstream-report/candidate.patch
+          if-no-files-found: error
+          retention-days: 7
+
+  validate:
+    needs: prepare
+    if: needs.prepare.outputs.ready == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 120
+    env:
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 8
+      CARGO_BUILD_JOBS: 2
+      PATCH_SHA: ${{ needs.prepare.outputs.patch_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: argus-upstream-candidate
+          path: upstream-candidate
+      - name: Validate candidate identity and apply
+        shell: pwsh
+        run: |
+          if ((Get-FileHash upstream-candidate/candidate.patch -Algorithm SHA256).Hash -ine $env:PATCH_SHA) { throw 'Candidate digest mismatch' }
+          git apply --index --whitespace=nowarn upstream-candidate/candidate.patch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Audit dependencies
+        shell: pwsh
+        run: python packaging/audit-dependencies.py --output dependency-audit.json
+      - name: Configure Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --no-self-update
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup default 1.100.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build and test Atlas Task Manager
+        shell: pwsh
+        working-directory: argus
+        run: |
+          cargo build --release --locked -p argus --bin argus
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --release --locked -p argus-core --lib rules
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+  apply:
+    needs: [prepare, validate]
+    if: needs.prepare.outputs.ready == 'true' && (github.event_name == 'schedule' || inputs.dry_run == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      PATCH_SHA: ${{ needs.prepare.outputs.patch_sha }}
+      ATLAS_HEAD: ${{ needs.prepare.outputs.atlas_head }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: argus-upstream-candidate
+          path: upstream-candidate
+      - name: Commit verified candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$ATLAS_HEAD" ]] || { echo 'Atlas changed since validation; the next run must re-evaluate.'; exit 1; }
+          printf '%s  %s\n' "$PATCH_SHA" upstream-candidate/candidate.patch | sha256sum -c -
+          git apply --index --whitespace=nowarn upstream-candidate/candidate.patch
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          version=$(python -c 'import json;print(json.load(open("packaging/argus-upstream.json"))["version"])')
+          git commit -m "chore: integrate validated Argus $version"
+          git push origin HEAD:main

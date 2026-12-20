@@ -1786,6 +1786,13 @@ impl Engine {
     /// Desktop Duplication with the display-affinity exclusion from now on: the flag goes on every window of ours that must stay out of the
     /// picture BEFORE any capture is made, and the sessions (if there are any) are closed. `fell_back`: a session was in use and failed.
     fn use_affinity(&mut self, why: &str, fell_back: bool, failure: bool) {
+        if super::session_only() {
+            self.fail_all(why);
+            self.mons.clear();
+            self.mode = CaptureMode::Off;
+            set_mode(CaptureMode::Off);
+            return;
+        }
         if fell_back {
             log::info!("glass: the capture session failed ({why}); falling back to Desktop Duplication, rustyfiles windows are hidden from screenshots and recordings");
         } else {
@@ -1877,6 +1884,7 @@ impl Engine {
                 None => return,
             }
         }
+        if super::session_only() { return; }
         let Some(luid) = self.gfx.as_ref().map(|g| g.luid) else { return };
         match unsafe { Monitor::open(hmon, luid) } {
             Ok(m) => {

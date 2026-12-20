@@ -215,6 +215,11 @@ pub static SURFACE_OPACITY: Setting = Setting {
     default: 0,
 };
 
+pub static GLASS_FROST: Setting = Setting { key: "atlasAppearance.glassFrost", range: 0..=100, default: 52 };
+pub static GLASS_TINT: Setting = Setting { key: "atlasAppearance.glassTint", range: 0..=100, default: 50 };
+pub static GLASS_REFRACTION: Setting = Setting { key: "atlasAppearance.glassRefraction", range: 0..=100, default: 67 };
+pub static GLASS_SATURATION: Setting = Setting { key: "atlasAppearance.glassSaturation", range: 0..=100, default: 62 };
+
 pub fn material(prefs: &Prefs) -> gpui_kit::WindowBackgroundAppearance {
     use gpui_kit::WindowBackgroundAppearance::*;
     let selected = prefs.get::<String>(MATERIAL, "system".into());
@@ -227,9 +232,59 @@ pub fn material(prefs: &Prefs) -> gpui_kit::WindowBackgroundAppearance {
     }
 }
 
+#[cfg(windows)]
+thread_local! { static LAST_GLASS: std::cell::Cell<Option<(isize, gpui_kit::WindowBackgroundAppearance, bool)>> = const { std::cell::Cell::new(None) }; }
+
 pub fn apply_material(prefs: &Prefs, window: &mut Window) {
+    #[cfg(windows)]
+    LAST_GLASS.with(|last| last.set(None));
     window.set_background_appearance(material(prefs));
 }
+
+#[cfg(windows)]
+pub fn glass_material(prefs: &Prefs, window: &mut Window, dark: bool) -> gpui_kit::WindowBackgroundAppearance {
+    use gpui_kit::WindowBackgroundAppearance::*;
+    let hwnd = crate::shell::hwnd_of(window).0 as isize;
+    let selected = prefs.get::<String>(MATERIAL, "system".into()) == "hyperglass";
+    if hwnd == 0 { return material(prefs); }
+    let state = rf_glass::state(hwnd);
+    if !selected || !crate::platform::supports_backdrop() {
+        LAST_GLASS.with(|last| last.set(None));
+        if state != rf_glass::GlassState::Off {
+            rf_glass::detach(hwnd);
+            window.set_background_appearance(material(prefs));
+        }
+        return material(prefs);
+    }
+    rf_glass::require_session_capture();
+    if !rf_glass::freeze_when_behind() { rf_glass::set_freeze_when_behind(true); }
+    let look = rf_glass::LookParams {
+        frost: GLASS_FROST.load(prefs) as f32,
+        tint: GLASS_TINT.load(prefs) as f32,
+        refraction: GLASS_REFRACTION.load(prefs) as f32,
+        saturation: GLASS_SATURATION.load(prefs) as f32,
+    };
+    if rf_glass::look() != look { rf_glass::set_look(look); }
+    if state == rf_glass::GlassState::Off {
+        let _ = rf_glass::attach(hwnd, dark);
+        rf_glass::set_freezable(hwnd, true);
+    }
+    let backdrop = if rf_glass::state(hwnd) == rf_glass::GlassState::Running { Transparent } else { material(prefs) };
+    LAST_GLASS.with(|last| {
+        let current = (hwnd, backdrop, dark);
+        if last.get() != Some(current) {
+            if state == rf_glass::GlassState::Running {
+                rf_glass::set_options(hwnd, rf_glass::GlassOptions::window(dark));
+            }
+            window.set_background_appearance(backdrop);
+            last.set(Some(current));
+        }
+    });
+    backdrop
+}
+
+#[cfg(not(windows))]
+pub fn glass_material(prefs: &Prefs, _window: &mut Window, _dark: bool) -> gpui_kit::WindowBackgroundAppearance { material(prefs) }
 
 pub fn accent(prefs: &Prefs, dark: bool) -> Option<gpui_kit::Hsla> {
     let selected = prefs.get::<String>(ACCENT, "system".into());

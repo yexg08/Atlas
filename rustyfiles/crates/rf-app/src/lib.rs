@@ -62,6 +62,8 @@ mod conflict_dialog;
 mod ctx_menu;
 mod nav_anim;
 mod disk_dupes;
+#[cfg(windows)]
+mod atlas_cleanup;
 mod disk_usage;
 #[cfg(windows)]
 pub mod dock;

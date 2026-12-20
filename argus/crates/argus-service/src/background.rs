@@ -22,6 +22,8 @@ const TIMEOUT: Duration = Duration::from_secs(2);
 
 trait Executor: Send + 'static {
     fn refresh(&mut self) -> u64;
+    fn rules_changed(&mut self, _rules: &[ProcessRule]) {}
+    fn retain_profiles(&mut self, _targets: &[Target]) {}
     fn apply(
         &mut self,
         rule: &ProcessRule,
@@ -37,9 +39,39 @@ struct ServiceExecutor {
     /// A service process that speaks another protocol. It refuses rules
     /// without running them, so they run here while it keeps running.
     outdated: Option<u32>,
+    profiles: HashMap<(u32, ProcessBirthMs), (ProcessRule, argus_core::actions::ProfileState, argus_core::actions::ProfileState)>,
 }
 
 impl Executor for ServiceExecutor {
+    fn rules_changed(&mut self, rules: &[ProcessRule]) {
+        self.profiles.retain(|&(pid, birth), (old, before, applied)| {
+            let unchanged = rules.iter().any(|rule| rule.enabled && rule.id == old.id && rule.name == old.name && rule.priority == old.priority && rule.efficiency == old.efficiency && rule.cpu_sets == old.cpu_sets);
+            if !unchanged && argus_core::actions::restore_profile(pid, birth, *before, *applied).is_err() {
+                argus_core::diagnostics::warn("automatic process profile restoration skipped", "process changed or unavailable");
+            }
+            unchanged
+        });
+    }
+
+    fn retain_profiles(&mut self, targets: &[Target]) {
+        if self.profiles.is_empty() { return; }
+        self.profiles.retain(|key, _| targets.iter().any(|target| *key == (target.pid, target.created)));
+    }
+
+    fn apply(&mut self, rule: &ProcessRule, pid: u32, created: ProcessBirthMs) -> Result<(), ActionError> {
+        let key = (pid, created);
+        let before = argus_core::actions::profile_state(pid, created);
+        let result = self.apply_route(rule, pid, created);
+        if result.is_ok() {
+            if let (Some(before), Some(after)) = (before, argus_core::actions::profile_state(pid, created)) {
+                if !after.matches_rule(before, rule) { self.profiles.remove(&key); return result; }
+                let baseline = self.profiles.get(&key).filter(|(_, _, applied)| *applied == before).map_or(before, |(_, baseline, _)| *baseline);
+                self.profiles.insert(key, (rule.clone(), baseline, after));
+            }
+        }
+        result
+    }
+
     fn refresh(&mut self) -> u64 {
         self.route = if self.elevated {
             Ok(None)
@@ -58,7 +90,10 @@ impl Executor for ServiceExecutor {
         }
     }
 
-    fn apply(
+}
+
+impl ServiceExecutor {
+    fn apply_route(
         &mut self,
         rule: &ProcessRule,
         pid: u32,
@@ -145,6 +180,7 @@ impl RuleRunner {
             pipe: crate::PIPE_NAME,
             route: Ok(None),
             outdated: None,
+            profiles: HashMap::new(),
         })
     }
 
@@ -168,6 +204,8 @@ impl RuleRunner {
                             control = state.1.wait(control).unwrap();
                         }
                         if control.stop {
+                            drop(control);
+                            executor.rules_changed(&[]);
                             return;
                         }
                         if let Some(pending) = control.pending.take() {
@@ -176,13 +214,14 @@ impl RuleRunner {
                         (control.rules.clone(), control.version)
                     };
                     if current != version {
+                        executor.rules_changed(&rules);
                         engine.set_rules((*rules).clone());
                         engine.reset_executor();
                         version = current;
                     }
                     if rules
                         .iter()
-                        .any(|r| r.enabled && (r.priority.is_some() || r.efficiency.is_some()))
+                        .any(|r| r.enabled && (r.priority.is_some() || r.efficiency.is_some() || r.cpu_sets.is_some()))
                     {
                         let identity = executor.refresh();
                         if previous_executor != Some(identity) {
@@ -190,6 +229,7 @@ impl RuleRunner {
                             previous_executor = Some(identity);
                         }
                     }
+                    executor.retain_profiles(&targets);
                     engine.apply_with(
                         targets.iter().map(|p| (p.pid, p.created, p.name.as_ref(), p.path.as_deref())),
                         |rule, pid, created| {
@@ -219,7 +259,7 @@ impl RuleRunner {
     pub fn set_rules(&self, rules: Vec<ProcessRule>) {
         let has_active = rules
             .iter()
-            .any(|r| r.enabled && (r.priority.is_some() || r.efficiency.is_some()));
+            .any(|r| r.enabled && (r.priority.is_some() || r.efficiency.is_some() || r.cpu_sets.is_some()));
         let mut control = self.shared.0.lock().unwrap();
         self.shared.2.store(has_active, Ordering::Release);
         control.rules = Arc::new(rules);
@@ -556,6 +596,7 @@ mod tests {
             pipe: Box::leak(name.into_boxed_str()),
             route: Ok(Some((service, handle))),
             outdated: None,
+            profiles: HashMap::new(),
         };
         // No action: applying it here changes nothing, and succeeds.
         let rule = ProcessRule {

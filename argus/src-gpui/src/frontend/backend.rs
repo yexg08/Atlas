@@ -798,6 +798,11 @@ impl Desktop {
         self.charts.timeline.push(&snapshot, self.interval as f64);
         self.charts.sensor_layout.observe(&snapshot.hardware);
         self.work.timeline_us += start.elapsed().as_micros() as u64;
+        if !self.options.test && self.hidden_since.is_none() && !self.paused {
+            for message in self.atlas_alerts.evaluate(&snapshot, &self.prefs, Instant::now()) {
+                self.notify_toast(widgets::ToastKind::Info, message);
+            }
+        }
         let previous = self.snapshot.replace(snapshot);
         if previous.is_none() {
             crate::startup_timeline::mark(crate::startup_timeline::Step::FirstSnapshotAccepted);

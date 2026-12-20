@@ -50,13 +50,14 @@ pub struct DupesView {
     /// Copies of these results went to the Recycle Bin (an empty list then says so, not "none found").
     moved: bool,
     _poll: Option<Task<()>>,
+    temporary_exclusions: Vec<PathBuf>,
 }
 
 impl EventEmitter<DiskEvent> for DupesView {}
 
 impl DupesView {
     pub fn new(parent: WeakEntity<DiskUsageView>) -> Self {
-        Self { parent, state: State::Idle, ticks: Vec::new(), rows: Vec::new(), scroll: UniformListScrollHandle::new(), note: None, checking: false, moved: false, _poll: None }
+        Self { parent, state: State::Idle, ticks: Vec::new(), rows: Vec::new(), scroll: UniformListScrollHandle::new(), note: None, checking: false, moved: false, _poll: None, temporary_exclusions: Vec::new() }
     }
 
     fn min_bytes(cx: &App) -> u64 {
@@ -66,7 +67,9 @@ impl DupesView {
     fn start(&mut self, cx: &mut Context<Self>) {
         if self.checking { return; }
         let Some((tree, under, folder)) = self.parent.upgrade().and_then(|p| p.read(cx).search_target()) else { return };
-        self.state = State::Searching { scan: DupScan::start(tree, under, Self::min_bytes(cx)), folder, started: Instant::now() };
+        let mut exclusions = cx.global::<crate::settings::Settings>().atlas_duplicate_exclusions.clone();
+        exclusions.extend(self.temporary_exclusions.iter().cloned());
+        self.state = State::Searching { scan: DupScan::start_excluding(tree, under, Self::min_bytes(cx), exclusions), folder, started: Instant::now() };
         self.note = None;
         self.moved = false;
         self.ticks.clear();
@@ -100,6 +103,56 @@ impl DupesView {
             }
         }));
         cx.notify();
+    }
+
+    fn pick_exclusion(&mut self, persistent: bool, cx: &mut Context<Self>) {
+        if self.checking || matches!(self.state, State::Searching { .. }) { return; }
+        let (tx, rx) = futures::channel::oneshot::channel();
+        rf_win::sta::run(move |owner| {
+            let _ = tx.send(rf_win::dialogs::pick(owner, "Excluir carpeta", rf_win::dialogs::Pick::Folder));
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Some(path)) = rx.await else { return };
+            let _ = this.update(cx, |v, cx| {
+                if persistent {
+                    crate::settings::update(cx, |s| {
+                        if !s.atlas_duplicate_exclusions.contains(&path) { s.atlas_duplicate_exclusions.push(path); }
+                    });
+                } else if !v.temporary_exclusions.contains(&path) { v.temporary_exclusions.push(path); }
+                v.state = State::Idle;
+                v.ticks.clear();
+                v.rows.clear();
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn exclusion_controls(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
+        let permanent = cx.global::<crate::settings::Settings>().atlas_duplicate_exclusions.clone();
+        let mut list = v_flex().gap_1().min_w_0()
+            .child(h_flex().gap_2().flex_wrap()
+                .child(btn("dup-exclude", p, "Excluir carpeta", false, true).on_click(cx.listener(|v, _, _, cx| v.pick_exclusion(true, cx))))
+                .child(btn("dup-exclude-once", p, "Solo esta búsqueda", false, true).on_click(cx.listener(|v, _, _, cx| v.pick_exclusion(false, cx)))));
+        for (i, path) in permanent.into_iter().enumerate() {
+            let remove = path.clone();
+            list = list.child(h_flex(). gap_2().min_w_0()
+                .child(div().flex_1().min_w_0().text_xs().text_ellipsis().overflow_hidden().child(path.to_string_lossy().into_owned()))
+                .child(div().id(("dup-remove-exclusion",i)).cursor_pointer().text_color(p.accent).child("Quitar")
+                    .on_click(cx.listener(move |v,_,_,cx| {
+                        crate::settings::update(cx, |s| s.atlas_duplicate_exclusions.retain(|p| p != &remove));
+                        v.state = State::Idle; v.ticks.clear(); v.rows.clear(); cx.notify();
+                    }))));
+        }
+        for (i, path) in self.temporary_exclusions.iter().enumerate() {
+            list = list.child(h_flex().gap_2().min_w_0()
+                .child(div().flex_1().min_w_0().text_xs().text_ellipsis().overflow_hidden().child(path.to_string_lossy().into_owned()))
+                .child(div().id(("dup-remove-temporary",i)).cursor_pointer().text_color(p.accent).child("Quitar")
+                    .on_click(cx.listener(move |v,_,_,cx| {
+                        if i < v.temporary_exclusions.len() { v.temporary_exclusions.remove(i); }
+                        v.state = State::Idle; v.ticks.clear(); v.rows.clear(); cx.notify();
+                    }))));
+        }
+        list
     }
 
     fn cancel(&mut self, cx: &mut Context<Self>) {
@@ -448,6 +501,7 @@ impl DupesView {
             .child(div().text_xs().text_color(p.text_tertiary).child(size_line))
             .child(div().text_xs().text_color(p.text_tertiary).child(t!("Karşılaştırmak için dosyalar okunur: büyük bir sürücüde bu biraz sürer.")))
             .when_some(self.note.clone(), |d, n| d.child(div().text_xs().text_color(p.text_secondary).child(n)))
+            .child(self.exclusion_controls(p, cx))
             .child(div().pt_2().child(btn("dup-find", p, t!("Kopyaları bul"), true, true).on_click(cx.listener(|v, _, _, cx| v.start(cx)))))
     }
 
@@ -509,7 +563,8 @@ impl DupesView {
             .child(div().text_sm().text_color(p.text).child(summary))
             .child(div().text_xs().text_color(p.text_tertiary).overflow_hidden().text_ellipsis().whitespace_nowrap().child(folder.to_string_lossy().into_owned()))
             .when(has, |d| d.child(div().text_xs().text_color(p.text_secondary).child(duplicate_warning())))
-            .child(actions);
+            .child(actions)
+            .when(idle, |d| d.child(self.exclusion_controls(p, cx)));
         let note = self.note.clone().map(|n| div().px_3().py_1().text_xs().text_color(p.text_secondary).border_b_1().border_color(p.divider).child(n));
         let body = if has {
             let pal = p;

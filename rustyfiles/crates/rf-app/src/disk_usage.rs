@@ -52,6 +52,8 @@ enum Tab {
     Usage,
     Duplicates,
     Extensions,
+    #[cfg(windows)]
+    Cleanup,
 }
 
 /// One drawn rectangle of the treemap.
@@ -72,6 +74,8 @@ pub struct DiskUsageView {
     tree: Option<Arc<DiskTree>>,
     tab: Tab,
     dupes: Option<Entity<crate::disk_dupes::DupesView>>,
+    #[cfg(windows)]
+    cleanup: Option<Entity<crate::atlas_cleanup::CleanupView>>,
     _dupes_sub: Option<Subscription>,
     cur: u32,
     metric: Metric,
@@ -103,6 +107,8 @@ impl DiskUsageView {
             tree: None,
             tab: Tab::Usage,
             dupes: None,
+            #[cfg(windows)]
+            cleanup: None,
             _dupes_sub: None,
             cur: 0,
             metric: Metric::Logical,
@@ -196,6 +202,11 @@ impl DiskUsageView {
                 DiskEvent::Delete(p) => cx.emit(DiskEvent::Delete(p.clone())),
             }));
             self.dupes = Some(view);
+        }
+        #[cfg(windows)]
+        if tab == Tab::Cleanup && self.cleanup.is_none() {
+            let me = cx.entity().downgrade();
+            self.cleanup = Some(cx.new(|_| crate::atlas_cleanup::CleanupView::new(me)));
         }
         self.tab = tab;
         self.refresh_extensions(cx);
@@ -556,6 +567,8 @@ impl Render for DiskUsageView {
             .child(tab_seg("t-usage", t!("Kullanım"), Tab::Usage))
             .child(tab_seg("t-dupes", t!("Kopyalar"), Tab::Duplicates))
             .child(tab_seg("t-extensions", t!("Uzantılar"), Tab::Extensions));
+        #[cfg(windows)]
+        let tabs = tabs.child(tab_seg("t-cleanup", "Limpieza", Tab::Cleanup));
         let summary = format!(
             "{} · {}",
             format::size(t.weight(cur, metric)),
@@ -592,6 +605,11 @@ impl Render for DiskUsageView {
                 .child(header)
                 .child(div().flex_1().min_h_0().child(d))
                 .into_any_element();
+        }
+
+        #[cfg(windows)]
+        if tab == Tab::Cleanup {
+            return v_flex().size_full().child(header).child(div().flex_1().min_h_0().children(self.cleanup.clone())).into_any_element();
         }
 
         if tab == Tab::Extensions {

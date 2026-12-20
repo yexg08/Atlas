@@ -15,6 +15,7 @@ STATE = Path("packaging/rustyfiles-upstream.json")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 TAG = re.compile(r"v?(\d+\.\d+\.\d+)")
 LOCALE = re.compile(r"crates/rf-app/locales/[A-Za-z][A-Za-z0-9-]*\.json")
+SUBTREE = "rustyfiles"
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 
 
@@ -64,21 +65,25 @@ def regular_locale_tree(revision, paths):
 
 def validate_locale_changes(paths):
     for relative in paths:
-        path = f"rustyfiles/{relative}"
+        path = f"{SUBTREE}/{relative}"
         before = json.loads(git("show", f"HEAD:{path}").stdout)
         after = json.loads(Path(path).read_bytes())
         if not isinstance(before, dict) or not isinstance(after, dict) or before.keys() != after.keys():
             return False
-        for key, value in after.items():
-            if not isinstance(value, str) or len(value) > 8000:
-                return False
-            if value != before[key]:
-                old = before[key]
-                if not isinstance(old, str) or sorted(PLACEHOLDER.findall(value)) != sorted(PLACEHOLDER.findall(old)):
-                    return False
-                if re.search(r"rustyfiles|https?://|file:|powershell|\.exe\b|[\x00-\x08\x0e-\x1f]", value, re.I):
-                    return False
+        if not valid_translation(before, after):
+            return False
     return True
+
+
+def valid_translation(before, after):
+    if isinstance(before, dict) and isinstance(after, dict):
+        return before.keys() == after.keys() and all(valid_translation(before[key], value) for key, value in after.items())
+    if not isinstance(before, str) or not isinstance(after, str) or len(after) > 8000:
+        return False
+    if before == after:
+        return True
+    return (sorted(PLACEHOLDER.findall(before)) == sorted(PLACEHOLDER.findall(after))
+            and not re.search(r"rustyfiles|argus|https?://|file:|powershell|\.exe\b|[\x00-\x08\x0e-\x1f]", after, re.I))
 
 
 def changed_paths(old, new):
@@ -134,7 +139,7 @@ def prepare(args):
     if not changes:
         report["status"] = "review-required: empty upstream change"
         return report, outputs
-    applied = git("apply", "--3way", "--index", "--directory=rustyfiles", "--whitespace=nowarn", str(upstream_patch), check=False)
+    applied = git("apply", "--3way", "--index", f"--directory={SUBTREE}", "--whitespace=nowarn", str(upstream_patch), check=False)
     if applied.returncode:
         report["status"] = "review-required: merge conflicts"
         return report, outputs
@@ -144,7 +149,7 @@ def prepare(args):
     STATE.write_text(json.dumps({"repository": REPOSITORY, "version": version, "commit": target}, indent=2) + "\n", encoding="utf-8")
     git("add", "--", str(STATE))
     names = git("diff", "--cached", "--name-only", "-z").stdout.decode().split("\0")
-    if any(name and name != STATE.as_posix() and not name.startswith("rustyfiles/") for name in names):
+    if any(name and name != STATE.as_posix() and not name.startswith(f"{SUBTREE}/") for name in names):
         raise ValueError("Candidate modifies files outside the upstream subtree")
     candidate = git("diff", "--cached", "--binary", "--full-index").stdout
     (output / "candidate.patch").write_bytes(candidate)
@@ -155,10 +160,20 @@ def prepare(args):
 
 
 def main():
+    global REPOSITORY, REMOTE, STATE, LOCALE, SUBTREE
     parser = argparse.ArgumentParser()
+    parser.add_argument("--component", choices=("rustyfiles", "argus"), default="rustyfiles")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--approved-commit", default="")
     args = parser.parse_args()
+    if args.component == "argus":
+        REPOSITORY = "Ray-lea/Argus"
+        REMOTE = f"https://github.com/{REPOSITORY}.git"
+        STATE = Path("packaging/argus-upstream.json")
+        LOCALE = re.compile(r"locales/[A-Za-z][A-Za-z0-9-]*/[A-Za-z][A-Za-z0-9-]*\.json")
+        SUBTREE = "argus"
+        # any privileged or executable change requires separate human integration
+        args.approved_commit = ""
     report, outputs = prepare(args)
     (args.output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({key: value for key, value in report.items() if key != "changed_files"}, indent=2))
@@ -168,7 +183,7 @@ def main():
                 stream.write(f"{key}={value}\n")
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as stream:
-            stream.write(f"## RustyFiles upstream\n- Version: {report['release']}\n- Commit: {report['commit']}\n- Status: {report['status']}\n- Changed files: {len(report.get('changed_files', []))}\n")
+            stream.write(f"## {SUBTREE} upstream\n- Version: {report['release']}\n- Commit: {report['commit']}\n- Status: {report['status']}\n- Changed files: {len(report.get('changed_files', []))}\n")
 
 
 if __name__ == "__main__":

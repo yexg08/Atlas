@@ -44,11 +44,15 @@ pub(crate) fn names_for(app: &str) -> (String, String) {
 
 /// [`names_for`] for a given session (the tests need to ask for another one).
 fn names_in_session(app: &str, session: u32) -> (String, String) {
+    let dir = std::env::var_os("RUSTYFILES_CONFIG_DIR").or_else(|| crate::portable::data_dir().map(|d| d.into_os_string()));
+    names_with_dir(app, session, dir)
+}
+
+fn names_with_dir(app: &str, session: u32, dir: Option<std::ffi::OsString>) -> (String, String) {
     let user = std::env::var("USERNAME").unwrap_or_else(|_| "user".into());
     // A separate settings folder (tests, portable copies) is a separate instance group:
     // its second launch must not land in the user's everyday window. A portable copy has its own folder without the variable
     // (discussion 1208: started while the installed rustyfiles ran, it opened in the installed one's window).
-    let dir = std::env::var_os("RUSTYFILES_CONFIG_DIR").or_else(|| crate::portable::data_dir().map(|d| d.into_os_string()));
     let suffix = match dir {
         Some(dir) => {
             use std::hash::{Hash, Hasher};
@@ -60,6 +64,19 @@ fn names_in_session(app: &str, session: u32) -> (String, String) {
     };
     let session = if SESSION_SCOPED.contains(&app) && session > LEGACY_SESSIONS { format!("-s{session}") } else { String::new() };
     (format!("Local\\{app}-{user}{suffix}{session}"), format!(r"\\.\pipe\{app}-{user}{suffix}{session}"))
+}
+
+/// identifies the existing dock instance without sending configuration or control commands
+pub fn server_pid_for_config(app: &str, config: &std::path::Path) -> Option<u32> {
+    use windows::Win32::Storage::FileSystem::{SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT};
+    use windows::Win32::System::Pipes::GetNamedPipeServerProcessId;
+    let (_, pipe) = names_with_dir(app, session_id(), Some(config.as_os_str().to_owned()));
+    let name = wide(&pipe);
+    let handle = unsafe { CreateFileW(PCWSTR(name.as_ptr()), GENERIC_WRITE.0, FILE_SHARE_NONE, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(SECURITY_SQOS_PRESENT.0 | SECURITY_IDENTIFICATION.0), None) }.ok()?;
+    let mut pid = 0;
+    let valid = unsafe { GetNamedPipeServerProcessId(handle, &mut pid) }.is_ok();
+    let _ = unsafe { CloseHandle(handle) };
+    (valid && pid != 0).then_some(pid)
 }
 
 pub enum Role {

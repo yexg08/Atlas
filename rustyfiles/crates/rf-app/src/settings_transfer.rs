@@ -39,6 +39,8 @@ pub const PROGRAM_KEYS: &[&str] = &[
 /// carried them), and kept as they are at an import.
 pub const PRIVATE_KEYS: &[&str] = &[
     "search_history",
+    "atlas_search_favorites",
+    "atlas_duplicate_exclusions",
     "session_tabs",
     "session_panes",
     "session_tab_marks",
@@ -163,6 +165,8 @@ pub fn apply_import(text: String, dialogs: Option<bool>, take_programs: bool, cx
                 s.session_active = old.session_active;
                 s.saved_sessions = old.saved_sessions.clone();
                 s.search_history = old.search_history.clone();
+                s.atlas_search_favorites = old.atlas_search_favorites.clone();
+                s.atlas_duplicate_exclusions = old.atlas_duplicate_exclusions.clone();
                 s.dialog_folders = old.dialog_folders.clone();
                 s.dock_weather_city = old.dock_weather_city.clone();
                 s.dock_calendar_url = old.dock_calendar_url.clone();

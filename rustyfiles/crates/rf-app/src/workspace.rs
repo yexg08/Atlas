@@ -5047,12 +5047,53 @@ impl Workspace {
             return None;
         }
         let history = cx.global::<crate::settings::Settings>().search_history.clone();
-        if history.is_empty() {
+        let favorites = cx.global::<crate::settings::Settings>().atlas_search_favorites.clone();
+        let current = match self.active_tab().read(cx).location() {
+            Location::Search { root, query } => Some((root.clone(), query.clone())),
+            _ => None,
+        };
+        if history.is_empty() && favorites.is_empty() && current.is_none() {
             return None;
         }
         let clear_sel = self.search_hist_sel == Some(history.len());
         let mut list = v_flex().absolute().top(px(38.)).left_0().right_0().py_1().rounded(theme::RADIUS).bg(p.card_bg).border_1().border_color(p.border).shadow_lg();
         let row = |id: ElementId| h_flex().id(id).mx_1().px_2().h(px(28.)).gap_2().items_center().rounded(theme::RADIUS_SM).text_sm().hover(|s| s.bg(p.hover)).cursor_pointer();
+        if let Some((root, query)) = current {
+            let entry = (root,query);
+            let already = favorites.contains(&entry);
+            list = list.child(row("atlas-favorite-current".into()).text_color(p.accent)
+                .child(if already { "Quitar de favoritos" } else { "Guardar búsqueda actual" })
+                .on_mouse_down(MouseButton::Left, cx.listener(move |_,_,_,cx| {
+                    cx.stop_propagation();
+                    crate::settings::update(cx, |s| {
+                        if already { s.atlas_search_favorites.retain(|v| v != &entry); }
+                        else if s.atlas_search_favorites.len() < 40 { s.atlas_search_favorites.push(entry.clone()); }
+                    });
+                    cx.notify();
+                })));
+        }
+        for (i, (root, query)) in favorites.into_iter().enumerate() {
+            let entry = (root.clone(), query.clone());
+            let root_label = if root.as_os_str().is_empty() { "Todas las unidades".into() } else { root.to_string_lossy().into_owned() };
+            list = list.child(h_flex().gap_1()
+                .child(row(("atlas-favorite", i).into()).flex_1().min_w_0()
+                    .child(Icon::new(L::Star).size(px(14.)).text_color(p.accent))
+                    .child(div().flex_1().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().child(format!("{query} · {root_label}")))
+                    .on_mouse_down(MouseButton::Left, cx.listener(move |this,_,window,cx| {
+                        cx.stop_propagation();
+                        this.search_everywhere = root.as_os_str().is_empty();
+                        this.active_tab().clone().update(cx, |v,cx| v.navigate(Location::Search { root: root.clone(), query: query.clone() },cx));
+                        this.search.update(cx, |s,cx| s.set_value(query.clone(),window,cx));
+                        this.focus_active(window,cx);
+                        cx.notify();
+                    })))
+                .child(div().id(("atlas-favorite-remove",i)).px_2().cursor_pointer().text_color(p.text_secondary).child("×")
+                    .on_mouse_down(MouseButton::Left,cx.listener(move |_,_,_,cx| {
+                        cx.stop_propagation();
+                        crate::settings::update(cx, |s| s.atlas_search_favorites.retain(|v| v != &entry));
+                        cx.notify();
+                    }))));
+        }
         for (i, q) in history.into_iter().enumerate() {
             let query = q.clone();
             list = list.child(

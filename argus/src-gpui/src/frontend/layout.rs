@@ -2291,7 +2291,7 @@ impl Render for Desktop {
         let overlays = self.render_overlays(window, cx);
         let composer = self.search_composer(window, cx);
         self.schedule_chart_tick(window, cx);
-        let backdrop = appearance::material(&self.prefs);
+        let backdrop = appearance::glass_material(&self.prefs, window, p.dark);
         let background_opacity = appearance::BACKGROUND_OPACITY.load(&self.prefs) as f32 / 100.0;
         let wallpaper = self.wallpaper.clone().filter(|_| background_opacity > 0.0);
         let surface_opacity = appearance::SURFACE_OPACITY.load(&self.prefs) as f32 / 100.0;

@@ -676,7 +676,7 @@ impl Sampler {
                     power.apply(&mut snapshot.processes, logical_cpus, Instant::now());
                     let snapshot = builder.seal();
                     rules.observe(&snapshot.processes);
-                    if let Some(recorder) = &mut history {
+                    if state != WindowState::Hidden && let Some(recorder) = &mut history {
                         recorder.record(&snapshot);
                     }
                     maintenance.tick(history_options, snapshot.timestamp, now, history.as_ref());
@@ -685,7 +685,7 @@ impl Sampler {
                         history::sweep_index_cache();
                         argus_core::services::sweep_caches();
                     }
-                    if watch.record_at_interval(&snapshot, stale_after).is_err() {
+                    if state != WindowState::Hidden && watch.record_at_interval(&snapshot, stale_after).is_err() {
                         argus_core::diagnostics::warn(
                             "process observation",
                             "recording interrupted",

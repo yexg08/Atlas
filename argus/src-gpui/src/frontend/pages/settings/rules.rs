@@ -243,6 +243,28 @@ impl Desktop {
                         this.update_rule(&id, move |rule| rule.cpu_sets = sets, window, cx);
                     }, cx)
             };
+            let preset = {
+                let id = id.clone();
+                let hybrid = self.snapshot.as_ref().is_some_and(|s| s.hardware.cpu.performance_cores > 0 && (s.hardware.cpu.efficiency_cores > 0 || s.hardware.cpu.low_power_cores > 0));
+                let selected = if rule.priority == Some(Priority::High) && rule.efficiency == Some(false) && rule.cpu_sets == hybrid.then_some(CpuSets::Performance) { Some(1) }
+                    else if rule.priority == Some(Priority::BelowNormal) && rule.efficiency == Some(true) { Some(2) }
+                    else if rule.priority == Some(Priority::Normal) && rule.efficiency == Some(false) && rule.cpu_sets == hybrid.then_some(CpuSets::All) { Some(0) }
+                    else { Some(3) };
+                self.select(format!("atlas-rule-preset-{id}"), "Perfil automático",
+                    vec!["Equilibrado".into(), "Rendimiento".into(), "Ahorro".into(), "Personalizado".into()],
+                    selected, false, move |this,index,window,cx| {
+                        if index >= 3 { return; }
+                        this.update_rule(&id, move |r| {
+                            r.enabled = true;
+                            match index {
+                                0 => { r.priority = Some(Priority::Normal); r.efficiency = Some(false); r.cpu_sets = hybrid.then_some(CpuSets::All); }
+                                1 => { r.priority = Some(Priority::High); r.efficiency = Some(false); r.cpu_sets = hybrid.then_some(CpuSets::Performance); }
+                                2 => { r.priority = Some(Priority::BelowNormal); r.efficiency = Some(true); r.cpu_sets = hybrid.then_some(CpuSets::Efficient); }
+                                _ => {}
+                            }
+                        },window,cx);
+                    },cx)
+            };
             let toggle = {
                 let id = id.clone();
                 self.toggle(
@@ -288,7 +310,7 @@ impl Desktop {
                     .child(name.to_owned()),
                 Some(summary.clone().into_any_element()),
                 None,
-                vec![priority, efficiency, affinity, toggle, delete],
+                vec![preset, priority, efficiency, affinity, toggle, delete],
             );
             let element = if focused {
                 div()

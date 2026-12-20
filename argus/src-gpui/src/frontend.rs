@@ -1,6 +1,7 @@
 //! Native views share the existing sampling and application services.
 mod answers;
 mod appearance;
+mod atlas_alerts;
 mod assets;
 mod backend;
 mod caption;
@@ -354,6 +355,7 @@ struct Desktop {
     prefs: prefs::Prefs,
     wallpaper: Option<Arc<RenderImage>>,
     wallpaper_generation: u64,
+    atlas_alerts: atlas_alerts::Alerts,
     snapshot: Option<Arc<argus_core::Snapshot>>,
     sequence: u64,
     fixture_icons: Vec<Option<Arc<[u8]>>>,
@@ -546,6 +548,7 @@ impl Desktop {
             prefs,
             wallpaper: None,
             wallpaper_generation: 0,
+            atlas_alerts: Default::default(),
             snapshot: None,
             sequence: 0,
             fixture_icons: Vec::new(),

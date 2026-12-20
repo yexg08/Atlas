@@ -797,7 +797,24 @@
   "confirmEnd": {
     "title": "Confirmar antes de finalizar una tarea"
   },
+  "atlasAlerts": {
+    "title": "Alertas de consumo",
+    "desc": "Avisos tras 30 segundos de consumo sostenido mientras el administrador de tareas está abierto.",
+    "off": "Desactivadas",
+    "on": "Activadas",
+    "cpu": "CPU total",
+    "memory": "RAM total",
+    "temperature": "Temperatura CPU/GPU",
+    "processCpu": "CPU por proceso",
+    "processMemory": "RAM por proceso",
+    "threshold": "Umbral de notificación configurable."
+  },
   "atlasAppearance": {
+    "glassFrost": "Desenfoque",
+    "glassTint": "Tinte",
+    "glassRefraction": "Refracción",
+    "glassSaturation": "Saturación",
+    "glassDesc": "Solo captura en sesión compatible de Windows 11; usa Mica como alternativa.",
     "accent": "Color de acento",
     "accentDesc": "Elige un color para las selecciones y los controles de la interfaz.",
     "accents": {
@@ -811,6 +828,7 @@
     "material": "Material de ventana",
     "materialDesc": "Sistema, Mica Alt y Acrílico usan los efectos de Windows si están disponibles; en otras versiones se usa una superficie sólida.",
     "materials": {
+      "hyperglass": "HyperGlass",
       "system": "Sistema",
       "solid": "Sólido",
       "black": "Negro",

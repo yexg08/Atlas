@@ -252,6 +252,73 @@ impl Priority {
     }
 }
 
+/// state captured locally for conditional restoration of an automatic profile
+#[cfg(windows)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ProfileState {
+    priority: Priority,
+    control: u32,
+    throttling: u32,
+    sets: Option<CpuSets>,
+}
+
+#[cfg(windows)]
+impl ProfileState {
+    pub fn matches_rule(self, before: Self, rule: &crate::rules::ProcessRule) -> bool {
+        let expected_priority = rule.priority.unwrap_or_else(|| match rule.efficiency {
+            Some(true) => Priority::Idle,
+            Some(false) if before.priority == Priority::Idle => Priority::Normal,
+            _ => before.priority,
+        });
+        let mask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+        let power_matches = match rule.efficiency {
+            Some(true) => self.control == mask && self.throttling == mask,
+            Some(false) => self.control == 0 && self.throttling == 0,
+            None => self.control == before.control && self.throttling == before.throttling,
+        };
+        self.priority == expected_priority && power_matches && self.sets == rule.cpu_sets.or(before.sets)
+    }
+}
+
+#[cfg(windows)]
+fn profile_state_on(handle: HANDLE) -> Option<ProfileState> {
+    use windows::Win32::System::Threading::GetProcessInformation;
+    let priority = Priority::from_class(unsafe { GetPriorityClass(handle) })?;
+    let mut power = PROCESS_POWER_THROTTLING_STATE { Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION, ..Default::default() };
+    unsafe { GetProcessInformation(handle, ProcessPowerThrottling, (&mut power as *mut PROCESS_POWER_THROTTLING_STATE).cast(), size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32) }.ok()?;
+    let sets = match hybrid_sets() {
+        Some(hybrid) => Some(read_cpu_sets(handle, &hybrid)?),
+        None => None,
+    };
+    Some(ProfileState { priority, control: power.ControlMask, throttling: power.StateMask, sets })
+}
+
+#[cfg(windows)]
+pub fn profile_state(pid: u32, birth: ProcessBirthMs) -> Option<ProfileState> {
+    if birth.0 <= 0 { return None; }
+    let handle = open_with_policy(pid, InstancePolicy::from_birth(birth).ok()?, PROCESS_QUERY_LIMITED_INFORMATION).ok()?;
+    let state = profile_state_on(handle.0)?;
+    (state.priority != Priority::Realtime && state.sets != Some(CpuSets::Custom)).then_some(state)
+}
+
+/// restore only when the same process still has the exact state observed after applying its rule
+#[cfg(windows)]
+pub fn restore_profile(pid: u32, birth: ProcessBirthMs, before: ProfileState, applied: ProfileState) -> Result<(), ActionError> {
+    if before == applied { return Ok(()); }
+    if birth.0 <= 0 || before.priority == Priority::Realtime || before.sets == Some(CpuSets::Custom) { return Err(ActionError::Refused); }
+    let handle = open_with_policy(pid, InstancePolicy::from_birth(birth)?, PROCESS_SET_INFORMATION)?;
+    if profile_state_on(handle.0) != Some(applied) { return Err(ActionError::Refused); }
+    if before.control != applied.control || before.throttling != applied.throttling {
+        let power = PROCESS_POWER_THROTTLING_STATE { Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION, ControlMask: before.control, StateMask: before.throttling };
+        unsafe { SetProcessInformation(handle.0, ProcessPowerThrottling, (&power as *const PROCESS_POWER_THROTTLING_STATE).cast(), size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32) }?;
+    }
+    if before.priority != applied.priority { unsafe { SetPriorityClass(handle.0, before.priority.class()) }?; }
+    if before.sets != applied.sets {
+        if let Some(sets) = before.sets { set_cpu_sets(pid, birth, sets)?; }
+    }
+    Ok(())
+}
+
 /// Sets the priority class of a process instance and returns the class it
 /// ended up with: without the privilege to raise base priority (elevation),
 /// Windows quietly turns "realtime" into "high".

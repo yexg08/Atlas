@@ -123,6 +123,19 @@ pub struct Candidate {
 /// `min` bytes or more count (and never empty ones). Paths are made only for those: a drive's million files cost one pass and a
 /// map of sizes.
 pub fn size_groups(tree: &DiskTree, under: u32, min: u64, cancel: &AtomicBool) -> Vec<Vec<Candidate>> {
+    size_groups_excluding(tree, under, min, cancel, &[])
+}
+
+fn excluded(path: &Path, exclusions: &[PathBuf]) -> bool {
+    let normalized = path.to_string_lossy().replace('/', "\\").to_lowercase();
+    exclusions.iter().any(|root| {
+        let root = root.to_string_lossy().replace('/', "\\").to_lowercase();
+        let root = root.trim_end_matches('\\');
+        !root.is_empty() && (normalized == root || normalized.strip_prefix(root).is_some_and(|tail| tail.starts_with('\\')))
+    })
+}
+
+fn size_groups_excluding(tree: &DiskTree, under: u32, min: u64, cancel: &AtomicBool, exclusions: &[PathBuf]) -> Vec<Vec<Candidate>> {
     let min = min.max(1);
     let mut files = Vec::new();
     let mut stack = vec![under];
@@ -130,6 +143,7 @@ pub fn size_groups(tree: &DiskTree, under: u32, min: u64, cancel: &AtomicBool) -
         if cancel.load(Ordering::Relaxed) {
             return Vec::new();
         }
+        if !exclusions.is_empty() && excluded(&tree.path(d), exclusions) { continue; }
         if !tree.is_dir(d) {
             files.push(d);
             continue;
@@ -137,7 +151,7 @@ pub fn size_groups(tree: &DiskTree, under: u32, min: u64, cancel: &AtomicBool) -
         for c in tree.children(d) {
             if tree.is_dir(c) {
                 stack.push(c);
-            } else if tree.size(c) >= min {
+            } else if tree.size(c) >= min && (exclusions.is_empty() || !excluded(&tree.path(c), exclusions)) {
                 files.push(c);
             }
         }
@@ -438,10 +452,14 @@ pub struct DupScan {
 impl DupScan {
     /// Searches the files under `under` in `tree` of at least `min` bytes.
     pub fn start(tree: Arc<DiskTree>, under: u32, min: u64) -> DupScan {
+        Self::start_excluding(tree, under, min, Vec::new())
+    }
+
+    pub fn start_excluding(tree: Arc<DiskTree>, under: u32, min: u64, exclusions: Vec<PathBuf>) -> DupScan {
         let scan = DupScan { cancel: Arc::default(), progress: Arc::default(), result: Arc::default() };
         let (cancel, progress, result) = (scan.cancel.clone(), scan.progress.clone(), scan.result.clone());
         let _ = std::thread::Builder::new().name("rf-duplicates".into()).spawn(move || {
-            let groups = size_groups(&tree, under, min, &cancel);
+            let groups = size_groups_excluding(&tree, under, min, &cancel, &exclusions);
             let threads = readers_for(tree.root_path());
             drop(tree);
             let out = if cancel.load(Ordering::Relaxed) { Outcome { cancelled: true, ..Outcome::default() } } else { find(groups, threads, &cancel, &progress) };
@@ -679,4 +697,12 @@ mod tests {
         let windir = std::env::var("windir").unwrap();
         assert!(is_protected(&Path::new(&windir).join("System32").join("kernel32.dll"), 0, &roots));
     }
+}
+
+#[cfg(test)]
+#[test]
+fn atlas_exclusion_respects_folder_boundaries_and_case() {
+    let exclusions = vec![PathBuf::from(r"C:\Games\Cache")];
+    assert!(excluded(Path::new(r"c:\games\cache\file.bin"), &exclusions));
+    assert!(!excluded(Path::new(r"C:\Games\CacheBackup\file.bin"), &exclusions));
 }

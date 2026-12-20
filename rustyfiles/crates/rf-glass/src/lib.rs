@@ -94,7 +94,7 @@ mod wgc;
 pub(crate) static TEST_QUIET: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use crossbeam_channel::Sender;
@@ -271,6 +271,10 @@ pub enum CaptureMode {
 }
 
 static MODE: AtomicU8 = AtomicU8::new(0);
+static SESSION_ONLY: AtomicBool = AtomicBool::new(false);
+pub fn require_session_capture() { SESSION_ONLY.store(true, Ordering::Release); }
+pub(crate) fn session_only() -> bool { SESSION_ONLY.load(Ordering::Acquire) }
+
 
 /// How the windows with glass are kept out of the capture right now. `Off` while no window has glass (the engine chooses each time it
 /// starts, and again after it was idle), so the answer for a window that has just been attached is only known once the engine has chosen.
@@ -689,6 +693,7 @@ pub fn attach_with(hwnd: isize, opts: GlassOptions) -> bool {
             return true;
         }
     }
+    if session_only() && capture_mode() == CaptureMode::Affinity { return false; }
     let affinity = capture_mode() == CaptureMode::Affinity && !is_revealing();
     // (issue 2125: which window takes glass, and so leaves screen capture, could only be guessed from the outside)
     log::debug!("glass: window {hwnd:#x} attached (hidden from capture: {affinity})");

@@ -23,10 +23,12 @@ pub enum Module {
     Files,
     System,
     FilesPermissions,
+    FilesTransfer,
     SystemPermissions,
     SystemProfiles,
     SystemStartupSettings,
     SystemAppearance,
+    SystemTransfer,
     StorageAnalyzer,
     SystemStartup,
     SystemServices,
@@ -38,8 +40,8 @@ impl Module {
     pub fn executable(self) -> &'static str {
         match self {
             Self::Home => "atlas.exe",
-            Self::Files | Self::FilesPermissions | Self::DockSettings | Self::FilesAppearance | Self::StorageAnalyzer => "rustyfiles.exe",
-            Self::System | Self::SystemPermissions | Self::SystemStartup | Self::SystemServices | Self::SystemProfiles | Self::SystemStartupSettings | Self::SystemAppearance => "argus.exe",
+            Self::Files | Self::FilesPermissions | Self::FilesTransfer | Self::DockSettings | Self::FilesAppearance | Self::StorageAnalyzer => "rustyfiles.exe",
+            Self::System | Self::SystemPermissions | Self::SystemStartup | Self::SystemServices | Self::SystemProfiles | Self::SystemStartupSettings | Self::SystemAppearance | Self::SystemTransfer => "argus.exe",
         }
     }
 
@@ -49,8 +51,10 @@ impl Module {
             Self::SystemPermissions => &["--identifier", SYSTEM_ID, "--page", "settings:privilege"],
             Self::SystemProfiles => &["--identifier", SYSTEM_ID, "--page", "settings:rules"],
             Self::SystemStartupSettings => &["--identifier", SYSTEM_ID, "--page", "settings:startup"],
+            Self::SystemTransfer => &["--identifier", SYSTEM_ID, "--page", "settings:transfer"],
             Self::SystemAppearance => &["--identifier", SYSTEM_ID, "--page", "settings:appearance"],
             Self::StorageAnalyzer => &["--disk-usage"],
+            Self::FilesTransfer => &["--settings=general/backup"],
             Self::FilesPermissions => &["--settings=advanced"],
             Self::FilesAppearance => &["--settings=appearance"],
             Self::SystemStartup => &["--identifier", SYSTEM_ID, "--page", "startup"],
@@ -195,7 +199,7 @@ pub fn launch(module: Module) -> io::Result<Child> {
     let path = installed_module(module)?;
     let mut command = Command::new(&path);
     command.args(module.arguments());
-    if matches!(module, Module::Files | Module::FilesPermissions | Module::DockSettings | Module::FilesAppearance) {
+    if matches!(module, Module::Files | Module::FilesPermissions | Module::FilesTransfer | Module::DockSettings | Module::FilesAppearance) {
         let profile = std::env::var_os("APPDATA").map(PathBuf::from)
             .ok_or_else(|| io::Error::other("Windows profile unavailable"))?.join("Atlas").join("Files");
         command.env("RUSTYFILES_CONFIG_DIR", profile)
@@ -255,6 +259,8 @@ mod tests {
         assert_eq!(Module::SystemPermissions.arguments(), ["--identifier", SYSTEM_ID, "--page", "settings:privilege"]);
         assert_eq!(Module::FilesPermissions.arguments(), ["--settings=advanced"]);
         assert_eq!(Module::DockSettings.arguments(), ["--settings=dock"]);
+        assert_eq!(Module::FilesTransfer.arguments(), ["--settings=general/backup"]);
+        assert_eq!(Module::SystemTransfer.arguments(), ["--identifier", SYSTEM_ID, "--page", "settings:transfer"]);
     }
 
     #[test]

@@ -1100,6 +1100,8 @@ pub struct Settings {
     /// The last searches run with Enter (newest first, ten at most): offered under the empty
     /// search box.
     pub search_history: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub atlas_search_favorites: Vec<(std::path::PathBuf, String)>,
     /// The most hits one search returns. Set in settings.toml for folders and shares with more files than the default holds.
     #[serde(default = "default_search_max_results", skip_serializing_if = "is_default_search_max_results")]
     pub search_max_results: usize,
@@ -1624,6 +1626,8 @@ pub struct Settings {
     /// Disk usage's Duplicates tab leaves out files under this many MB (0: every file that is not empty). 1 MB by default, as agreed
     /// in issue 1378: small files are many, take long to compare and free little.
     pub duplicates_min_mb: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub atlas_duplicate_exclusions: Vec<std::path::PathBuf>,
     /// Folders show their size on disk (files rounded up to whole clusters) instead of the sum
     /// of their file sizes.
     pub folder_size_on_disk: bool,
@@ -2246,6 +2250,7 @@ impl Default for Settings {
             recent_hidden: Vec::new(),
             recent_removed: Vec::new(),
             search_history: Vec::new(),
+            atlas_search_favorites: Vec::new(),
             search_max_results: DEFAULT_SEARCH_MAX_RESULTS,
             toolbar_hidden: Vec::new(),
             toolbar_order: Vec::new(),
@@ -2464,6 +2469,7 @@ impl Default for Settings {
             folder_sizes_on_network: true,
             folder_sizes_everything: false,
             duplicates_min_mb: 1,
+            atlas_duplicate_exclusions: Vec::new(),
             folder_size_on_disk: false,
             folder_size_on_hover: false,
             fast_file_ops: true,

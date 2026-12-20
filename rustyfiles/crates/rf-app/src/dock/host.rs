@@ -3110,10 +3110,12 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
     // The brightness behind each glass, four times a second: the engine measures it at its draws and keeps the last value per window;
     // here an island only looks at it. Nothing is drawn unless an island's foreground has to turn.
     cx.spawn(async move |cx| {
+        let mut interval = TONE_EVERY;
         loop {
-            cx.background_executor().timer(TONE_EVERY).await;
-            let alive = cx.update(|cx| {
-                let Some(host) = cx.try_global::<Host>() else { return false };
+            cx.background_executor().timer(interval).await;
+            let next = cx.update(|cx| {
+                let Some(host) = cx.try_global::<Host>() else { return None };
+                let adaptive = cx.global::<Settings>().dock_adaptive_tone;
                 let now = backdrop::now_ms();
                 let mut changed = false;
                 for p in host.docks.iter().flat_map(|d| &d.placed) {
@@ -3122,11 +3124,10 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
                 if changed {
                     crate::shell::cover::refresh_dock_windows(cx);
                 }
-                true
+                Some(if adaptive { TONE_EVERY } else { Duration::from_secs(1) })
             });
-            if !alive {
-                break;
-            }
+            let Some(next) = next else { break };
+            interval = next;
         }
     })
     .detach();

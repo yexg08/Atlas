@@ -146,6 +146,22 @@ impl Desktop {
             "settings.data.netUnit.desc",
             vec![units],
         ));
+        use crate::frontend::atlas_alerts;
+        let enabled = self.prefs.get::<String>(atlas_alerts::ENABLED, "off".into());
+        let choices = [("off", label("settings.atlasAlerts.off")), ("on", label("settings.atlasAlerts.on"))];
+        cards.push(self.setting_text("atlas-alerts", "BoltIcon", "settings.atlasAlerts.title", "settings.atlasAlerts.desc",
+            vec![self.setting_choices(atlas_alerts::ENABLED, &enabled, &choices, None, cx)]));
+        if enabled == "on" {
+            for (setting,id,title,unit) in [
+                (&atlas_alerts::CPU,"atlas-alert-cpu","settings.atlasAlerts.cpu","%"),
+                (&atlas_alerts::MEMORY,"atlas-alert-memory","settings.atlasAlerts.memory","%"),
+                (&atlas_alerts::TEMPERATURE,"atlas-alert-temp","settings.atlasAlerts.temperature","°C"),
+                (&atlas_alerts::PROCESS_CPU,"atlas-alert-process-cpu","settings.atlasAlerts.processCpu","%"),
+                (&atlas_alerts::PROCESS_MEMORY,"atlas-alert-process-memory","settings.atlasAlerts.processMemory","%"),
+            ] {
+                cards.push(self.appearance_setting(setting,id,"BoltIcon",title,"settings.atlasAlerts.threshold",unit,window,cx));
+            }
+        }
         self.history_cards(cards, window, cx);
     }
 

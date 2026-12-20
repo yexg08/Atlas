@@ -5,6 +5,9 @@ use std::sync::Arc;
 use std::mem::size_of;
 use gpui_kit::*;
 use gpui_kit::prelude::FluentBuilder;
+#[cfg(windows)]
+#[path = "atlas/config_bundle.rs"]
+mod config_bundle;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct IntegrationState {
@@ -63,8 +66,11 @@ struct AtlasHome {
     status: String,
     launching: bool,
     checking_updates: bool,
+    transferring_config: bool,
     cpu: Option<f32>,
     memory: Option<f32>,
+    storage: Option<f32>,
+    modules: Vec<(String, String)>,
     version: String,
     logo: Option<Arc<RenderImage>>,
     integration: IntegrationState,
@@ -83,22 +89,29 @@ impl AtlasHome {
             let active = sampling.clone();
             std::thread::spawn(move || {
                 let mut previous = system_times();
+                let mut process_samples = std::collections::HashMap::new();
+                let mut last_sample = std::time::Instant::now();
                 loop {
                     let interval = if active.load(std::sync::atomic::Ordering::Relaxed) { 5 } else { 15 };
                     std::thread::sleep(std::time::Duration::from_secs(interval));
                     let current = system_times();
                     let cpu = previous.zip(current).and_then(|(a, b)| cpu_usage(a, b));
                     previous = current;
-                    if tx.try_send((cpu, memory_usage(), integration_state())).is_err_and(|e| e.is_disconnected()) { break; }
+                    let elapsed = last_sample.elapsed().as_secs_f64();
+                    last_sample = std::time::Instant::now();
+                    let (storage, modules) = if active.load(std::sync::atomic::Ordering::Relaxed) { (system_storage(), module_resources(&mut process_samples, elapsed)) } else { process_samples.clear(); (None, Vec::new()) };
+                    if tx.try_send((cpu, memory_usage(), integration_state(), storage, modules)).is_err_and(|e| e.is_disconnected()) { break; }
                 }
             });
             cx.spawn(async move |this, cx| {
-                while let Some((cpu, memory, integration)) = rx.next().await {
+                while let Some((cpu, memory, integration, storage, modules)) = rx.next().await {
                     if this.update(cx, |view, cx| {
-                        if view.cpu != cpu || view.memory != memory || view.integration != integration {
+                        if view.cpu != cpu || view.memory != memory || view.integration != integration || view.storage != storage || view.modules != modules {
                             view.cpu = cpu;
                             view.memory = memory;
                             view.integration = integration;
+                            view.storage = storage;
+                            view.modules = modules;
                             cx.notify();
                         }
                     }).is_err() { break; }
@@ -125,7 +138,7 @@ impl AtlasHome {
         #[cfg(not(windows))]
         let integration = IntegrationState::default();
         let section = if first_open_after_update(&version) { Section::WhatsNew } else { Section::Home };
-        Self { status: "Listo".into(), launching: false, checking_updates: false, cpu: None, memory, version, logo, integration, section, history: Vec::new(), sampling }
+        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), sampling }
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -158,6 +171,39 @@ impl AtlasHome {
         }).detach();
     }
 
+    #[cfg(windows)]
+    fn transfer_config(&mut self, importing: bool, cx: &mut Context<Self>) {
+        if self.transferring_config { return; }
+        self.transferring_config = true;
+        self.status = if importing { "Selecciona una copia de configuración".into() } else { "Selecciona el destino de la copia".into() };
+        cx.notify();
+        let (tx, rx) = futures::channel::oneshot::channel();
+        rf_win::sta::run(move |owner| {
+            use rf_win::dialogs::{pick, Pick};
+            use windows::{core::w, Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_YESNO, MB_ICONQUESTION, MB_DEFBUTTON2, IDYES}};
+            let filters = [("Configuración Atlas", "*.json")];
+            let kind = if importing { Pick::File { filters: &filters } } else { Pick::Save { filters: &filters, default_name: "Atlas-configuracion.json" } };
+            let path = pick(owner, if importing { "Importar configuración de Atlas" } else { "Exportar configuración de Atlas" }, kind);
+            let path = path.filter(|_| !importing || unsafe { MessageBoxW(Some(owner), w!("Se restaurarán únicamente preferencias portátiles de ambos módulos. Cierra Files, Dock, DirectLook y Task Manager antes de continuar. ¿Importar?"), w!("Atlas"), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) } == IDYES);
+            let _ = tx.send(path);
+        });
+        cx.spawn(async move |this, cx| {
+            let result = if let Ok(Some(path)) = rx.await {
+                Some(cx.background_executor().spawn(async move { if importing { config_bundle::import(&path) } else { config_bundle::export(&path) } }).await)
+            } else { None };
+            let _ = this.update(cx, |view, cx| {
+                view.transferring_config = false;
+                view.status = match result {
+                    Some(Ok(())) if importing => "Configuración importada. Abre los módulos para aplicar los cambios.".into(),
+                    Some(Ok(())) => "Copia de configuración exportada.".into(),
+                    Some(Err(e)) => e.to_string(),
+                    None => "Operación cancelada.".into(),
+                };
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn open(&mut self, module: Module, cx: &mut Context<Self>) {
         if self.launching { return; }
         self.launching = true;
@@ -179,7 +225,7 @@ impl AtlasHome {
 
 impl Render for AtlasHome {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.sampling.store(self.section == Section::Home, std::sync::atomic::Ordering::Relaxed);
+        self.sampling.store(matches!(self.section, Section::Home | Section::Diagnostics), std::sync::atomic::Ordering::Relaxed);
         let surface = rgb(0x1c1e22);
         let text = rgb(0xf4f5f6);
         let muted = rgb(0xb2b7c1);
@@ -238,7 +284,7 @@ impl Render for AtlasHome {
         match self.section {
             Section::Home => {
                 body = body.child(div().text_sm().text_color(muted).child("Estado del equipo"))
-                    .child(div().flex().gap_3().child(metric("Procesador", self.cpu)).child(metric("Memoria", self.memory)))
+                    .child(div().flex().gap_3().child(metric("Procesador", self.cpu)).child(metric("Memoria", self.memory)).child(metric("Disco", self.storage)))
                     .child(row(FILES_PRODUCT, if self.integration.files_default { "Explorador predeterminado" } else { "Explorador opcional" }.into()))
                     .child(button("home-files", "Abrir Atlas Files", Module::Files, cx))
                     .child(row(SYSTEM_PRODUCT, if self.integration.task_manager_default { "Administrador predeterminado" } else { "Administrador opcional" }.into()))
@@ -284,7 +330,17 @@ impl Render for AtlasHome {
                     .child(div().font_weight(FontWeight::SEMIBOLD).child("Historial de actualizaciones"))
                     .child(history(&self.history));
                 if self.integration.can_recover {
-                    body = body.child(div().text_sm().text_color(muted).child("Para recuperar la versión anterior, cierra Atlas y sus módulos y usa Recuperar versión anterior en el menú Inicio."));
+                    body = body.child(div().text_sm().text_color(muted).child("Cierra los módulos antes de recuperar la versión anterior."));
+                    #[cfg(windows)]
+                    body = body.child(div().id("recover-previous").role(Role::Button).tab_index(0).cursor_pointer()
+                        .px_3().py_2().rounded(px(6.)).border_1().border_color(line).child("Recuperar versión anterior")
+                        .on_click(cx.listener(|view, _, _, cx| {
+                            match request_recovery() {
+                                Ok(true) => cx.quit(),
+                                Ok(false) => {},
+                                Err(error) => { view.status = error.to_string(); cx.notify(); }
+                            }
+                        })));
                 }
             }
             Section::WhatsNew => {
@@ -308,11 +364,24 @@ impl Render for AtlasHome {
                 }
             }
             Section::Diagnostics => {
+                body = body.child(div().font_weight(FontWeight::SEMIBOLD).child("Consumo de Atlas"));
+                for (name, value) in &self.modules { body = body.child(div().flex().justify_between().gap_4().py_3().border_b_1().border_color(line).child(name.clone()).child(value.clone())); }
+                #[cfg(windows)]
+                {
+                    body = body.child(div().font_weight(FontWeight::SEMIBOLD).child("Configuración conjunta"))
+                        .child(div().text_sm().text_color(muted).child("Copia portátil de apariencia, preferencias y alertas. Cierra los módulos y el Dock antes de importar."));
+                    for (id, title, importing) in [("export-bundle", "Exportar configuración de Atlas", false), ("import-bundle", "Importar configuración de Atlas", true)] {
+                        body = body.child(div().id(id).role(Role::Button).tab_index(0).px_3().py_2().rounded(px(6.)).border_1().border_color(line)
+                            .child(title).when(!self.transferring_config, |d| d.cursor_pointer().hover(|s| s.bg(surface)).on_click(cx.listener(move |view, _, _, cx| view.transfer_config(importing, cx)))));
+                    }
+                }
                 body = body.child(row("Auxiliar de Atlas Files", yes(self.integration.files_helper).into()))
                     .child(row("Servicio de sistema", yes(self.integration.system_service).into()))
                     .child(row("PawnIO registrado", yes(self.integration.pawnio).into()))
                     .child(button("diagnostics-system", "Diagnóstico y reparación de servicio", Module::SystemPermissions, cx))
                     .child(button("diagnostics-files", "Diagnóstico y reparación de archivos", Module::FilesPermissions, cx))
+                    .child(button("backup-files", "Exportar o importar ajustes de Atlas Files", Module::FilesTransfer, cx))
+                    .child(button("backup-system", "Exportar o importar ajustes de Task Manager", Module::SystemTransfer, cx))
                     .child(integration_button(cx)).child(update_button(cx));
             }
         }
@@ -391,6 +460,93 @@ fn memory_usage() -> Option<f32> {
     let mut memory = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
     unsafe { GlobalMemoryStatusEx(&mut memory).ok()?; }
     Some(memory.dwMemoryLoad.min(100) as f32)
+}
+
+#[cfg(windows)]
+fn system_storage() -> Option<f32> {
+    let drive = std::env::var("SystemDrive").ok()?;
+    let (free, total) = rf_win::drives::space_of(&std::path::PathBuf::from(format!("{drive}\\")))?;
+    (total > 0).then(|| (100.0 * (1.0 - free as f64 / total as f64)) as f32)
+}
+
+#[cfg(windows)]
+fn module_resources(previous: &mut std::collections::HashMap<(u32, u64), u64>, seconds: f64) -> Vec<(String, String)> {
+    use windows::Win32::{Foundation::{CloseHandle, FILETIME}, System::{Diagnostics::ToolHelp::*, ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS}, Threading::*}};
+    let Ok(exe) = std::env::current_exe() else { return Vec::new() };
+    let Some(root) = exe.parent() else { return Vec::new() };
+    let names = ["Atlas Files", "Dock", "Atlas Task Manager", "Centro Atlas", "DirectLook", "Auxiliar de Files", "Servicio de Task Manager", "Shell y actualizador"];
+    let dock = std::env::var_os("APPDATA").map(std::path::PathBuf::from).and_then(|p| rf_win::single_instance::server_pid_for_config("atlas-files-dock", &p.join("Atlas/Files")));
+    let helper = rf_elevate::win::installed_exe();
+    let service = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")).map(std::path::PathBuf::from).map(|p| p.join(atlas_runtime::SYSTEM_DIRECTORY));
+    let mut totals = [(0u64, 0usize, 0u32, 0u32); 8];
+    let mut next = std::collections::HashMap::new();
+    let ticks = |time: FILETIME| (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime);
+    unsafe {
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return Vec::new() };
+        let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(snapshot, &mut entry).is_ok();
+        while more {
+            let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
+            let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
+            let lower = name.to_ascii_lowercase();
+            let index = match lower.as_str() {
+                "rustyfiles.exe" => Some(if dock == Some(entry.th32ProcessID) { 1 } else { 0 }),
+                "argus.exe" => Some(2), "atlas.exe" => Some(3), "directlook.exe" => Some(4),
+                "rustyfiles-elevated.exe" => Some(5),
+                "argus-service.exe" => Some(6),
+                "rustyfiles-shellguard.exe" | "rustyfiles-launcher.exe" | "rustyfiles-open.exe" | "atlas-update.exe" => Some(7),
+                _ if lower.starts_with("argus-service-") && lower.ends_with(".exe") => Some(6),
+                _ => None,
+            };
+            if let Some(index) = index {
+                if let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, entry.th32ProcessID) {
+                    let mut path = [0u16; 32768];
+                    let mut len = path.len() as u32;
+                    if QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, windows::core::PWSTR(path.as_mut_ptr()), &mut len).is_ok() {
+                        let actual = std::path::PathBuf::from(String::from_utf16_lossy(&path[..len as usize]));
+                        let matches = |expected: &std::path::Path| actual.to_string_lossy().eq_ignore_ascii_case(&expected.to_string_lossy());
+                        let valid = matches(&root.join(&name)) || (index == 5 && helper.as_deref().is_some_and(matches)) || (index == 6 && service.as_ref().is_some_and(|dir| matches(&dir.join(&name))));
+                        if !valid { let _ = CloseHandle(handle); more = Process32NextW(snapshot, &mut entry).is_ok(); continue; }
+                        let (mut birth, mut exit, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+                        if GetProcessTimes(handle, &mut birth, &mut exit, &mut kernel, &mut user).is_ok() {
+                            let key = (entry.th32ProcessID, ticks(birth));
+                            let total = ticks(kernel) + ticks(user);
+                            if let Some(old) = previous.get(&key) { totals[index].0 += total.saturating_sub(*old); totals[index].2 += 1; }
+                            next.insert(key, total);
+                        }
+                        let mut memory = PROCESS_MEMORY_COUNTERS { cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32, ..Default::default() };
+                        if GetProcessMemoryInfo(handle, &mut memory, size_of::<PROCESS_MEMORY_COUNTERS>() as u32).is_ok() { totals[index].1 += memory.WorkingSetSize; totals[index].3 += 1; }
+                    }
+                    let _ = CloseHandle(handle);
+                }
+            }
+            more = Process32NextW(snapshot, &mut entry).is_ok();
+        }
+        let _ = CloseHandle(snapshot);
+    }
+    *previous = next;
+    let capacity = 10_000_000.0 * seconds * std::thread::available_parallelism().map_or(1, |n| n.get()) as f64;
+    names.iter().zip(totals).map(|(name, (cpu, memory, samples, memory_samples))| {
+        let cpu = if samples == 0 { "—".into() } else { format!("{:.1}%", 100.0 * cpu as f64 / capacity) };
+        let ram = if memory_samples == 0 { "—".into() } else { format!("{} MiB", memory / 1_048_576) };
+        (name.to_string(), format!("CPU {cpu} · RAM {ram}"))
+    }).collect()
+}
+
+#[cfg(windows)]
+fn request_recovery() -> std::io::Result<bool> {
+    use std::{os::windows::process::CommandExt, path::PathBuf, process::Command};
+    use windows::{core::w, Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_YESNO, MB_ICONWARNING, MB_DEFBUTTON2, IDYES}};
+    let exe = std::env::current_exe()?;
+    let directory = exe.parent().ok_or_else(|| std::io::Error::other("Directorio de Atlas no disponible"))?;
+    let script = directory.join("atlas-recovery.ps1");
+    if !directory.join("atlas-version.txt").is_file() || !script.is_file() { return Err(std::io::Error::other("Recuperación no disponible")); }
+    let confirmed = unsafe { MessageBoxW(None, w!("Cierra Atlas Files y Atlas Task Manager antes de continuar. Atlas solicitará permisos de administrador para recuperar la versión anterior. ¿Continuar?"), w!("Atlas"), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) } == IDYES;
+    if !confirmed { return Ok(false); }
+    let root = std::env::var_os("SystemRoot").map(PathBuf::from).ok_or_else(|| std::io::Error::other("Windows no disponible"))?;
+    Command::new(root.join("System32/WindowsPowerShell/v1.0/powershell.exe"))
+        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-File"]).arg(script).arg("-Apply").creation_flags(0x08000000).spawn()?;
+    Ok(true)
 }
 
 #[cfg(windows)]

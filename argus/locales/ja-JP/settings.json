@@ -769,7 +769,24 @@
   "confirmEnd": {
     "title": "タスクの終了前に確認する"
   },
+  "atlasAlerts": {
+    "title": "Resource alerts",
+    "desc": "Notify after 30 seconds of sustained usage while Task Manager is open.",
+    "off": "Off",
+    "on": "On",
+    "cpu": "Total CPU",
+    "memory": "Total memory",
+    "temperature": "CPU/GPU temperature",
+    "processCpu": "Process CPU",
+    "processMemory": "Process memory",
+    "threshold": "Configurable notification threshold."
+  },
   "atlasAppearance": {
+    "glassFrost": "Frost",
+    "glassTint": "Tint",
+    "glassRefraction": "Refraction",
+    "glassSaturation": "Saturation",
+    "glassDesc": "Requires compatible Windows 11 session capture; falls back to Mica.",
     "accent": "アクセントカラー",
     "accentDesc": "Choose a color for selections and interface controls.",
     "accents": {
@@ -783,6 +800,7 @@
     "material": "ウィンドウの素材",
     "materialDesc": "System, Mica Alt and Acrylic use the Windows backdrop where available; older systems use a solid surface.",
     "materials": {
+      "hyperglass": "HyperGlass",
       "system": "システム",
       "solid": "単色",
       "black": "黒",

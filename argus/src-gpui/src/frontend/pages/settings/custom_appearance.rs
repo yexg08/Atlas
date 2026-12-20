@@ -24,7 +24,7 @@ impl Desktop {
             "settings.atlasAppearance.accentDesc",
             vec![self.setting_choices(appearance::ACCENT, &accent, &accents, None, cx)],
         ));
-        let materials = ["system", "solid", "black", "mica-alt", "acrylic"].map(|value| {
+        let materials = ["system", "solid", "black", "mica-alt", "acrylic", "hyperglass"].map(|value| {
             (
                 value,
                 label(&format!("settings.atlasAppearance.materials.{value}")),
@@ -50,6 +50,16 @@ impl Desktop {
             window,
             cx,
         ));
+        if material == "hyperglass" {
+            for (setting,id,title) in [
+                (&appearance::GLASS_FROST, "atlas-glass-frost", "settings.atlasAppearance.glassFrost"),
+                (&appearance::GLASS_TINT, "atlas-glass-tint", "settings.atlasAppearance.glassTint"),
+                (&appearance::GLASS_REFRACTION, "atlas-glass-refraction", "settings.atlasAppearance.glassRefraction"),
+                (&appearance::GLASS_SATURATION, "atlas-glass-saturation", "settings.atlasAppearance.glassSaturation"),
+            ] {
+                cards.push(self.appearance_setting(setting,id,"ThemeIcon",title,"settings.atlasAppearance.glassDesc","%",window,cx));
+            }
+        }
         let path = self
             .prefs
             .get::<String>(appearance::WALLPAPER, String::new());
