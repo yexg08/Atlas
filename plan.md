@@ -4,11 +4,12 @@
 
 Convertir Atlas en una suite integral de administración de Windows con Atlas Files, Atlas Task Manager y un centro de control común. Mantener las interfaces propias de ambos módulos y utilizar Rust como lenguaje principal. El analizador de almacenamiento será una implementación propia completamente en Rust, con GPUI para la interfaz.
 
-- Versión de referencia publicada: Atlas 1.0.1.
+- Versión pública actual al registrar esta regla: Atlas 2.0.0.
 - Repositorio: https://github.com/yexg08/Atlas
-- Estado: el candidato de Atlas 2.0 superó la compilación y las pruebas de GitHub. En fase 7, pendiente la validación del instalador real en Windows. Atlas 1.0.1 permanece como versión pública.
+- Estado: Atlas 2.0.0 fue validado en la VM por Santiago y publicado. Atlas 2.0.1 está pendiente de completar las mediciones y validaciones privadas antes de su publicación.
 - Santiago autorizó continuar todas las fases y los commits y push de Atlas. Publicar únicamente 2.0 después de las validaciones.
 - Actualizar las casillas y el registro de avances al terminar cada fase, indicando qué se verificó y qué queda pendiente. Leer este documento al retomar el proyecto después de una compactación de sesión.
+- Por decisión de Santiago, realizar todas las compilaciones pesadas (builds de release, empaquetado, pruebas que requieran reconstrucciones amplias) en GitHub Actions. En su PC ejecutar solo comprobaciones ligeras de código, sintaxis y pruebas acotadas que no reconstruyan los módulos grandes. Evitar recrear las cachés target locales de Atlas Files y Atlas Task Manager; conservar las cachés de dependencias y borrar artefactos temporales locales cuando Santiago lo solicite.
 
 ## Fase 1 — Instalación e integración con Windows
 
