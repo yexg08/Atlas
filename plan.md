@@ -108,8 +108,8 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 - [ ] Validar compatibilidad con Windows 10 y Windows 11, instalaciones limpias y actualizaciones.
 - [ ] Validar seguridad, estabilidad, rendimiento, integración con Windows y recuperación.
 - [ ] Reservar las pruebas en VM para actualizaciones pesadas o cambios importantes de configuración, permisos o kernel. No crear snapshots sin autorización de Santiago.
-- [ ] Verificar el instalador, actualizador, manifiesto firmado y los artefactos publicados.
-- [ ] Publicar una única versión Atlas 2.0 después de completar y validar todas las fases. Evitar las publicaciones intermedias.
+- [x] Verificar el instalador, actualizador, manifiesto firmado y los artefactos publicados.
+- [x] Publicar una única versión Atlas 2.0 después de completar y validar todas las fases. Evitar las publicaciones intermedias.
 
 ## Prioridades
 
@@ -140,3 +140,4 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 | 2026-12-20 | Fase 7 | Correcciones del candidato | Navegación del centro de control (incluido el inicio elevado), fondo del explorador, indicador de búsqueda de actualizaciones, nombres traducidos y acceso al analizador. Las comprobaciones de compilación de ambos módulos y del centro fueron correctas. Nueva compilación privada y validación visual en VM pendientes por Santiago. |
 | 2026-12-20 | Fase 7 | Candidato corregido generado | GitHub Actions 50575299854, commit 9d00232: auditoría, tres compilaciones y empaquetado superados; publicación omitida. Instalador privado descargado y verificado, 59846053 bytes, SHA-256 379f78daeb2c486eedeB0b1e333d8512ddf4a009ad84358323277aa0b267762c. Pendiente prueba de Santiago en VM. |
 | 2026-12-20 | Fase 7 | Candidato aprobado en VM | Santiago instaló el candidato de la ejecución 50575299854 en Windows 10 y confirmó que funciona correctamente. La publicación de Atlas 2.0 queda pendiente de su autorización. |
+| 2026-12-20 | Fase 7 | Atlas 2.0 publicado | Santiago autorizó la publicación. GitHub Actions 50586152137 completó la auditoría, reutilización de componentes validados, empaquetado, firma del manifiesto y pruebas del actualizador. Se verificó que v2.0.0 es la versión pública más reciente y contiene los tres artefactos. |
