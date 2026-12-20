@@ -6,7 +6,7 @@ Convertir Atlas en una suite integral de administración de Windows con Atlas Fi
 
 - Versión de referencia publicada: Atlas 1.0.1.
 - Repositorio: https://github.com/yexg08/Atlas
-- Estado: fases 1 a 6 implementadas en su alcance principal, con validaciones y ajustes pendientes. Fase 7 prepara una compilación candidata única. Atlas 1.0.1 permanece como versión pública.
+- Estado: el candidato de Atlas 2.0 superó la compilación y las pruebas de GitHub. En fase 7, pendiente la validación del instalador real en Windows. Atlas 1.0.1 permanece como versión pública.
 - Santiago autorizó continuar todas las fases y los commits y push de Atlas. Publicar únicamente 2.0 después de las validaciones.
 - Actualizar las casillas y el registro de avances al terminar cada fase, indicando qué se verificó y qué queda pendiente. Leer este documento al retomar el proyecto después de una compactación de sesión.
 
@@ -136,3 +136,4 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 | 2026-12-19 | Fases 2–6 | Implementación | Auditoría OSV (1241 dependencias, 14 avisos previos revisados, 51 dependencias Git inventariadas), recuperación de candidatos, registro privilegiado, publicación manual, caché, centro de siete secciones, análisis por extensión, cola de transferencias, temas, reglas por ruta y CPU sets, firma local de procesos. Falta verificar compilación final, rendimiento, recuperación real, accesibilidad y VM. |
 
 | 2026-12-19 | Fases 2–6 | Comprobaciones locales | Rust check de Atlas Files y centro, Argus y pruebas de tipos; NSIS y PowerShell válidos; pruebas aisladas de cuatro selecciones y candidato alterado superadas. Quedan validaciones reales, mediciones y certificado Authenticode. |
+| 2026-12-20 | Fase 7 | Candidato generado | Commit 9cccbff, ejecución GitHub 50551846240: auditoría, compilación de los tres componentes, regresiones y empaquetado correctos. Publicación omitida. Instalador privado descargado y compartido en modo solo lectura con la VM Windows 10. Se requiere iniciar sesión en la VM. |
