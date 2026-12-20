@@ -142,6 +142,7 @@ static LISTENER: Mutex<Option<Arc<Listener>>> = Mutex::new(None);
 static OPENING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The listener's thread is being started (off the interface thread): a second start must not run beside it.
 static STARTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static LISTENER_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// Grows whenever the listener put something into the history: an open panel draws again when it sees a new number.
 static CHANGES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -208,14 +209,16 @@ pub fn sync(cx: &mut App) {
         if STARTING.swap(true, Ordering::AcqRel) {
             return;
         }
+        let generation = LISTENER_GENERATION.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
         // The start waits for the thread's window: off the interface thread. What the listener keeps goes in only while it is the
         // listener in use (a stopped one may still be inside a read, see `Listener::stop`).
         cx.spawn(async move |cx| {
             let started = cx
                 .background_executor()
                 .spawn(async move {
-                    listener::start(|kept| {
-                        if LISTENER.lock().is_some() {
+                    listener::start(move |kept| {
+                        let active = LISTENER.lock();
+                        if active.is_some() && LISTENER_GENERATION.load(Ordering::Acquire) == generation {
                             history().lock().add(kept, now_ms());
                             CHANGES.fetch_add(1, Ordering::Relaxed);
                         }
@@ -224,6 +227,11 @@ pub fn sync(cx: &mut App) {
                 .await;
             cx.update(|cx| {
                 STARTING.store(false, Ordering::Release);
+                if LISTENER_GENERATION.load(Ordering::Acquire) != generation {
+                    if let Ok(listener) = started { listener.stop(); }
+                    sync(cx);
+                    return;
+                }
                 match started {
                     Ok(l) => {
                         *LISTENER.lock() = Some(Arc::new(l));
@@ -235,7 +243,8 @@ pub fn sync(cx: &mut App) {
             });
         })
         .detach();
-    } else if !want && running {
+    } else if !want && (running || STARTING.load(Ordering::Acquire)) {
+        LISTENER_GENERATION.fetch_add(1, Ordering::AcqRel);
         let l = LISTENER.lock().take();
         close(cx);
         if let Some(l) = l {

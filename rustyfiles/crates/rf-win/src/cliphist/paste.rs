@@ -202,13 +202,14 @@ pub fn target_is_higher_integrity(hwnd: isize) -> bool {
         unsafe {
             let mut need = 0u32;
             let _ = GetTokenInformation(token, TokenIntegrityLevel, None, 0, &mut need);
-            if need == 0 {
+            if need < size_of::<TOKEN_MANDATORY_LABEL>() as u32 {
                 return None;
             }
-            let mut buf = vec![0u8; need as usize];
+            let mut buf = vec![0usize; (need as usize).div_ceil(size_of::<usize>())];
             GetTokenInformation(token, TokenIntegrityLevel, Some(buf.as_mut_ptr() as *mut _), need, &mut need).ok()?;
             let label = &*(buf.as_ptr() as *const TOKEN_MANDATORY_LABEL);
             let sid = label.Label.Sid;
+            if sid.0.is_null() { return None; }
             let count = *GetSidSubAuthorityCount(sid);
             if count == 0 {
                 return None;

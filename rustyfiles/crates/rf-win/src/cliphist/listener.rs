@@ -48,12 +48,14 @@ pub struct Listener {
     hwnd: isize,
     thread: parking_lot::Mutex<Option<std::thread::JoinHandle<()>>>,
     own: Arc<Own>,
+    active: Arc<AtomicBool>,
     start: Instant,
 }
 
 struct State {
     on_item: Box<dyn Fn(Kept) + Send>,
     own: Arc<Own>,
+    active: Arc<AtomicBool>,
     start: Instant,
     last_seen: u32,
 }
@@ -85,13 +87,14 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
 
 fn on_update(hwnd: HWND) {
     STATE.with(|s| {
-        let mut s = s.borrow_mut();
+        let Ok(mut s) = s.try_borrow_mut() else { return };
         let Some(st) = s.as_mut() else { return };
-        if crate::clipboard::sequence() == st.last_seen {
+        if !st.active.load(Ordering::Acquire) || crate::clipboard::sequence() == st.last_seen {
             return;
         }
         // one read per burst: let the program finish, then take the newest state
         std::thread::sleep(Duration::from_millis(SETTLE_MS));
+        if !st.active.load(Ordering::Acquire) { return; }
         let seq = crate::clipboard::sequence();
         st.last_seen = seq;
         let age = {
@@ -101,7 +104,9 @@ fn on_update(hwnd: HWND) {
         let ours = is_own(st.own.expecting.load(Ordering::Acquire), st.own.seq.load(Ordering::Acquire), age, seq)
             || unsafe { GetClipboardOwner() }.is_ok_and(|o| o == hwnd);
         match super::read::snapshot(hwnd, ours) {
-            Ok(super::read::Outcome::Item(kept)) => (st.on_item)(kept),
+            Ok(super::read::Outcome::Item(kept)) => {
+                if st.active.load(Ordering::Acquire) { (st.on_item)(kept); }
+            }
             Ok(super::read::Outcome::Skipped(why)) => log::debug!("clipboard history: a change was not recorded ({why:?})"),
             Ok(super::read::Outcome::Nothing) => {}
             // (the event is dropped, not retried later)
@@ -113,9 +118,10 @@ fn on_update(hwnd: HWND) {
 /// Starts the listener thread. `on_item` runs on that thread for each change worth keeping.
 pub fn start(on_item: impl Fn(Kept) + Send + 'static) -> anyhow::Result<Listener> {
     let own = Arc::new(Own::default());
+    let active = Arc::new(AtomicBool::new(true));
     let start = Instant::now();
     let (tx, rx) = std::sync::mpsc::channel::<anyhow::Result<isize>>();
-    let st = State { on_item: Box::new(on_item), own: own.clone(), start, last_seen: crate::clipboard::sequence() };
+    let st = State { on_item: Box::new(on_item), own: own.clone(), active: active.clone(), start, last_seen: crate::clipboard::sequence() };
     let thread = std::thread::Builder::new().name("rf-cliplisten".into()).spawn(move || unsafe {
         let hinst = GetModuleHandleW(None).unwrap_or_default();
         let class = w!("RustyFilesClipListener");
@@ -141,16 +147,21 @@ pub fn start(on_item: impl Fn(Kept) + Send + 'static) -> anyhow::Result<Listener
             return;
         }
         STATE.with(|s| *s.borrow_mut() = Some(st));
-        let _ = tx.send(Ok(hwnd.0 as isize));
+        if tx.send(Ok(hwnd.0 as isize)).is_err() {
+            let _ = RemoveClipboardFormatListener(hwnd);
+            let _ = DestroyWindow(hwnd);
+            STATE.with(|s| *s.borrow_mut() = None);
+            return;
+        }
         let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
         STATE.with(|s| *s.borrow_mut() = None);
     })?;
     let hwnd = rx.recv_timeout(Duration::from_secs(5)).map_err(|_| anyhow::anyhow!("the listener thread did not start"))??;
-    Ok(Listener { hwnd, thread: parking_lot::Mutex::new(Some(thread)), own, start })
+    Ok(Listener { hwnd, thread: parking_lot::Mutex::new(Some(thread)), own, active, start })
 }
 
 impl Listener {
@@ -175,6 +186,7 @@ impl Listener {
     /// a read of another program's data (a slow or hung program renders its copy late), and the caller is the interface. The thread
     /// ends by itself once that read returns; one more item may reach the callback before it does.
     pub fn stop(&self) {
+        self.active.store(false, Ordering::Release);
         let Some(t) = self.thread.lock().take() else { return };
         unsafe {
             let _ = PostMessageW(Some(self.owner()), WM_CLOSE, WPARAM(0), LPARAM(0));
