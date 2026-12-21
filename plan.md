@@ -201,3 +201,5 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 - Prueba ligera añadida: el analizador de limpieza rechazó un CACHEDIR.TAG falso y aceptó la firma real; rechazó una carpeta Documents configurada como TEMP. Dos pruebas Rust aisladas correctas.
 
 - Ejecución privada 50688063127: Files compiló su biblioteca y ejecutable principal; la compilación del centro falló por el atributo condicional aplicado a una expresión de asignación en el botón de recuperación (E0658). Corregido mediante bloque condicional soportado por Rust estable. El candidato 50689581704 se canceló antes de iniciar para evitar repetir el error. Auditoría y actualizador correctos; seguimiento de Argus continúa.
+
+- Ejecución 50691111513: auditoría, Task Manager y actualizador correctos; Files y centro compilaron y superaron 62 pruebas iniciales (centro 4, integración 8, clipboard Windows 18, comparación 12, clipboard core 20). La macro de prueba de GPUI se importaba accidentalmente con `super::*` en limpieza. Se sustituyó por importaciones explícitas, siguiendo el patrón ya usado por duplicados, antes de repetir la validación privada.

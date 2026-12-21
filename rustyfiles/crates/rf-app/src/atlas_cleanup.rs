@@ -242,7 +242,8 @@ impl Render for CleanupView {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{beneath, cargo_cache_tag, category};
+    use std::{path::Path, time::SystemTime};
     #[test]
     fn approved_cache_paths_are_bounded() {
         let user = Path::new(r"C:\Users\Me");
