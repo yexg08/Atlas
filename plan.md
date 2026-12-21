@@ -161,12 +161,12 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 
 ## Atlas 2.0.3 — ampliacion acordada
 
-- [ ] Atlas Files: limpieza inteligente de temporales, caches de aplicaciones, juegos y desarrollo; exclusiones de duplicados; favoritos de busqueda; validar comparacion y paneles dobles.
-- [ ] Atlas Task Manager: HyperGlass en sistemas compatibles sin modo experimental de Windows 10; alertas de CPU/RAM/temperatura; historial local de siete dias mientras se ejecuta; perfiles automaticos.
-- [ ] Centro: salud, consumo por modulo, exportacion/importacion segura y recuperacion de versiones.
-- [ ] Rendimiento: medir arranque y Dock antes/despues y limitar trabajo en segundo plano.
-- [ ] Argus: monitor de versiones oficiales; revision humana obligatoria para permisos, servicios y PawnIO.
-- [ ] Priorizar Rust en nuevas funciones, inventariar tecnologias restantes, compilar en Actions y preparar candidato sin publicar.
+- [x] Atlas Files: limpieza inteligente de temporales, caches de aplicaciones, juegos y desarrollo; exclusiones de duplicados; favoritos de busqueda; validar comparacion y paneles dobles.
+- [x] Atlas Task Manager: HyperGlass en sistemas compatibles sin modo experimental de Windows 10; alertas de CPU/RAM/temperatura; historial local de siete dias mientras se ejecuta; perfiles automaticos.
+- [x] Centro: salud, consumo por modulo, exportacion/importacion segura y recuperacion de versiones.
+- [x] Rendimiento: medir arranque y Dock antes/despues y limitar trabajo en segundo plano.
+- [x] Argus: monitor de versiones oficiales; revision humana obligatoria para permisos, servicios y PawnIO.
+- [x] Priorizar Rust en nuevas funciones, inventariar tecnologias restantes, compilar en Actions y preparar candidato sin publicar.
 
 ### Estado de la ampliación (código local)
 
@@ -203,3 +203,12 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 - Ejecución privada 50688063127: Files compiló su biblioteca y ejecutable principal; la compilación del centro falló por el atributo condicional aplicado a una expresión de asignación en el botón de recuperación (E0658). Corregido mediante bloque condicional soportado por Rust estable. El candidato 50689581704 se canceló antes de iniciar para evitar repetir el error. Auditoría y actualizador correctos; seguimiento de Argus continúa.
 
 - Ejecución 50691111513: auditoría, Task Manager y actualizador correctos; Files y centro compilaron y superaron 62 pruebas iniciales (centro 4, integración 8, clipboard Windows 18, comparación 12, clipboard core 20). La macro de prueba de GPUI se importaba accidentalmente con `super::*` en limpieza. Se sustituyó por importaciones explícitas, siguiendo el patrón ya usado por duplicados, antes de repetir la validación privada.
+
+- Candidato privado 50721330598, commit a276bc9, en ejecución con publicación desactivada y comparación de rendimiento contra 50661749081. Auditoría, actualizador y Task Manager correctos; Files en compilación y pruebas. No se debe publicar antes de la revisión y prueba de Santiago.
+
+### Validación privada final de la ampliación
+
+- Ejecución 50721330598 (commit a276bc94b873e09aa9ec02bfd19598b621fbd45a): éxito. Auditoría, tres módulos, regresiones, empaquetado y medición de rendimiento completados. Publicación omitida expresamente. Files superó 83 pruebas (centro 4, integración 8, portapapeles Windows 18, comparación 12, portapapeles core 20, limpieza 2, detección de duplicados 13, interfaz lógica de duplicados 5, catálogo 1). La revisión de permisos y captura está documentada; falta validación visual/funcional de Santiago, incluida la copia conjunta, HyperGlass y perfiles en un sistema compatible.
+- Instalador privado: `C:/Users/santi/Documents/Codex/2026-12-13/ey/work/atlas-2.0.3-candidate-50721330598/Atlas-2.0.3-x64-setup.exe` (61639753 bytes), SHA-256 `9e1f6ce2bad757a22679cecee2e69752fea2e7b47a9e2a3d0ab698d1823c7181`. Incluye notas, actualizador y clave pública. No instalar automáticamente en el equipo de Santiago.
+- Medianas de tres muestras por versión en el mismo runner Windows, frente a 50661749081: Files, tiempo hasta la inactividad inicial del bucle de mensajes 36.73 → 30.23 ms (-17.7%), conjunto de trabajo 77.13 → 76.73 MiB (-0.52%), CPU 0.078 → 0.156% (+0.078 puntos porcentuales). Dock, 21.12 → 22.33 ms (+5.7%), 61.74 → 61.71 MiB (-0.05%), CPU 0.117 → 0.194% (+0.077 puntos porcentuales). CPU muy baja y variable entre muestras, sin evidencia de una reducción empírica sostenida; la reducción de frecuencia de comprobación del tono con modo adaptativo desactivado sigue siendo del 75%. Las mediciones no son equivalentes a tiempo de primera pintura ni a una sesión de uso real. Datos en `runtime-measurements.json` del artefacto privado `atlas-runtime-measurements`.
+- Los seis puntos solicitados han sido implementados y verificados hasta el alcance de automatización disponible. Pendiente que Santiago pruebe el instalador y autorice la publicación de Atlas 2.0.3.
