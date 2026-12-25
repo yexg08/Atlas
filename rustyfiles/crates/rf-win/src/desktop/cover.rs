@@ -84,6 +84,16 @@ static OVERRULED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::n
 
 static COVERS: Mutex<Vec<Cover>> = Mutex::new(Vec::new());
 
+/// cuanto se espera tras el ultimo evento para revisar el orden y volver a revisarlo
+/// (explorer puede subir su escritorio despues del ultimo evento y los iconos quedan tapados)
+const SETTLE_MS: [u64; 3] = [40, 250, 800];
+
+/// cada cuanto se revisa mientras el escritorio o la barra de tareas estan delante
+const DESKTOP_RECHECK_MS: u64 = 1_000;
+
+/// veces que las ventanas se han vuelto a poner encima (solo las primeras quedan en el registro)
+static REINSERTED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// Show Desktop is on: the desktop windows are allowed above the programs that could not be minimized.
 static RAISED: AtomicBool = AtomicBool::new(false);
 
@@ -451,6 +461,10 @@ pub fn reinsert_if_needed() -> bool {
         return false;
     }
     reinsert_all();
+    if REINSERTED.fetch_add(1, Ordering::Relaxed) < 40 {
+        let after: Vec<isize> = visible_order().into_iter().filter(|h| !super::cornerpatch::is_patch(*h)).collect();
+        log::info!("cover: the desktop windows were put back above the shell desktop (in place now: {})", zorder::is_in_place(&after, &mine, d));
+    }
     true
 }
 
@@ -553,17 +567,23 @@ impl ZWatch {
         let thread = ready_rx.recv_timeout(Duration::from_secs(5))?;
         std::thread::Builder::new().name("rf-cover-zwatch-coalesce".into()).spawn(move || {
             // a foreground change comes with a burst (the old window deactivates, the new one activates, windows restore one by one)
-            while rx.recv().is_ok() {
-                let until = std::time::Instant::now() + Duration::from_millis(40);
-                loop {
-                    let left = until.saturating_duration_since(std::time::Instant::now());
-                    match rx.recv_timeout(left) {
-                        Ok(()) => {}
-                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => break,
-                        Err(_) => return,
-                    }
+            // and every event starts the wait again
+            let mut step: Option<usize> = None;
+            loop {
+                let wait = step.map_or(DESKTOP_RECHECK_MS, |i| SETTLE_MS[i]);
+                match rx.recv_timeout(Duration::from_millis(wait)) {
+                    Ok(()) => step = Some(0),
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => match step {
+                        Some(i) => {
+                            on_event_cb();
+                            step = Some(i + 1).filter(|&next| next < SETTLE_MS.len());
+                        }
+                        // sin eventos pero con el escritorio delante (se revisa por si alguno no llego)
+                        None if foreground().is_some_and(|f| f.shell) => on_event_cb(),
+                        None => {}
+                    },
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
                 }
-                on_event_cb();
             }
         })?;
         Ok(ZWatch { thread })
