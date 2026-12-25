@@ -234,19 +234,19 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 
 ## Próxima versión
 
-Versión 2.0.6. "Sin probar" indica que el código está escrito pero nadie lo ha visto funcionar.
+Publicada como estable el 2026-12-25 (`v2.0.6`, commit `8762cbe`, ejecución 51845952837). La primera ejecución (51842997390) pasó pruebas y compilación y se detuvo en la prueba de arranque: `--test` exige `--identifier`. "Sin probar" indica que el código está escrito pero nadie lo ha visto funcionar.
 
 - [x] Novedades detalladas por módulo, con las notas de 2.0.5 y 2.0.6 escritas. (Sin probar en pantalla.)
 - [x] Aviso de versiones nuevas: los monitores abren un issue cuando una versión requiere revisión. (Sin verificar en Actions.)
 - [x] Integrar Argus 0.9.2. Santiago aprobó el 2026-12-25 los cambios privilegiados (servicio, permisos de administrador, instalación y sensores). La limpieza portátil y el botón «Obtener instalador», nuevos en 0.9.2, quedan ocultos dentro de Atlas: borrarían su ejecutable o instalarían un segundo Task Manager.
 - [x] El actualizador cierra Atlas Task Manager tras la confirmación de Windows y lo vuelve a abrir. (Sin probar. La actualización de 2.0.5 a 2.0.6 todavía la hace el script antiguo: hay que cerrar Task Manager a mano.)
 - [ ] Canal de prueba para publicar primero a un solo equipo antes de liberar la versión. (Código y workflow listos, sin probar en una publicación real.)
-- [x] Prueba de arranque en CI para el centro de control y Task Manager. (Sin verificar en Actions.)
+- [x] Prueba de arranque en CI para el centro de control y Task Manager. (Verificada en la ejecución 51845952837.)
 - [x] Traducidos al español los 263 textos que faltaban en los catálogos `es-419` y `es-ES`.
 - [x] Compilación: `rf-app/build.rs` ya no vigila `directlook.rc`, que obligaba a recompilar `rf-app` en cada paso de pruebas.
 - [x] Compilación: pruebas sin optimizar, una sola selección de paquetes y en un trabajo paralelo que debe pasar antes de empaquetar. Solo se omiten si esas mismas fuentes ya pasaron.
 - [x] Compilación: `CARGO_BUILD_JOBS` sube de 2 a 4.
-- [x] Compilación: sccache revisado y conservado (medición del 20/12: 779 aciertos). Las cero peticiones se deben probablemente a que su servidor se apagaba durante el enlazado; ahora `SCCACHE_IDLE_TIMEOUT` es 0. Ocupa 8 de 10,7 GB de caché, sin haber expulsado las de cargo ni las de componentes. (Sin verificar en Actions.)
+- [x] Compilación: sccache revisado y conservado. Las cero peticiones se debían a que su servidor se apagaba; con `SCCACHE_IDLE_TIMEOUT` en 0 reporta 784 peticiones y 599 aciertos en Atlas Files (ejecución 51845952837, completa en 28 minutos).
 - [x] Compilación: Task Manager con `lto = "thin"`: sin cambio, el workflow ya lo aplica con `CARGO_PROFILE_RELEASE_LTO`.
 - [x] Compilación: revisión rápida aparte en `atlas-check.yml`, de ejecución manual.
 - [x] DirectLook opcional desde la página Funciones del centro. (Sin probar.)
