@@ -26,5 +26,9 @@
     "Diagnóstico de consumo de los módulos, accesos a exportación e importación de ajustes y recuperación de versiones desde el centro.",
     "Monitor de actualizaciones de Argus con revisión de cambios sensibles.",
     "Copia conjunta de preferencias portátiles y métricas separadas del Dock y auxiliares."
+  ],
+  "2.0.4": [
+    "Atlas Files incorpora RustyFiles 1.3.2.",
+    "La búsqueda de actualizaciones en segundo plano ya no abre una ventana de PowerShell."
   ]
 }

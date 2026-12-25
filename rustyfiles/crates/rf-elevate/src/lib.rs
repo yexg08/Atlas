@@ -38,6 +38,7 @@ mod pinned_delete;
 /// 5: who may list a folder is read from the folder itself (its descriptor through its file id), not from the volume's $Secure.
 /// 6: the `deleteshared` request (items of the Public Desktop, after the helper's own question).
 /// 7: the `usbstop` and `usbresume` requests (force-stopping an in-use USB drive and bringing it back, #3065).
+/// 8: `usbstop` and `usbresume` are confirmed by the helper itself, as `deleteshared` and shortcut changes are.
 pub const HELPER_VERSION: u32 = 8;
 
 /// The helper's file name, beside `rustyfiles.exe` in the app's folder and in Program Files.
