@@ -6,7 +6,7 @@ $function = $ast.Find({param($node) $node -is [Management.Automation.Language.Fu
 . ([scriptblock]::Create($function.Extent.Text))
 $application = Join-Path ([IO.Path]::GetTempPath()) ('AtlasPackageTest-' + [guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($application) | Out-Null
-$names = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll','atlas-update.exe')
+$names = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll','atlas-update.exe','atlas-updater.exe')
 $script:probe = $false
 function Invoke-AtlasHelper { $script:probe = $true }
 try {

@@ -1,4 +1,4 @@
-use atlas_update::{VerifiedManifest, verified_package};
+use crate::{VerifiedManifest, verified_package};
 use std::{fs::OpenOptions, io, os::windows::{ffi::OsStrExt, fs::{MetadataExt, OpenOptionsExt}, io::AsRawHandle}, path::{Path, PathBuf}};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, WAIT_OBJECT_0},
@@ -29,9 +29,19 @@ pub fn apply(directory: &Path, manifest: &VerifiedManifest) -> io::Result<()> {
     let local = path.to_str().and_then(|value| value.strip_prefix(r"\\?\"))
         .filter(|value| value.as_bytes().get(1) == Some(&b':'))
         .ok_or_else(|| io::Error::other("update package must be on a local Windows drive"))?;
-    let file: Vec<u16> = std::ffi::OsStr::new(local).encode_wide().chain(Some(0)).collect();
+    let code = run_elevated(local, "/S");
+    drop(package);
+    drop(held_directory);
+    let code = code?;
+    if code != 0 { return Err(io::Error::other(format!("installer did not complete ({code})"))); }
+    Ok(())
+}
+
+/// starts `file` asking Windows for administrator rights and returns its exit code once it ends
+pub fn run_elevated(file: &str, parameters: &str) -> io::Result<u32> {
+    let file: Vec<u16> = std::ffi::OsStr::new(file).encode_wide().chain(Some(0)).collect();
+    let parameters: Vec<u16> = std::ffi::OsStr::new(parameters).encode_wide().chain(Some(0)).collect();
     let verb: Vec<u16> = "runas".encode_utf16().chain(Some(0)).collect();
-    let parameters: Vec<u16> = "/S".encode_utf16().chain(Some(0)).collect();
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOASYNC | SEE_MASK_NOCLOSEPROCESS,
@@ -42,13 +52,11 @@ pub fn apply(directory: &Path, manifest: &VerifiedManifest) -> io::Result<()> {
         ..Default::default()
     };
     if unsafe { ShellExecuteExW(&mut info) } == 0 { return Err(io::Error::last_os_error()); }
-    if info.hProcess.is_null() { return Err(io::Error::other("installer process unavailable")); }
+    if info.hProcess.is_null() { return Err(io::Error::other("elevated process unavailable")); }
     let waited = unsafe { WaitForSingleObject(info.hProcess, INFINITE) };
     let mut code = 1u32;
     let status = unsafe { GetExitCodeProcess(info.hProcess, &mut code) };
     unsafe { CloseHandle(info.hProcess); }
-    drop(package);
-    drop(held_directory);
-    if waited != WAIT_OBJECT_0 || status == 0 || code != 0 { return Err(io::Error::other(format!("installer did not complete ({code})"))); }
-    Ok(())
+    if waited != WAIT_OBJECT_0 || status == 0 { return Err(io::Error::other("elevated process did not finish")); }
+    Ok(code)
 }

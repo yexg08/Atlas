@@ -1,5 +1,6 @@
 use super::*;
 use crate::frontend::widgets::ButtonExt;
+use crate::platform::file_picker::Pick;
 
 impl Desktop {
     pub(super) fn custom_appearance_cards(
@@ -120,7 +121,7 @@ impl Desktop {
             label("settings.atlasAppearance.wallpaper"),
             &["png", "jpg", "jpeg", "webp", "bmp", "gif"],
         );
-        let Some(picker) = self.start_picker(window, cx, "atlas-wallpaper", dialog, false) else {
+        let Some(picker) = self.start_picker(window, cx, "atlas-wallpaper", dialog, Pick::File) else {
             return;
         };
         cx.spawn_in(window, async move |this, cx| {

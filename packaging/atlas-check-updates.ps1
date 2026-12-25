@@ -214,12 +214,14 @@ function Invoke-UpdateCheck {
             $centers = @($processes | Where-Object { $_.Name -eq 'atlas.exe' -and $_.SessionId -eq $session })
             if ($centers.Count -eq 1) { $mainPid = [int]$centers[0].ProcessId }
         }
-        $modules = @($processes | Where-Object { $_.SessionId -ne $session -or ($_.Name -eq 'atlas.exe' -and $_.ProcessId -ne $mainPid) -or (Test-AtlasManagerImageName $_.Name) })
+        # task manager se ejecuta elevado y lo cierra el instalador
+        $manager = @($processes | Where-Object { Test-AtlasManagerImageName $_.Name }).Count -gt 0
+        $modules = @($processes | Where-Object { $_.SessionId -ne $session -or ($_.Name -eq 'atlas.exe' -and $_.ProcessId -ne $mainPid) })
         if ($modules.Count) {
-            Show-Notice "Atlas $($release.version) esta disponible. Sal completamente de Atlas Task Manager desde su menu o bandeja y cierra los modulos de Atlas de otras sesiones antes de actualizar. Puedes buscar actualizaciones desde el menu Inicio o esperar a la siguiente comprobacion automatica."
+            Show-Notice "Atlas $($release.version) esta disponible. Cierra los modulos de Atlas de otras sesiones antes de actualizar. Puedes buscar actualizaciones desde el menu Inicio o esperar a la siguiente comprobacion automatica."
             return 'Continue'
         }
-        $answer = [Windows.Forms.MessageBox]::Show("Atlas $($release.version) esta disponible y su manifiesto es autentico. Se descargara y verificara el instalador. Atlas Files y el Dock se cerraran temporalmente si estan abiertos y Windows solicitara autorizacion. ¿Actualizar ahora?", 'Atlas', 'YesNo', 'Question')
+        $answer = [Windows.Forms.MessageBox]::Show("Atlas $($release.version) esta disponible y su manifiesto es autentico. Se descargara y verificara el instalador. Atlas Files, el Dock y Task Manager se cerraran temporalmente si estan abiertos y Windows solicitara autorizacion. ¿Actualizar ahora?", 'Atlas', 'YesNo', 'Question')
         if ($answer -ne 'Yes') { return 'Continue' }
         $progress = New-ProgressWindow
         $progress.Form.Show()
@@ -232,8 +234,8 @@ function Invoke-UpdateCheck {
         $progress.Form.Hide()
         $processes = @(Get-AtlasProcesses)
         $files = @($processes | Where-Object { $_.Name -in @('rustyfiles.exe','directlook.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe') })
-        $modules = @($processes | Where-Object { $_.SessionId -ne $session -or ($_.Name -eq 'atlas.exe' -and $_.ProcessId -ne $mainPid) -or (Test-AtlasManagerImageName $_.Name) })
-        if ($modules.Count) { throw 'Sal completamente de Atlas Task Manager desde su menu o bandeja y cierra los demas centros de Atlas antes de actualizar.' }
+        $modules = @($processes | Where-Object { $_.SessionId -ne $session -or ($_.Name -eq 'atlas.exe' -and $_.ProcessId -ne $mainPid) })
+        if ($modules.Count) { throw 'Cierra los demas centros de Atlas antes de actualizar.' }
         if ($files.Count) {
             $restartFiles = $true
             $closer = Start-Process -FilePath (Join-Path $PSScriptRoot 'rustyfiles.exe') -ArgumentList '--atlas-close-files' -WindowStyle Hidden -PassThru -Wait
@@ -252,7 +254,7 @@ function Invoke-UpdateCheck {
                 $restart = $true
             }
         }
-        if (@(Get-AtlasProcesses).Count) { throw 'Hay modulos de Atlas abiertos.' }
+        if (@(Get-AtlasProcesses | Where-Object { -not (Test-AtlasManagerImageName $_.Name) }).Count) { throw 'Hay modulos de Atlas abiertos.' }
         $progress.Form.Show()
         Set-ProgressWindow $progress 'Instalando la actualizacion verificada...' 100
         & $updater apply-installed $manifest $signature $directory
@@ -273,6 +275,12 @@ function Invoke-UpdateCheck {
         if ($restartFiles) {
             $restartFiles = $false
             try { Start-RegisteredFiles } catch { Show-Notice 'Abre Atlas Files desde el menu Inicio para continuar.' }
+        }
+        if ($manager) {
+            try {
+                $argus = Join-Path (Get-RegisteredApplication).Directory 'argus.exe'
+                Start-Process -FilePath $argus -ArgumentList '--identifier', 'dev.atlas.system', '--hidden'
+            } catch { Show-Notice 'Abre Atlas Task Manager desde el menu Inicio para continuar.' }
         }
         return 'Stop'
     } catch {

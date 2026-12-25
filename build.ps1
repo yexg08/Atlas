@@ -48,7 +48,7 @@ New-Item -ItemType Directory -Path $destination -ErrorAction Stop | Out-Null
 $bins = @{
     rustyfiles = @('atlas.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll')
     argus = @('argus.exe')
-    updater = @('atlas-update.exe')
+    updater = @('atlas-update.exe','atlas-updater.exe')
 }
 foreach ($component in $bins.Keys) {
     foreach ($name in $bins[$component]) {

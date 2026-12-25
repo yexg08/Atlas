@@ -273,6 +273,95 @@ pub fn export(path: &Path) -> io::Result<()> {
     staged_write(path, &bytes)
 }
 
+/// dias entre dos copias automaticas
+const BACKUP_DAYS: u64 = 7;
+/// copias que se conservan
+const BACKUP_KEEP: usize = 8;
+const BACKUP_KEY: &str = r"Software\Atlas\Backup";
+
+/// la carpeta elegida o Documentos (que OneDrive sincroniza si se usa)
+fn backup_folder() -> io::Result<PathBuf> {
+    let chosen = windows_registry::CURRENT_USER.open(BACKUP_KEY).and_then(|key| key.get_string("Folder")).ok();
+    if let Some(folder) = chosen.filter(|folder| !folder.is_empty()) {
+        return Ok(PathBuf::from(folder));
+    }
+    dirs::document_dir()
+        .map(|documents| documents.join("Atlas Copias"))
+        .ok_or_else(|| error("Carpeta de documentos no disponible"))
+}
+
+pub fn set_folder(folder: &Path) -> io::Result<()> {
+    local_path(folder)?;
+    windows_registry::CURRENT_USER
+        .create(BACKUP_KEY)
+        .and_then(|key| key.set_string("Folder", folder.to_string_lossy().as_ref()))
+        .map_err(io::Error::other)
+}
+
+pub fn open_folder() -> io::Result<()> {
+    let folder = backup_folder()?;
+    fs::create_dir_all(&folder)?;
+    let windows = std::env::var_os("SystemRoot").ok_or_else(|| error("Windows no disponible"))?;
+    std::process::Command::new(PathBuf::from(windows).join("explorer.exe")).arg(folder).spawn()?;
+    Ok(())
+}
+
+/// copias automaticas de la mas antigua a la mas reciente (el nombre lleva la fecha)
+fn backups(folder: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| is_backup(path))
+        .collect();
+    found.sort();
+    found
+}
+
+fn is_backup(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.starts_with("Atlas-ajustes-") && name.ends_with(".json"))
+}
+
+fn due(folder: &Path) -> bool {
+    let newest = backups(folder).pop().and_then(|path| fs::metadata(path).ok()).and_then(|meta| meta.modified().ok());
+    newest.is_none_or(|at| SystemTime::now().duration_since(at).is_ok_and(|age| age.as_secs() >= BACKUP_DAYS * 86_400))
+}
+
+/// guarda una copia si toca (o siempre con `force`) y borra las mas antiguas
+pub fn automatic(force: bool) -> io::Result<Option<PathBuf>> {
+    let folder = backup_folder()?;
+    if !force && !due(&folder) {
+        remember();
+        return Ok(None);
+    }
+    fs::create_dir_all(&folder)?;
+    let path = folder.join(format!("Atlas-ajustes-{}.json", chrono::Local::now().format("%Y-%m-%d")));
+    export(&path)?;
+    let all = backups(&folder);
+    for old in all.iter().take(all.len().saturating_sub(BACKUP_KEEP)) {
+        let _ = fs::remove_file(old);
+    }
+    remember();
+    Ok(Some(path))
+}
+
+/// el actualizador lee esta marca para no abrir el centro cada media hora
+fn remember() {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+    let _ = windows_registry::CURRENT_USER.create(BACKUP_KEY).and_then(|key| key.set_string("CheckedAt", now.to_string()));
+}
+
+pub fn last_automatic() -> String {
+    backup_folder()
+        .ok()
+        .and_then(|folder| backups(&folder).pop())
+        .and_then(|path| path.file_stem().and_then(|stem| stem.to_str()).map(|stem| stem.trim_start_matches("Atlas-ajustes-").to_owned()))
+        .unwrap_or_else(|| "Sin copias todavía".into())
+}
+
 fn modules_closed() -> io::Result<()> {
     use windows::Win32::{Foundation::CloseHandle, System::Diagnostics::ToolHelp::*};
     unsafe {
@@ -384,6 +473,13 @@ pub fn import(path: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_automatic_copies_are_counted_and_pruned() {
+        assert!(is_backup(Path::new(r"C:\x\Atlas-ajustes-2026-12-25.json")));
+        assert!(!is_backup(Path::new(r"C:\x\Atlas-configuracion.json")));
+        assert!(!is_backup(Path::new(r"C:\x\Atlas-ajustes-2026-12-25.json.bak")));
+    }
+
     #[test]
     fn portable_bundle_rejects_privileges_paths_and_unknown_fields() {
         let mut valid = serde_json::json!({"atlasConfig": 1, "files": {"theme":"dark"}, "system": {"theme":"light"}, "preferences": {"atlasAlerts.cpu": 80}});

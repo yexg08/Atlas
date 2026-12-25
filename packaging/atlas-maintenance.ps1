@@ -24,7 +24,7 @@ function Invoke-AtlasHelper([string]$Name, [string[]]$Arguments) {
 }
 
 function Test-CandidatePackage {
-    $expected = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll','atlas-update.exe')
+    $expected = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll','atlas-update.exe','atlas-updater.exe')
     $manifest = Get-Content -LiteralPath (Join-Path $application 'SHA256.json') -Raw | ConvertFrom-Json
     foreach ($name in $expected) {
         $entries = @($manifest | Where-Object file -eq $name)

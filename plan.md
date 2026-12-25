@@ -4,9 +4,9 @@
 
 Convertir Atlas en una suite integral de administración de Windows con Atlas Files, Atlas Task Manager y un centro de control común. Mantener las interfaces propias de ambos módulos y utilizar Rust como lenguaje principal. El analizador de almacenamiento será una implementación propia completamente en Rust, con GPUI para la interfaz.
 
-- Versión pública actual: Atlas 2.0.4.
+- Versión pública actual: Atlas 2.0.5.
 - Repositorio: https://github.com/yexg08/Atlas
-- Estado: Atlas 2.0.4 integra RustyFiles 1.3.2 y corrige la ventana de PowerShell de la búsqueda de actualizaciones. Se publicó a petición de Santiago tras superar la compilación y las regresiones en GitHub Actions, sin prueba previa de instalación. Quedan pendientes RustyFiles 1.3.3 y 1.3.4.
+- Estado: Atlas 2.0.5 integra RustyFiles 1.3.4 y vuelve a comprobar el escritorio para que los iconos no queden tapados tras Win + D (causa probable, sin confirmar). Se publicó a petición de Santiago tras la compilación, las regresiones y la prueba de arranque en GitHub Actions, sin prueba previa de instalación.
 - Santiago autorizó continuar todas las fases y los commits y push de Atlas. Publicar únicamente 2.0 después de las validaciones.
 - Actualizar las casillas y el registro de avances al terminar cada fase, indicando qué se verificó y qué queda pendiente. Leer este documento al retomar el proyecto después de una compactación de sesión.
 - Por decisión de Santiago, realizar todas las compilaciones pesadas (builds de release, empaquetado, pruebas que requieran reconstrucciones amplias) en GitHub Actions. En su PC ejecutar solo comprobaciones ligeras de código, sintaxis y pruebas acotadas que no reconstruyan los módulos grandes. Evitar recrear las cachés target locales de Atlas Files y Atlas Task Manager; conservar las cachés de dependencias y borrar artefactos temporales locales cuando Santiago lo solicite.
@@ -222,3 +222,45 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 - Candidato privado 51748962944 (commit 2e83c6c): auditoría, tres módulos, regresiones y empaquetado correctos.
 - **Atlas 2.0.4 publicado** a petición de Santiago. GitHub Actions 51755571950, mismo commit. Verificada v2.0.4 como la versión estable más reciente (25/12/2026 08:33 UTC). Instalador: 62362677 bytes, SHA-256 42cff43beea0e4ded776d5e80e5b9f35c92def77378780749a888a0d24f08976, con manifest.json y manifest.sig.
 - Pendiente prueba de instalación y uso: tarea de actualizaciones sin ventana (también en Windows 10), temas, USB, centro y Task Manager. Volver a la 2.0.3 conserva la tarea nueva, que esa versión no reconoce.
+
+## Atlas 2.0.5
+
+- RustyFiles 1.3.4 (revisión 2b7940947639e814be8354182bf47145d4df56d2, incluye la 1.3.3) integrado a mano. Cambia la librería de interfaz; el centro de control y la limpieza se portaron a ella. DirectLook pasa a ejecutarse dentro de rustyfiles.exe.
+- Se mantuvieron el catálogo de complementos de Atlas, el límite de dos transferencias simultáneas dentro de la cola nueva y la comprobación de la copia conservada en duplicados. La pestaña de novedades de RustyFiles queda desactivada dentro de Atlas. El ayudante de administrador pasa a la versión 9.
+- Escritorio: el orden de las ventanas se revisa varias veces tras cada cambio y cada segundo mientras el escritorio está delante.
+- Candidato privado 51816387014 (commit 46035c1): auditoría, tres módulos, regresiones, empaquetado y arranque de Files y Dock medidos en las tres muestras.
+- **Atlas 2.0.5 publicado** a petición de Santiago. GitHub Actions 51832319571, mismo commit. Verificada v2.0.5 como la versión estable más reciente (25/12/2026 18:57 UTC). Instalador: 49455562 bytes, SHA-256 e88f2f30c34e0824c1ffc1a7942a26f63dc33fabeefef75085fc1ce84f8b14c0, con manifest.json y manifest.sig.
+- Pendiente prueba de instalación y uso: centro de control, Task Manager, limpieza, duplicados, favoritos, temas, Dock, DirectLook y Win + D.
+
+## Próxima versión
+
+Versión 2.0.6. "Sin probar" indica que el código está escrito pero nadie lo ha visto funcionar.
+
+- [x] Novedades detalladas por módulo, con las notas de 2.0.5 y 2.0.6 escritas. (Sin probar en pantalla.)
+- [x] Aviso de versiones nuevas: los monitores abren un issue cuando una versión requiere revisión. (Sin verificar en Actions.)
+- [x] Integrar Argus 0.9.2. Santiago aprobó el 2026-12-25 los cambios privilegiados (servicio, permisos de administrador, instalación y sensores). La limpieza portátil y el botón «Obtener instalador», nuevos en 0.9.2, quedan ocultos dentro de Atlas: borrarían su ejecutable o instalarían un segundo Task Manager.
+- [x] El actualizador cierra Atlas Task Manager tras la confirmación de Windows y lo vuelve a abrir. (Sin probar. La actualización de 2.0.5 a 2.0.6 todavía la hace el script antiguo: hay que cerrar Task Manager a mano.)
+- [ ] Canal de prueba para publicar primero a un solo equipo antes de liberar la versión. (Código y workflow listos, sin probar en una publicación real.)
+- [x] Prueba de arranque en CI para el centro de control y Task Manager. (Sin verificar en Actions.)
+- [x] Traducidos al español los 263 textos que faltaban en los catálogos `es-419` y `es-ES`.
+- [x] Compilación: `rf-app/build.rs` ya no vigila `directlook.rc`, que obligaba a recompilar `rf-app` en cada paso de pruebas.
+- [x] Compilación: pruebas sin optimizar, una sola selección de paquetes y en un trabajo paralelo que debe pasar antes de empaquetar. Solo se omiten si esas mismas fuentes ya pasaron.
+- [x] Compilación: `CARGO_BUILD_JOBS` sube de 2 a 4.
+- [x] Compilación: sccache revisado y conservado (medición del 20/12: 779 aciertos). Las cero peticiones se deben probablemente a que su servidor se apagaba durante el enlazado; ahora `SCCACHE_IDLE_TIMEOUT` es 0. Ocupa 8 de 10,7 GB de caché, sin haber expulsado las de cargo ni las de componentes. (Sin verificar en Actions.)
+- [x] Compilación: Task Manager con `lto = "thin"`: sin cambio, el workflow ya lo aplica con `CARGO_PROFILE_RELEASE_LTO`.
+- [x] Compilación: revisión rápida aparte en `atlas-check.yml`, de ejecución manual.
+- [x] DirectLook opcional desde la página Funciones del centro. (Sin probar.)
+- [ ] Búsqueda de actualizaciones más liviana y en Rust (sobre `updater/`), sin arrancar PowerShell cada 30 minutos. (`atlas-updater.exe` cubre la tarea programada; el botón del centro y el acceso del menú siguen con el script. Falta probar la tarea y una actualización reales.)
+- [ ] Errores repetidos de Atlas Files (Papelera y ventanas). Desde la instalación de 2.0.5 no se han repetido (16 líneas de registro, 2 avisos sin importancia): revisar de nuevo tras varios días de uso antes de tocar código.
+- [x] Página Funciones en el centro de control. (Sin probar.)
+- [x] Copia automática semanal de los ajustes, con las últimas 8. (Sin probar.)
+- [x] hypersnip 0.2.3 en el catálogo de complementos, opcional y experimental.
+
+Orden de publicación:
+
+1. Compilar un candidato privado (workflow sin publicar) e instalarlo.
+2. Comprobar que la tarea programada ejecute `atlas-updater.exe dispatch` y que avance `LastCheckUtc`.
+3. Publicar la versión siguiente con `channel=test` en este equipo (`atlas-updater.exe channel test`).
+4. Promoverla: `gh release edit vX.Y.Z --repo yexg08/Atlas --prerelease=false --latest`.
+
+Prioridad del proyecto (indicada por Santiago): Rust. El código nuevo se escribe en Rust siempre que sea posible.

@@ -52,10 +52,10 @@ fn files_helper_registered() -> bool {
     cached.1
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Section { #[default] Home, Files, System, Integrations, Security, Updates, Diagnostics, WhatsNew }
+enum Section { #[default] Home, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
 impl Section {
-    const ALL: [(Self, &'static str); 8] = [
-        (Self::Home, "Inicio"), (Self::Files, "Atlas Files"), (Self::System, "Atlas Task Manager"),
+    const ALL: [(Self, &'static str); 9] = [
+        (Self::Home, "Inicio"), (Self::Files, "Atlas Files"), (Self::System, "Atlas Task Manager"), (Self::Features, "Funciones"),
         (Self::Integrations, "Integraciones"), (Self::Security, "Seguridad"),
         (Self::Updates, "Actualizaciones"), (Self::Diagnostics, "Diagnóstico"), (Self::WhatsNew, "Novedades"),
     ];
@@ -76,6 +76,8 @@ struct AtlasHome {
     integration: IntegrationState,
     section: Section,
     history: Vec<String>,
+    features: toml::Table,
+    backup: String,
     sampling: Arc<std::sync::atomic::AtomicBool>,
 }
 
@@ -138,7 +140,7 @@ impl AtlasHome {
         #[cfg(not(windows))]
         let integration = IntegrationState::default();
         let section = if first_open_after_update(&version) { Section::WhatsNew } else { Section::Home };
-        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), sampling }
+        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), sampling }
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -148,6 +150,46 @@ impl AtlasHome {
         cx.spawn(async move |this, cx| {
             let values = cx.background_executor().spawn(async move { if updates { read_update_history() } else { read_audit_history() } }).await;
             let _ = this.update(cx, |view, cx| { view.history = values; cx.notify(); });
+        }).detach();
+    }
+
+    fn open_section(&mut self, section: Section, cx: &mut Context<Self>) {
+        self.section = section;
+        if matches!(section, Section::Security | Section::Updates) { self.load_history(cx); }
+        // se leen al entrar (atlas files es quien los cambia)
+        if section == Section::Features { self.features = files_settings(); }
+        #[cfg(windows)]
+        if section == Section::Diagnostics { self.backup = config_bundle::last_automatic(); }
+        cx.notify();
+    }
+
+    #[cfg(windows)]
+    fn run_backup(&mut self, action: Backup, cx: &mut Context<Self>) {
+        if self.transferring_config { return; }
+        self.transferring_config = true;
+        self.status = "Preparando la copia de ajustes".into();
+        cx.notify();
+        let (tx, rx) = futures::channel::oneshot::channel();
+        rf_win::sta::run(move |owner| {
+            use rf_win::dialogs::{pick, Pick};
+            let result = match action {
+                Backup::Now => config_bundle::automatic(true).map(|_| "Copia de ajustes guardada."),
+                Backup::Open => config_bundle::open_folder().map(|()| "Carpeta de copias abierta."),
+                Backup::Change => match pick(owner, "Carpeta para las copias de ajustes", Pick::Folder) {
+                    Some(folder) => config_bundle::set_folder(&folder).map(|()| "Carpeta de copias cambiada."),
+                    None => Ok("Operación cancelada."),
+                },
+            };
+            let _ = tx.send(result.map(str::to_owned).unwrap_or_else(|e| e.to_string()));
+        });
+        cx.spawn(async move |this, cx| {
+            let status = rx.await.unwrap_or_else(|_| "No se pudo completar la copia.".into());
+            let _ = this.update(cx, |view, cx| {
+                view.transferring_config = false;
+                view.status = status;
+                view.backup = config_bundle::last_automatic();
+                cx.notify();
+            });
         }).detach();
     }
 
@@ -251,11 +293,7 @@ impl Render for AtlasHome {
                 .px_3().py_2().rounded(px(6.)).cursor_pointer().text_sm()
                 .when(selected, |d| d.bg(rgb(0x293747)).text_color(accent).font_weight(FontWeight::SEMIBOLD))
                 .when(!selected, |d| d.text_color(muted).hover(|s| s.bg(surface)))
-                .child(title).on_click(cx.listener(move |view, _, _, cx| {
-                    view.section = section;
-                    if matches!(section, Section::Security | Section::Updates) { view.load_history(cx); }
-                    cx.notify();
-                })));
+                .child(title).on_click(cx.listener(move |view, _, _, cx| view.open_section(section, cx))));
         }
         nav = nav.child(div().mt_auto().text_xs().text_color(muted).child(format!("Atlas {}", self.version)));
         let integration_button = |cx: &mut Context<Self>| div().id("default-applications").role(Role::Button).aria_label("Cambiar aplicaciones predeterminadas")
@@ -308,6 +346,18 @@ impl Render for AtlasHome {
                     .child(button("system-appearance", "Apariencia y temas", Module::SystemAppearance, cx))
                     .child(button("system-settings", "Configuración y perfiles", Module::SystemProfiles, cx));
             }
+            Section::Features => {
+                body = body.child(div().text_sm().text_color(muted).child("Funciones de Atlas Files. Cada botón abre su interruptor en los ajustes."));
+                for feature in FEATURES {
+                    let state = feature.key.map(|key| if self.features.get(key).and_then(toml::Value::as_bool).unwrap_or(feature.default) { "Activada" } else { "Desactivada" });
+                    body = body.child(div().flex().items_center().justify_between().gap_4().py_3().border_b_1().border_color(line)
+                        .child(div().flex().flex_col().flex_1().min_w_0()
+                            .child(div().text_sm().child(feature.name))
+                            .child(div().text_xs().text_color(muted).child(feature.about)))
+                        .child(div().text_sm().text_color(muted).child(state.unwrap_or("Complemento")))
+                        .child(button(feature.id, "Configurar", feature.target, cx)));
+                }
+            }
             Section::Integrations => {
                 body = body.child(row("Atlas Files", yes(self.integration.files_default).into()))
                     .child(row("Atlas Task Manager", yes(self.integration.task_manager_default).into()))
@@ -349,8 +399,13 @@ impl Render for AtlasHome {
                 let notes = release_notes();
                 body = body.child(div().text_size(px(20.)).font_weight(FontWeight::SEMIBOLD).child(format!("Atlas {}", self.version)));
                 if let Some(current) = notes.get(&self.version) {
-                    for entry in current {
-                        body = body.child(div().border_b_1().border_color(line).py_2().text_sm().child(entry.clone()));
+                    for note in current {
+                        if let Some(module) = note.module() {
+                            body = body.child(div().pt_2().font_weight(FontWeight::SEMIBOLD).text_color(accent).child(module.to_owned()));
+                        }
+                        for entry in note.lines() {
+                            body = body.child(div().border_b_1().border_color(line).py_2().text_sm().child(entry.clone()));
+                        }
                     }
                 } else {
                     body = body.child(div().text_sm().text_color(muted).child("No hay notas disponibles para esta versión."));
@@ -360,8 +415,13 @@ impl Render for AtlasHome {
                     .on_click(cx.listener(|view, _, _, cx| { view.section = Section::Home; cx.notify(); })));
                 for (version, changes) in notes.iter().rev().filter(|(version, _)| *version != &self.version) {
                     body = body.child(div().pt_2().font_weight(FontWeight::SEMIBOLD).child(format!("Atlas {version}")));
-                    for entry in changes {
-                        body = body.child(div().text_xs().text_color(muted).child(entry.clone()));
+                    for note in changes {
+                        if let Some(module) = note.module() {
+                            body = body.child(div().pt_1().text_xs().font_weight(FontWeight::SEMIBOLD).child(module.to_owned()));
+                        }
+                        for entry in note.lines() {
+                            body = body.child(div().text_xs().text_color(muted).child(entry.clone()));
+                        }
                     }
                 }
             }
@@ -372,6 +432,11 @@ impl Render for AtlasHome {
                 {
                     body = body.child(div().font_weight(FontWeight::SEMIBOLD).child("Configuración conjunta"))
                         .child(div().text_sm().text_color(muted).child("Copia portátil de apariencia, preferencias y alertas. Cierra los módulos y el Dock antes de importar."));
+                    body = body.child(row("Copia automática semanal", self.backup.clone()));
+                    for (id, title, action) in [("backup-now", "Guardar copia ahora", Backup::Now), ("backup-open", "Abrir carpeta de copias", Backup::Open), ("backup-folder", "Cambiar carpeta de copias", Backup::Change)] {
+                        body = body.child(div().id(id).role(Role::Button).tab_index(0).px_3().py_2().rounded(px(6.)).border_1().border_color(line)
+                            .child(title).when(!self.transferring_config, |d| d.cursor_pointer().hover(|s| s.bg(surface)).on_click(cx.listener(move |view, _, _, cx| view.run_backup(action, cx)))));
+                    }
                     for (id, title, importing) in [("export-bundle", "Exportar configuración de Atlas", false), ("import-bundle", "Importar configuración de Atlas", true)] {
                         body = body.child(div().id(id).role(Role::Button).tab_index(0).px_3().py_2().rounded(px(6.)).border_1().border_color(line)
                             .child(title).when(!self.transferring_config, |d| d.cursor_pointer().hover(|s| s.bg(surface)).on_click(cx.listener(move |view, _, _, cx| view.transfer_config(importing, cx)))));
@@ -392,9 +457,58 @@ impl Render for AtlasHome {
     }
 }
 
-fn release_notes() -> std::collections::BTreeMap<String, Vec<String>> {
+/// una linea suelta (versiones anteriores) o los cambios de un modulo
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum Note {
+    Line(String),
+    Group { module: String, changes: Vec<String> },
+}
+
+impl Note {
+    fn module(&self) -> Option<&str> {
+        match self { Note::Line(_) => None, Note::Group { module, .. } => Some(module) }
+    }
+    fn lines(&self) -> &[String] {
+        match self { Note::Line(line) => std::slice::from_ref(line), Note::Group { changes, .. } => changes }
+    }
+}
+
+fn release_notes() -> std::collections::BTreeMap<String, Vec<Note>> {
     serde_json::from_str(include_str!("../../assets/atlas-release-notes.json")).unwrap_or_default()
 }
+
+struct Feature {
+    id: &'static str,
+    name: &'static str,
+    about: &'static str,
+    /// clave del interruptor en los ajustes de atlas files (None si es un complemento que se instala)
+    key: Option<&'static str>,
+    default: bool,
+    target: Module,
+}
+
+const FEATURES: [Feature; 6] = [
+    Feature { id: "feature-clipboard", name: "Historial del portapapeles", about: "Guarda en memoria lo que copias mientras Atlas está abierto.", key: Some("shell_clip_panel"), default: false, target: Module::FilesGeneral },
+    Feature { id: "feature-emoji", name: "Panel de emojis", about: "Panel propio de emojis, símbolos y portapapeles.", key: Some("emoji_panel"), default: false, target: Module::FilesGeneral },
+    Feature { id: "feature-island", name: "Isla del Dock", about: "Avisos flotantes sobre el Dock de lo que copias y reproduces.", key: Some("dock_hyperisland"), default: false, target: Module::DockSettings },
+    Feature { id: "feature-cloud", name: "Almacenamiento en la nube", about: "Tus nubes como carpetas dentro del explorador (necesita complemento).", key: Some("hyperdrive_enabled"), default: false, target: Module::FilesAddons },
+    Feature { id: "feature-look", name: "Vista previa DirectLook", about: "Vista previa con la barra espaciadora. Apagarla ahorra memoria.", key: Some("directlook_enabled"), default: true, target: Module::FilesLook },
+    Feature { id: "feature-snip", name: "hypersnip", about: "Recortes de pantalla con anotaciones. Experimental, se instala desde Complementos.", key: None, default: false, target: Module::FilesAddons },
+];
+
+/// ajustes de atlas files (solo lectura)
+fn files_settings() -> toml::Table {
+    std::env::var_os("APPDATA")
+        .map(|root| std::path::PathBuf::from(root).join("Atlas/Files/settings.toml"))
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| text.parse::<toml::Table>().ok())
+        .unwrap_or_default()
+}
+
+#[cfg(windows)]
+#[derive(Clone, Copy)]
+enum Backup { Now, Open, Change }
 
 fn version_parts(version: &str) -> Option<(u32, u32, u32)> {
     let mut parts = version.split('.');
@@ -602,6 +716,13 @@ fn main() {
         rf_win::single_instance::notice(PRODUCT, &format!("Abre Atlas con permisos normales de usuario. {error}"));
         return;
     }
+    // la tarea de actualizaciones pide la copia semanal sin abrir ninguna ventana
+    #[cfg(windows)]
+    if std::env::args().skip(1).eq(["--atlas-backup"]) {
+        std::process::exit(if config_bundle::automatic(false).is_ok() { 0 } else { 1 });
+    }
+    #[cfg(windows)]
+    std::thread::spawn(|| { let _ = config_bundle::automatic(false); });
     #[cfg(windows)]
     let _ = atlas_runtime::request_background_updates();
     #[cfg(windows)]

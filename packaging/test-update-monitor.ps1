@@ -11,11 +11,12 @@ Assert-True (-not (Test-AtlasUpdateTask $task)) 'Unrelated task must be preserve
 $task.TaskName = 'Atlas Updates S-1-5-21-1-2-3-1001'
 $task.Actions[0].Arguments = '-NoProfile -File "C:\Other\update.ps1"'
 Assert-True (-not (Test-AtlasUpdateTask $task)) 'Foreign task action must be preserved'
-Assert-True ((Split-Path -Leaf (Get-UpdateTaskAction).Execute) -ieq 'conhost.exe') 'Update task must not start a console window'
-Assert-True ((Get-UpdateTaskAction).Arguments.StartsWith('--headless ')) 'Update task must run headless'
-$task.Actions = @(Get-LegacyUpdateTaskAction)
-Assert-True (Test-AtlasUpdateTask $task) 'Previous Atlas task must be recognised for replacement'
-Assert-True (-not (Test-TaskAction $task (Get-UpdateTaskAction))) 'Previous Atlas task must be registered again'
+Assert-True ((Split-Path -Leaf (Get-UpdateTaskAction).Execute) -ieq 'atlas-updater.exe') 'Update task must run the Atlas updater'
+foreach ($previous in @((Get-ScriptUpdateTaskAction), (Get-HeadlessUpdateTaskAction))) {
+    $task.Actions = @($previous)
+    Assert-True (Test-AtlasUpdateTask $task) 'Previous Atlas task must be recognised for replacement'
+    Assert-True (-not (Test-TaskAction $task (Get-UpdateTaskAction))) 'Previous Atlas task must be registered again'
+}
 
 . (Join-Path $PSScriptRoot 'atlas-check-updates.ps1') -Library
 $now = [DateTimeOffset]::UtcNow

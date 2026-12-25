@@ -6,7 +6,11 @@ use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
-const MAX_MANIFEST: usize = 16 * 1024;
+pub mod check;
+#[cfg(windows)]
+pub mod install;
+
+pub const MAX_MANIFEST: usize = 16 * 1024;
 const DOMAIN: &[u8] = b"Atlas update manifest v1\0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

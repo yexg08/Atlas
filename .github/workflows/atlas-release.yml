@@ -12,6 +12,13 @@ on:
         description: Publish the validated release
         default: false
         type: boolean
+      channel:
+        description: Release channel (test releases reach only computers that opted in)
+        default: stable
+        type: choice
+        options:
+          - stable
+          - test
       benchmark_rebuild:
         description: Measure an Atlas Files source edit without reusing the final executable (no packaging or publishing)
         default: false
@@ -31,9 +38,12 @@ concurrency:
 env:
   CARGO_PROFILE_RELEASE_LTO: thin
   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 8
-  CARGO_BUILD_JOBS: 2
+  CARGO_BUILD_JOBS: 4
+  # sin esto el servidor se apaga durante el enlazado largo y reporta cero peticiones
+  SCCACHE_IDLE_TIMEOUT: '0'
   CARGO_TERM_COLOR: always
   ATLAS_VERSION: ${{ inputs.version }}
+  ATLAS_CHANNEL: ${{ inputs.channel }}
 
 jobs:
   audit:
@@ -124,40 +134,10 @@ jobs:
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               cargo build --release --locked --target-dir $target -p argus --bin argus
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p argus --lib atlas_alerts
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p argus --lib atlas_wallpaper
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p argus-service --lib navigation_survives_elevated_start_with_fixed_destinations
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p argus-service --lib sensitive_requests_require_individual_confirmation
-              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p argus-core --lib full_executable_profile_waits_for_path_and_ignores_same_name_elsewhere
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p argus-service --lib installer_previous_manager_preserves_text_and_registry_kind
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
               $files = @('argus.exe')
             }
             'rustyfiles' {
               cargo build --release --locked --target-dir $target -p rf-app -p rf-elevate -p rf-dialog -p rf-shellguard -p rf-launcher
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p rf-app --bin atlas
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p rf-win --lib default_fm -- --test-threads=1
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p rf-win --lib cliphist
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p rf-core --lib treecompare
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p rf-core --lib cliphist
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p rf-app --lib atlas_cleanup
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p rf-win --lib duplicates
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p rf-app --lib disk_dupes::tests
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              cargo test --release --locked --target-dir $target -p rf-app --lib atlas_catalog_contains_only_pinned_downloads
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               $files = @('atlas.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll')
             }
@@ -169,7 +149,7 @@ jobs:
               Set-Location "$root/atlas-runtime"
               cargo test --locked --target-dir "$env:RUNNER_TEMP/atlas-runtime-target"
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              $files = @('atlas-update.exe')
+              $files = @('atlas-update.exe','atlas-updater.exe')
             }
           }
           $output = Join-Path $root 'ci-output/release'
@@ -197,6 +177,75 @@ jobs:
           path: ci-output/release/
           if-no-files-found: error
           retention-days: 2
+
+  test:
+    if: github.ref == 'refs/heads/main' && !inputs.benchmark_rebuild
+    runs-on: windows-2025
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [argus, rustyfiles]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # the marker is saved only when this job succeeds (untested sources are never skipped)
+      - name: Skip sources that already passed
+        id: passed
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ci-tests-passed.txt
+          key: atlas-tests-v1-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/**', matrix.component), 'atlas-runtime/**', 'branding/**', '.github/workflows/atlas-release.yml') }}-${{ matrix.component == 'argus' && hashFiles('rustyfiles/crates/rf-glass/**', 'rustyfiles/Cargo.toml', 'rustyfiles/Cargo.lock') || '' }}
+      - name: Reuse Cargo dependencies
+        if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: atlas-cargo-v1-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/Cargo.lock', matrix.component), 'atlas-runtime/Cargo.lock') }}
+          restore-keys: atlas-cargo-v1-${{ runner.os }}-${{ matrix.component }}-
+      - name: Test without release optimisation
+        if: steps.passed.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          COMPONENT: ${{ matrix.component }}
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          rustup toolchain install 1.100.1 --profile minimal --no-self-update
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup default 1.100.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $target = Join-Path $env:RUNNER_TEMP 'atlas-test-target'
+          Set-Location $env:COMPONENT
+          if ($env:COMPONENT -eq 'argus') {
+            $packages = @('-p','argus','-p','argus-service','-p','argus-core')
+            $filters = @('atlas_alerts','atlas_wallpaper','navigation_survives_elevated_start_with_fixed_destinations','sensitive_requests_require_individual_confirmation','full_executable_profile_waits_for_path_and_ignores_same_name_elsewhere','installer_previous_manager_preserves_text_and_registry_kind')
+          } else {
+            $packages = @('-p','rf-app','-p','rf-win','-p','rf-core')
+            $filters = @('default_fm','cliphist','treecompare','atlas_cleanup','duplicates','disk_dupes::tests','atlas_catalog_contains_only_pinned_downloads')
+          }
+          # one selection for every run (cargo does not rebuild between them)
+          $skipped = @()
+          if ($env:COMPONENT -eq 'rustyfiles') {
+            # nombres que coinciden por casualidad con los filtros
+            $skipped = @('--skip','deduplicates','--skip','cycle_duplicates','--skip','invalid_tones')
+          }
+          $listed = cargo test --locked --target-dir $target @packages --lib -- --list
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($filter in $filters) {
+            if (-not ($listed | Select-String -SimpleMatch $filter)) { throw "No test matches $filter" }
+          }
+          cargo test --locked --target-dir $target @packages --lib -- --test-threads=1 @skipped @filters
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($env:COMPONENT -eq 'rustyfiles') {
+            cargo test --locked --target-dir $target @packages --bin atlas
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          Set-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'ci-tests-passed.txt') -Value $env:GITHUB_SHA
 
   performance:
     if: inputs.performance_baseline_run != '' && !inputs.benchmark_rebuild && !inputs.publish
@@ -236,7 +285,7 @@ jobs:
 
   package:
     if: '!inputs.benchmark_rebuild'
-    needs: [build, audit]
+    needs: [build, test, audit]
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -271,6 +320,15 @@ jobs:
           }
           ./build.ps1 -Action build -Release -StageOnly -TargetDirectories $targets
           $bundle = (Get-ChildItem dist -Directory -Filter 'Atlas-release-*' | Select-Object -First 1).FullName
+          # the control center refuses the elevated account of the runner (only its health check runs here)
+          $center = Start-Process -FilePath "$bundle/atlas.exe" -ArgumentList '--atlas-health-check' -PassThru
+          $null = $center.Handle # sin leer el identificador el codigo de salida puede quedar vacio
+          if (-not $center.WaitForExit(60000) -or $center.ExitCode -ne 0) { throw 'The control center failed its health check' }
+          $manager = Start-Process -FilePath "$bundle/argus.exe" -ArgumentList '--test','--stop-after','10' -PassThru
+          $null = $manager.Handle
+          if (-not $manager.WaitForExit(90000)) { $manager.Kill(); Write-Host '::warning::Task Manager did not close by itself in the start-up check' }
+          elseif ($manager.ExitCode -ne 0) { throw "Task Manager failed to start ($($manager.ExitCode))" }
+          else { Write-Host 'Task Manager started and closed correctly' }
           $zip = Join-Path $env:RUNNER_TEMP 'nsis-3.13.zip'
           Invoke-WebRequest -Uri 'https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip' -OutFile $zip
           if ((Get-FileHash $zip -Algorithm SHA256).Hash -ine 'ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8') { throw 'NSIS digest mismatch' }
@@ -280,7 +338,11 @@ jobs:
           $installer = (Get-ChildItem dist -Recurse -File -Filter "Atlas-$version-x64-setup.exe" | Select-Object -First 1).FullName
           New-Item -ItemType Directory ci-release | Out-Null
           Copy-Item -LiteralPath $installer,"$bundle/atlas-update.exe","packaging/release-public.key" -Destination ci-release
-          $lines = @("## Atlas $version", "") + @($releaseNotes[$version] | ForEach-Object { "- $_" }) + @("", "Compilación de $env:GITHUB_SHA.")
+          $notes = foreach ($entry in $releaseNotes[$version]) {
+            if ($entry -is [string]) { "- $entry" }
+            else { ""; "### $($entry.module)"; ""; $entry.changes | ForEach-Object { "- $_" } }
+          }
+          $lines = @("## Atlas $version", "") + @($notes) + @("", "Compilación de $env:GITHUB_SHA.")
           Set-Content -LiteralPath 'ci-release/release-notes.md' -Value $lines -Encoding utf8
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -343,6 +405,8 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Atlas release version' }
           $tag = "v$version"
           $repo = $env:GITHUB_REPOSITORY
+          $channel = $env:ATLAS_CHANNEL
+          if ($channel -notin @('stable','test')) { throw 'Invalid release channel' }
           $releases = gh release list --repo $repo --limit 100 --json tagName,isDraft,isPrerelease | ConvertFrom-Json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           foreach ($existing in $releases) {
@@ -353,11 +417,25 @@ jobs:
           }
           $assets = @("Atlas-$version-x64-setup.exe",'manifest.json','manifest.sig')
           $draft = $releases | Where-Object { $_.tagName -eq $tag -and $_.isDraft }
-          if (!$draft) {
+          $tested = $releases | Where-Object { $_.tagName -eq $tag -and $_.isPrerelease -and !$_.isDraft }
+          if ($tested -and $channel -eq 'stable') { throw 'This version is already a test release. Promote that release instead of rebuilding it.' }
+          if (!$draft -and !$tested) {
             gh release create $tag --repo $repo --draft --target $env:GITHUB_SHA --title "Atlas $version" --notes-file release-notes.md
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           gh release upload $tag @assets --repo $repo --clobber
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          gh release edit $tag --repo $repo --draft=false --latest
+          if ($channel -eq 'stable') {
+            gh release edit $tag --repo $repo --draft=false --latest
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            exit 0
+          }
+          # test releases stay out of "latest" and are announced through a fixed prerelease that holds the manifest
+          gh release edit $tag --repo $repo --draft=false --prerelease
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not ($releases | Where-Object { $_.tagName -eq 'canal-prueba' })) {
+            gh release create canal-prueba --repo $repo --prerelease --target $env:GITHUB_SHA --title 'Canal de prueba' --notes 'Manifiesto de la version de prueba. No se instala desde aqui.'
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          gh release upload canal-prueba manifest.json manifest.sig --repo $repo --clobber
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

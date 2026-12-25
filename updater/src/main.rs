@@ -5,7 +5,7 @@ use std::{fs::{File, OpenOptions}, io::{self, Read, Write}, path::Path};
 use zeroize::Zeroizing;
 
 #[cfg(windows)]
-mod install;
+use atlas_update::install;
 
 fn input_error(message: &str) -> io::Error { io::Error::new(io::ErrorKind::InvalidInput, message) }
 

@@ -34,13 +34,16 @@ pub enum Module {
     SystemServices,
     FilesAppearance,
     DockSettings,
+    FilesGeneral,
+    FilesAddons,
+    FilesLook,
 }
 
 impl Module {
     pub fn executable(self) -> &'static str {
         match self {
             Self::Home => "atlas.exe",
-            Self::Files | Self::FilesPermissions | Self::FilesTransfer | Self::DockSettings | Self::FilesAppearance | Self::StorageAnalyzer => "rustyfiles.exe",
+            Self::Files | Self::FilesPermissions | Self::FilesTransfer | Self::DockSettings | Self::FilesAppearance | Self::StorageAnalyzer | Self::FilesGeneral | Self::FilesAddons | Self::FilesLook => "rustyfiles.exe",
             Self::System | Self::SystemPermissions | Self::SystemStartup | Self::SystemServices | Self::SystemProfiles | Self::SystemStartupSettings | Self::SystemAppearance | Self::SystemTransfer => "argus.exe",
         }
     }
@@ -60,6 +63,9 @@ impl Module {
             Self::SystemStartup => &["--identifier", SYSTEM_ID, "--page", "startup"],
             Self::SystemServices => &["--identifier", SYSTEM_ID, "--page", "services"],
             Self::DockSettings => &["--settings=dock"],
+            Self::FilesGeneral => &["--settings=general"],
+            Self::FilesAddons => &["--settings=addons"],
+            Self::FilesLook => &["--settings=directlook"],
             Self::Home | Self::Files => &[],
         }
     }
@@ -199,7 +205,8 @@ pub fn launch(module: Module) -> io::Result<Child> {
     let path = installed_module(module)?;
     let mut command = Command::new(&path);
     command.args(module.arguments());
-    if matches!(module, Module::Files | Module::FilesPermissions | Module::FilesTransfer | Module::DockSettings | Module::FilesAppearance) {
+    if matches!(module, Module::Files | Module::FilesPermissions | Module::FilesTransfer | Module::DockSettings | Module::FilesAppearance
+        | Module::FilesGeneral | Module::FilesAddons | Module::FilesLook) {
         let profile = std::env::var_os("APPDATA").map(PathBuf::from)
             .ok_or_else(|| io::Error::other("Windows profile unavailable"))?.join("Atlas").join("Files");
         command.env("RUSTYFILES_CONFIG_DIR", profile)

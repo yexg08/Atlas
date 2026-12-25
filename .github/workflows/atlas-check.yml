@@ -1,0 +1,48 @@
+name: Atlas quick check
+
+# type-checks every workspace without building release binaries
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [argus, rustyfiles, updater]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reuse Cargo dependencies
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: atlas-cargo-v1-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/Cargo.lock', matrix.component), 'atlas-runtime/Cargo.lock') }}
+          restore-keys: atlas-cargo-v1-${{ runner.os }}-${{ matrix.component }}-
+      - name: Check
+        shell: pwsh
+        env:
+          COMPONENT: ${{ matrix.component }}
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          rustup toolchain install 1.100.1 --profile minimal --no-self-update
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup default 1.100.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location $env:COMPONENT
+          $packages = switch ($env:COMPONENT) {
+            'argus' { '-p','argus','-p','argus-service','-p','argus-core','-p','argus-app' }
+            'rustyfiles' { '-p','rf-app','-p','rf-elevate','-p','rf-dialog','-p','rf-shellguard','-p','rf-launcher','-p','rf-win','-p','rf-core' }
+            default { @() }
+          }
+          cargo check --locked --keep-going @packages --lib --bins --tests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

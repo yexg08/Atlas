@@ -57,6 +57,43 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # the only job allowed to write issues (the others stay read only)
+  notify:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: rustyfiles-upstream-report
+          path: report
+      - name: Open an issue when a release needs a person
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPONENT: RustyFiles
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, pathlib
+          report = json.loads(pathlib.Path("report/report.json").read_text(encoding="utf-8"))
+          status, version = str(report.get("status", "")), str(report.get("release", ""))
+          if not status.startswith("review-required") or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+              raise SystemExit(0)
+          files = report.get("changed_files", [])
+          body = [f"{os.environ['COMPONENT']} {version} está publicada y Atlas no la incorporó sola.", "",
+                  f"- Motivo: {status}", f"- Atlas usa: {report.get('base', {}).get('version', '?')}",
+                  f"- Archivos cambiados: {len(files)}", f"- Notas: {report.get('release_url', '')}"]
+          pathlib.Path("title.txt").write_text(f"{os.environ['COMPONENT']} {version} requiere revisión", encoding="utf-8")
+          pathlib.Path("body.md").write_text("\n".join(body) + "\n", encoding="utf-8")
+          PY
+          [ -f title.txt ] || exit 0
+          title=$(cat title.txt)
+          found=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 100 --json title --jq '.[].title' | grep -Fxc "$title" || true)
+          [ "$found" = 0 ] || exit 0
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file body.md
+
   validate:
     needs: prepare
     if: needs.prepare.outputs.ready == 'true'

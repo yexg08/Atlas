@@ -83,7 +83,6 @@ fn main() {
     delay_load();
     debug_stack();
     println!("cargo:rerun-if-changed=rustyfiles.rc");
-    println!("cargo:rerun-if-changed=directlook.rc");
     println!("cargo:rerun-if-changed=atlas.rc");
     println!("cargo:rerun-if-changed=assets/rustyfiles.ico");
     println!("cargo:rerun-if-changed=assets/atlas.ico");

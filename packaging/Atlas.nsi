@@ -49,6 +49,7 @@ Var PreviousBackupVersion
     Delete "${DIR}\rustyfiles-open.exe"
     Delete /REBOOTOK "${DIR}\rustyfiles_dialog.dll"
     Delete /REBOOTOK "${DIR}\atlas-update.exe"
+    Delete /REBOOTOK "${DIR}\atlas-updater.exe"
     Delete "${DIR}\LICENSE-Argus.txt"
     Delete "${DIR}\LICENSE-RustyFiles.txt"
     Delete "${DIR}\THIRD-PARTY-NOTICES.txt"
@@ -186,6 +187,13 @@ Section "Atlas" SEC_MAIN
     ${If} $OldDirectory != ""
         ClearErrors
         StrCpy $0 1
+        ${If} ${Silent}
+            ; una actualizacion aceptada por el usuario cierra Task Manager (se vuelve a abrir despues)
+            ExecWait '"$OldDirectory\argus.exe" --argus-close-copies'
+            nsExec::Exec '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "Get-Process -Name argus -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq (Join-Path $\'$OldDirectory$\' $\'argus.exe$\') } | Stop-Process -Force"'
+            Pop $1
+            ClearErrors
+        ${EndIf}
         ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$OldDirectory\atlas-maintenance.ps1" -Mode Check -ApplicationDirectory "$OldDirectory"' $0
         ${If} $0 != 0
         ${OrIf} ${Errors}
@@ -208,6 +216,7 @@ Section "Atlas" SEC_MAIN
     File "${ATLAS_BUNDLE}\rustyfiles-open.exe"
     File "${ATLAS_BUNDLE}\rustyfiles_dialog.dll"
     File "${ATLAS_BUNDLE}\atlas-update.exe"
+    File "${ATLAS_BUNDLE}\atlas-updater.exe"
     File "${ATLAS_BUNDLE}\LICENSE-Argus.txt"
     File "${ATLAS_BUNDLE}\LICENSE-RustyFiles.txt"
     File "${ATLAS_BUNDLE}\THIRD-PARTY-NOTICES.txt"

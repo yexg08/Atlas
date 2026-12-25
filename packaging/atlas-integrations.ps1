@@ -390,7 +390,7 @@ function Start-UserConfiguration([string]$Sid, [ValidateSet('Configure','FilesRe
     } finally { Unregister-ScheduledTask -TaskName $name -Confirm:$false }
 }
 
-function Get-LegacyUpdateTaskAction {
+function Get-ScriptUpdateTaskAction {
     # accion registrada hasta la 2.0.3 (se conserva para reconocerla y reemplazarla)
     $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
     $dispatcher = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas\atlas-update-dispatch.ps1'
@@ -398,13 +398,18 @@ function Get-LegacyUpdateTaskAction {
     [pscustomobject]@{ Execute=$powershell; Arguments=$arguments; WorkingDirectory=[Environment]::SystemDirectory }
 }
 
-function Get-UpdateTaskAction {
-    # el programador abre una consola visible antes de que PowerShell aplique WindowStyle Hidden
-    # conhost en modo headless la crea sin ventana
-    $legacy = Get-LegacyUpdateTaskAction
+function Get-HeadlessUpdateTaskAction {
+    # accion de la 2.0.4 y la 2.0.5 (PowerShell sin ventana a traves de conhost)
+    $legacy = Get-ScriptUpdateTaskAction
     $conhost = Join-Path ([Environment]::SystemDirectory) 'conhost.exe'
     $arguments = '--headless ' + $legacy.Execute + ' ' + $legacy.Arguments
     [pscustomobject]@{ Execute=$conhost; Arguments=$arguments; WorkingDirectory=$legacy.WorkingDirectory }
+}
+
+function Get-UpdateTaskAction {
+    # el actualizador no tiene consola y la copia de la raiz arranca el de la version instalada
+    $updater = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas\atlas-updater.exe'
+    [pscustomobject]@{ Execute=$updater; Arguments='dispatch'; WorkingDirectory=[Environment]::SystemDirectory }
 }
 
 function Test-TaskAction($Task, $Expected) {
@@ -414,7 +419,8 @@ function Test-TaskAction($Task, $Expected) {
 
 function Test-AtlasUpdateTask($Task) {
     $Task.TaskPath -eq '\' -and $Task.TaskName -match '^Atlas Updates S-1-\d+(-\d+)+$' -and
-        ((Test-TaskAction $Task (Get-UpdateTaskAction)) -or (Test-TaskAction $Task (Get-LegacyUpdateTaskAction)))
+        ((Test-TaskAction $Task (Get-UpdateTaskAction)) -or (Test-TaskAction $Task (Get-HeadlessUpdateTaskAction)) -or
+            (Test-TaskAction $Task (Get-ScriptUpdateTaskAction)))
 }
 
 function Register-AtlasUpdateTask([string]$Sid) {
@@ -423,15 +429,20 @@ function Register-AtlasUpdateTask([string]$Sid) {
     if ($existing -and -not (Test-AtlasUpdateTask $existing)) { throw 'Unexpected update task' }
     $installRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas'
     if ((Split-Path -Parent $application) -ine $installRoot) { throw 'Unexpected Atlas installation root' }
-    $source = Join-Path $application 'atlas-update-dispatch.ps1'
-    $destination = Join-Path $installRoot 'atlas-update-dispatch.ps1'
+    $source = Join-Path $application 'atlas-updater.exe'
+    $destination = Join-Path $installRoot 'atlas-updater.exe'
     foreach ($path in @($source, $destination)) {
         if (Test-Path -LiteralPath $path) {
             $item = Get-Item -LiteralPath $path -Force
             if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unsafe update dispatcher' }
         }
     }
-    Copy-Item -LiteralPath $source -Destination $destination -Force
+    try { Copy-Item -LiteralPath $source -Destination $destination -Force }
+    catch {
+        # un programa en ejecucion no se puede sobrescribir pero si renombrar
+        Move-Item -LiteralPath $destination -Destination ($destination + '.old') -Force
+        Copy-Item -LiteralPath $source -Destination $destination
+    }
     if (-not $existing -or -not (Test-TaskAction $existing (Get-UpdateTaskAction))) {
         $definition = Get-UpdateTaskAction
         $action = New-ScheduledTaskAction -Execute $definition.Execute -Argument $definition.Arguments -WorkingDirectory $definition.WorkingDirectory
@@ -451,8 +462,11 @@ function Remove-AtlasUpdateTasks {
     foreach ($task in @(Get-ScheduledTask -TaskPath '\' -TaskName 'Atlas Updates *' -ErrorAction SilentlyContinue)) {
         if (Test-AtlasUpdateTask $task) { Unregister-ScheduledTask -InputObject $task -Confirm:$false }
     }
-    $dispatcher = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas\atlas-update-dispatch.ps1'
-    if (Test-Path -LiteralPath $dispatcher -PathType Leaf) { Remove-Item -LiteralPath $dispatcher -Force }
+    $installRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas'
+    foreach ($name in @('atlas-update-dispatch.ps1', 'atlas-updater.exe', 'atlas-updater.exe.old')) {
+        $dispatcher = Join-Path $installRoot $name
+        if (Test-Path -LiteralPath $dispatcher -PathType Leaf) { Remove-Item -LiteralPath $dispatcher -Force -ErrorAction SilentlyContinue }
+    }
 }
 
 if ($Mode -eq 'Library') { return }
