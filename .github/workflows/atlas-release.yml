@@ -324,10 +324,15 @@ jobs:
           $center = Start-Process -FilePath "$bundle/atlas.exe" -ArgumentList '--atlas-health-check' -PassThru
           $null = $center.Handle # sin leer el identificador el codigo de salida puede quedar vacio
           if (-not $center.WaitForExit(60000) -or $center.ExitCode -ne 0) { throw 'The control center failed its health check' }
-          $manager = Start-Process -FilePath "$bundle/argus.exe" -ArgumentList '--test','--stop-after','10' -PassThru
+          # el modo de prueba exige un identificador aislado
+          $managerLog = Join-Path $env:RUNNER_TEMP 'atlas-manager-start.log'
+          $manager = Start-Process -FilePath "$bundle/argus.exe" -ArgumentList '--hidden','--test','--identifier','dev.atlas.ci','--stop-after','10' -RedirectStandardError $managerLog -PassThru
           $null = $manager.Handle
           if (-not $manager.WaitForExit(90000)) { $manager.Kill(); Write-Host '::warning::Task Manager did not close by itself in the start-up check' }
-          elseif ($manager.ExitCode -ne 0) { throw "Task Manager failed to start ($($manager.ExitCode))" }
+          elseif ($manager.ExitCode -ne 0) {
+            Get-Content -LiteralPath $managerLog -ErrorAction SilentlyContinue | Out-Host
+            throw "Task Manager failed to start ($($manager.ExitCode))"
+          }
           else { Write-Host 'Task Manager started and closed correctly' }
           $zip = Join-Path $env:RUNNER_TEMP 'nsis-3.13.zip'
           Invoke-WebRequest -Uri 'https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip' -OutFile $zip
