@@ -8,6 +8,21 @@ function Test-UpdateCheckDue([string]$LastVersion, [string]$LastUtc, [string]$Ve
     $age = $Now - $last
     return ($age.TotalMinutes -lt 0 -or $age.TotalMinutes -ge 10)
 }
+function Test-AtlasManagerImageName([string]$Name) {
+    return $Name -match '^(argus\.exe|argus-(admin|taskmgr-ui)(?:-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\.old(?:-[1-9][0-9]*)?)?\.exe)$'
+}
+
+function Test-AtlasInteractiveProcess($Process, [string]$Application, [string]$Privileged, [int]$Session) {
+    $manager = Test-AtlasManagerImageName $Process.Name
+    if (-not $manager -and $Process.Name -notin @('atlas.exe','rustyfiles.exe','directlook.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe')) { return $false }
+    if (-not $Process.ExecutablePath) { return ($manager -and $Process.SessionId -eq $Session) }
+    $directory = Split-Path -Parent $Process.ExecutablePath
+    if ($directory -ieq $Application) { return $true }
+    if (-not $manager) { return $false }
+    if ($Process.ExecutablePath.StartsWith($Privileged + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    return ((Split-Path -Parent $directory) -ieq (Split-Path -Parent $Application) -and (Split-Path -Leaf $directory) -match '^app-\d+\.\d+\.\d+$')
+}
+
 if ($Library) { return }
 if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { exit 1 }
 Add-Type -AssemblyName System.Windows.Forms
@@ -106,18 +121,9 @@ function Receive-File([string]$Url, [string]$Destination, [long]$Limit, $Progres
 }
 
 function Get-AtlasProcesses {
-    $names = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe')
     $privileged = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas System Privileged'
     $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
-    Get-CimInstance Win32_Process | Where-Object {
-        $_.Name -in $names -and (
-            ($_.ExecutablePath -and (Split-Path $_.ExecutablePath -Parent) -ieq $PSScriptRoot) -or
-            ($_.Name -eq 'argus.exe' -and (
-                ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($privileged + '\', [StringComparison]::OrdinalIgnoreCase)) -or
-                (-not $_.ExecutablePath -and $_.SessionId -eq $session)
-            ))
-        )
-    }
+    Get-CimInstance Win32_Process | Where-Object { Test-AtlasInteractiveProcess $_ $PSScriptRoot $privileged $session }
 }
 
 function Start-RegisteredAtlas {
@@ -208,9 +214,9 @@ function Invoke-UpdateCheck {
             $centers = @($processes | Where-Object { $_.Name -eq 'atlas.exe' -and $_.SessionId -eq $session })
             if ($centers.Count -eq 1) { $mainPid = [int]$centers[0].ProcessId }
         }
-        $modules = @($processes | Where-Object { $_.SessionId -ne $session -or ($_.Name -eq 'atlas.exe' -and $_.ProcessId -ne $mainPid) -or $_.Name -eq 'argus.exe' })
+        $modules = @($processes | Where-Object { $_.SessionId -ne $session -or ($_.Name -eq 'atlas.exe' -and $_.ProcessId -ne $mainPid) -or (Test-AtlasManagerImageName $_.Name) })
         if ($modules.Count) {
-            Show-Notice "Atlas $($release.version) esta disponible. Cierra Atlas Task Manager y los modulos de Atlas de otras sesiones antes de actualizar. Puedes buscar actualizaciones desde el menu Inicio o esperar a la siguiente comprobacion automatica."
+            Show-Notice "Atlas $($release.version) esta disponible. Sal completamente de Atlas Task Manager desde su menu o bandeja y cierra los modulos de Atlas de otras sesiones antes de actualizar. Puedes buscar actualizaciones desde el menu Inicio o esperar a la siguiente comprobacion automatica."
             return 'Continue'
         }
         $answer = [Windows.Forms.MessageBox]::Show("Atlas $($release.version) esta disponible y su manifiesto es autentico. Se descargara y verificara el instalador. Atlas Files y el Dock se cerraran temporalmente si estan abiertos y Windows solicitara autorizacion. ¿Actualizar ahora?", 'Atlas', 'YesNo', 'Question')
@@ -226,8 +232,8 @@ function Invoke-UpdateCheck {
         $progress.Form.Hide()
         $processes = @(Get-AtlasProcesses)
         $files = @($processes | Where-Object { $_.Name -in @('rustyfiles.exe','directlook.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe') })
-        $modules = @($processes | Where-Object { $_.SessionId -ne $session -or ($_.Name -eq 'atlas.exe' -and $_.ProcessId -ne $mainPid) -or $_.Name -eq 'argus.exe' })
-        if ($modules.Count) { throw 'Cierra Atlas Task Manager y los demas centros de Atlas antes de actualizar.' }
+        $modules = @($processes | Where-Object { $_.SessionId -ne $session -or ($_.Name -eq 'atlas.exe' -and $_.ProcessId -ne $mainPid) -or (Test-AtlasManagerImageName $_.Name) })
+        if ($modules.Count) { throw 'Sal completamente de Atlas Task Manager desde su menu o bandeja y cierra los demas centros de Atlas antes de actualizar.' }
         if ($files.Count) {
             $restartFiles = $true
             $closer = Start-Process -FilePath (Join-Path $PSScriptRoot 'rustyfiles.exe') -ArgumentList '--atlas-close-files' -WindowStyle Hidden -PassThru -Wait

@@ -390,18 +390,31 @@ function Start-UserConfiguration([string]$Sid, [ValidateSet('Configure','FilesRe
     } finally { Unregister-ScheduledTask -TaskName $name -Confirm:$false }
 }
 
-function Get-UpdateTaskAction {
+function Get-LegacyUpdateTaskAction {
+    # accion registrada hasta la 2.0.3 (se conserva para reconocerla y reemplazarla)
     $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
     $dispatcher = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)) 'Atlas\atlas-update-dispatch.ps1'
     $arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "' + $dispatcher + '"'
     [pscustomobject]@{ Execute=$powershell; Arguments=$arguments; WorkingDirectory=[Environment]::SystemDirectory }
 }
 
+function Get-UpdateTaskAction {
+    # el programador abre una consola visible antes de que PowerShell aplique WindowStyle Hidden
+    # conhost en modo headless la crea sin ventana
+    $legacy = Get-LegacyUpdateTaskAction
+    $conhost = Join-Path ([Environment]::SystemDirectory) 'conhost.exe'
+    $arguments = '--headless ' + $legacy.Execute + ' ' + $legacy.Arguments
+    [pscustomobject]@{ Execute=$conhost; Arguments=$arguments; WorkingDirectory=$legacy.WorkingDirectory }
+}
+
+function Test-TaskAction($Task, $Expected) {
+    @($Task.Actions).Count -eq 1 -and $Task.Actions[0].Execute -ieq $Expected.Execute -and
+        $Task.Actions[0].Arguments -ceq $Expected.Arguments
+}
+
 function Test-AtlasUpdateTask($Task) {
-    $expected = Get-UpdateTaskAction
     $Task.TaskPath -eq '\' -and $Task.TaskName -match '^Atlas Updates S-1-\d+(-\d+)+$' -and
-        @($Task.Actions).Count -eq 1 -and $Task.Actions[0].Execute -ieq $expected.Execute -and
-        $Task.Actions[0].Arguments -ceq $expected.Arguments
+        ((Test-TaskAction $Task (Get-UpdateTaskAction)) -or (Test-TaskAction $Task (Get-LegacyUpdateTaskAction)))
 }
 
 function Register-AtlasUpdateTask([string]$Sid) {
@@ -419,7 +432,7 @@ function Register-AtlasUpdateTask([string]$Sid) {
         }
     }
     Copy-Item -LiteralPath $source -Destination $destination -Force
-    if (-not $existing) {
+    if (-not $existing -or -not (Test-TaskAction $existing (Get-UpdateTaskAction))) {
         $definition = Get-UpdateTaskAction
         $action = New-ScheduledTaskAction -Execute $definition.Execute -Argument $definition.Arguments -WorkingDirectory $definition.WorkingDirectory
         $principal = New-ScheduledTaskPrincipal -UserId $Sid -LogonType Interactive -RunLevel Limited

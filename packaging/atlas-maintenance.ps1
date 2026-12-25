@@ -52,11 +52,11 @@ function Test-AtlasCommand([string]$Text) {
 }
 
 function Assert-AtlasClosed {
-    $expected = @('atlas.exe', 'argus.exe', 'rustyfiles.exe', 'directlook.exe', 'rustyfiles-shellguard.exe', 'rustyfiles-launcher.exe', 'rustyfiles-open.exe')
-    $running = @(Get-CimInstance Win32_Process | Where-Object {
-        $_.Name -in $expected -and $_.ExecutablePath -and (Split-Path -Parent $_.ExecutablePath) -ieq $application
-    })
-    if ($running.Count) { throw 'Close Atlas, Files, System, DirectLook and the Dock before continuing.' }
+    . (Join-Path $application 'atlas-check-updates.ps1') -Library
+    $privileged = Join-Path $programFiles 'Atlas System Privileged'
+    $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
+    $running = @(Get-CimInstance Win32_Process | Where-Object { Test-AtlasInteractiveProcess $_ $application $privileged $session })
+    if ($running.Count) { throw 'Exit Atlas Task Manager completely from its menu or tray, and close Atlas, Files, DirectLook and the Dock before continuing.' }
 }
 
 function Assert-WindowsIntegrationsDisabled([switch]$Upgrade) {
