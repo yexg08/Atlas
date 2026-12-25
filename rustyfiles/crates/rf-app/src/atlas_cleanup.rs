@@ -1,8 +1,8 @@
 use std::{path::{Path, PathBuf}, sync::{Arc, atomic::{AtomicBool, Ordering}}, time::{Duration, SystemTime}};
 use std::os::windows::{fs::MetadataExt, io::AsRawHandle};
-use gpui_kit::*;
-use gpui_kit::component::{h_flex, v_flex};
-use gpui_kit::prelude::FluentBuilder as _;
+use gpui::*;
+use rf_ui::{h_flex, v_flex};
+use rf_ui::FluentBuilder as _;
 use rf_win::diskusage::{DiskTree, Metric};
 use crate::disk_usage::DiskUsageView;
 use crate::theme::{self, Palette};

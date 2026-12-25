@@ -3,8 +3,8 @@
 use atlas_runtime::{FILES_PRODUCT, Module, PRODUCT, SYSTEM_PRODUCT};
 use std::sync::Arc;
 use std::mem::size_of;
-use gpui_kit::*;
-use gpui_kit::prelude::FluentBuilder;
+use gpui::*;
+use rf_ui::FluentBuilder;
 #[cfg(windows)]
 #[path = "atlas/config_bundle.rs"]
 mod config_bundle;
@@ -591,8 +591,9 @@ fn start_update_monitor() -> std::io::Result<std::process::Child> {
 }
 fn main() {
     if std::env::args().skip(1).eq(["--atlas-health-check"]) {
-        use gpui_kit::{AssetSource, assets::AllAssets};
-        let valid = ["icons/folder.svg", "icons/search.svg", "icons/settings.svg", "icons/recycle.svg"].into_iter()
+        use gpui::AssetSource as _;
+        use rf_ui::IconAssets as AllAssets;
+        let valid = ["icons/folder.svg", "icons/search.svg", "icons/settings.svg", "icons/trash.svg"].into_iter()
             .all(|path| AllAssets.load(path).ok().flatten().is_some_and(|data| !data.is_empty()));
         std::process::exit(if valid { 0 } else { 1 });
     }
@@ -605,8 +606,8 @@ fn main() {
     let _ = atlas_runtime::request_background_updates();
     #[cfg(windows)]
     rf_win::window::set_app_id(atlas_runtime::CENTER_APP_ID);
-    gpui_kit::application().with_assets(gpui_kit::assets::AllAssets).run(|cx| {
-        gpui_kit::init(cx);
+    gpui_platform::application().with_assets(rf_ui::IconAssets).run(|cx| {
+        rf_ui::init(cx, rf_ui::Interface::Workspace);
         let bounds = WindowBounds::centered(None, size(px(900.), px(700.)), cx);
         let options = WindowOptions {
             window_bounds: Some(bounds),
@@ -623,7 +624,8 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use gpui_kit::{AssetSource, assets::AllAssets};
+    use gpui::AssetSource as _;
+        use rf_ui::IconAssets as AllAssets;
     use std::borrow::Cow;
 
     #[cfg(windows)]
@@ -643,7 +645,7 @@ mod tests {
 
     #[test]
     fn desktop_icons_are_embedded_in_portable_debug_builds() {
-        for path in ["icons/folder.svg", "icons/search.svg", "icons/settings.svg", "icons/arrow-left.svg", "icons/trash.svg", "icons/recycle.svg"] {
+        for path in ["icons/folder.svg", "icons/search.svg", "icons/settings.svg", "icons/arrow-left.svg", "icons/trash.svg"] {
             let data = AllAssets.load(path).expect("icon exists").expect("icon data");
             assert!(matches!(data, Cow::Borrowed(_)), "{path} depends on an external file");
             assert!(!data.is_empty(), "{path} is empty");

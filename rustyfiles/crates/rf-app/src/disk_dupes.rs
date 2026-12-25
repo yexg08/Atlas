@@ -7,12 +7,11 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use gpui_kit::assets::IconName as L;
-use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
-use gpui_kit::component::{Icon, h_flex, v_flex};
-use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::*;
+use rf_ui::{Icon, IconName as L};
+use rf_ui::scrollbar::{Scrollbar, ScrollbarMode};
+use gpui::*;
 use rf_core::format;
+use rf_ui::{FluentBuilder as _, h_flex, v_flex};
 use rf_win::duplicates::{Dup, DupScan, Outcome, Phase};
 
 use crate::disk_usage::{DiskEvent, DiskUsageView};
@@ -21,6 +20,16 @@ use crate::t;
 use crate::theme::{self, Palette};
 
 const ROW_H: f32 = 30.;
+
+fn unchanged_after_confirmation(
+    ticked: Vec<(PathBuf, u64, u64, u64)>,
+    unchanged: impl Fn(&Path, u64, u64) -> bool,
+) -> (Vec<(PathBuf, u64, u64, u64)>, usize) {
+    let (same, changed): (Vec<_>, Vec<_>) = ticked
+        .into_iter()
+        .partition(|(p, size, modified, _)| unchanged(p, *size, *modified));
+    (same, changed.len())
+}
 
 enum State {
     /// Before a search (or after a cancelled one).
@@ -257,6 +266,7 @@ impl DupesView {
         cx.spawn(async move |this, cx| {
             let checked = cx
                 .background_spawn(async move {
+                    let mut same: Vec<(PathBuf, u64, u64, u64)> = Vec::new();
                     let mut paths = Vec::new();
                     let mut bytes = 0;
                     let mut changed = 0;
@@ -271,7 +281,9 @@ impl DupesView {
                         for (file, selected) in group.files.into_iter().zip(ticks) {
                             if !selected { continue; }
                             if rf_win::duplicates::unchanged(&file.path, group.size, file.modified) {
-                                if file.links.is_empty() { bytes += group.size; }
+                                let frees = if file.links.is_empty() { group.size } else { 0 };
+                                same.push((file.path.clone(), group.size, file.modified, frees));
+                                bytes += frees;
                                 paths.push(file.path);
                             } else {
                                 changed += 1;
@@ -280,12 +292,12 @@ impl DupesView {
                     }
                     // (no Recycle Bin on a network share, or one set to delete at once, or too small for these files)
                     let no_bin = paths.iter().any(|p| rf_win::localized::is_network(p)) || rf_win::fastrecycle::bin_refuses_any(&paths);
-                    (paths, bytes, changed, missing_kept, no_bin)
+                    (same, paths, bytes, changed, missing_kept, no_bin)
                 })
                 .await;
             let _ = this.update(cx, |v, cx| {
                 v.checking = false;
-                let (paths, bytes, changed, missing_kept, no_bin) = checked;
+                let (same, paths, bytes, changed, missing_kept, no_bin) = checked;
                 if changed > 0 {
                     v.note = Some(match changed {
                         1 => t!("1 dosya aramadan sonra değişti, ona dokunulmadı.").to_string(),
@@ -316,8 +328,29 @@ impl DupesView {
                         None,
                         vec![
                             crate::prompt::Button::new(t!("Geri Dönüşüm Kutusu'na taşı"), crate::prompt::Kind::Primary, move |_, _, cx| {
-                                crate::status_center::delete(cx, paths.clone(), false);
-                                let _ = me.update(cx, |v, cx| v.forget(&paths, cx));
+                                let candidates = same.clone();
+                                let me = me.clone();
+                                cx.spawn(async move |cx| {
+                                    let (same, changed) = cx.background_executor().spawn(async move {
+                                        unchanged_after_confirmation(candidates, rf_win::duplicates::unchanged)
+                                    }).await;
+                                    let paths: Vec<PathBuf> = same.iter().map(|(p, ..)| p.clone()).collect();
+                                    cx.update(|cx| {
+                                        if changed > 0 {
+                                            let _ = me.update(cx, |v, cx| {
+                                                v.note = Some(match changed {
+                                                    1 => t!("1 dosya aramadan sonra değişti, ona dokunulmadı.").to_string(),
+                                                    n => t!("{n} dosya aramadan sonra değişti, onlara dokunulmadı.").replace("{n}", &n.to_string()),
+                                                });
+                                                cx.notify();
+                                            });
+                                        }
+                                        if !paths.is_empty() {
+                                            crate::status_center::delete(cx, paths.clone(), false);
+                                            let _ = me.update(cx, |v, cx| v.forget(&paths, cx));
+                                        }
+                                    });
+                                }).detach();
                                 Ok(())
                             }),
                             crate::prompt::Button::cancel(),
@@ -583,7 +616,7 @@ impl DupesView {
                 .flex()
                 .flex_col()
                 .child(rows)
-                .child(Scrollbar::vertical(&self.scroll).id("dup-scrollbar").mode(ScrollbarMode::Always))
+                .child(Scrollbar::list("dup-scrollbar", &self.scroll, ScrollbarMode::Always))
                 .into_any_element()
         } else {
             div().flex_1().into_any_element()
@@ -672,9 +705,9 @@ impl DupesView {
 #[cfg(test)]
 mod tests {
     // (not `super::*`: gpui's `test` macro would take the place of `#[test]`)
-    use super::{keep_in, keep_newest, keep_oldest, may_tick, spare_system};
+    use super::{keep_in, keep_newest, keep_oldest, may_tick, spare_system, unchanged_after_confirmation};
     use rf_win::duplicates::Dup;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     fn dup(path: &str, modified: u64) -> Dup {
         Dup { path: path.into(), modified, links: Vec::new(), protected: false }
@@ -682,6 +715,18 @@ mod tests {
 
     fn guarded(path: &str, modified: u64) -> Dup {
         Dup { protected: true, ..dup(path, modified) }
+    }
+
+    #[test]
+    fn changed_files_are_rechecked_after_confirmation_before_recycling() {
+        let ticked = vec![
+            (PathBuf::from("same"), 10, 1, 10),
+            (PathBuf::from("changed"), 20, 2, 20),
+            (PathBuf::from("replaced"), 30, 3, 30),
+        ];
+        let (same, changed) = unchanged_after_confirmation(ticked, |p, _, _| p != Path::new("changed") && p != Path::new("replaced"));
+        assert_eq!(same, vec![(PathBuf::from("same"), 10, 1, 10)]);
+        assert_eq!(changed, 2);
     }
 
     #[test]
