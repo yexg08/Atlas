@@ -4,9 +4,9 @@
 
 Convertir Atlas en una suite integral de administración de Windows con Atlas Files, Atlas Task Manager y un centro de control común. Mantener las interfaces propias de ambos módulos y utilizar Rust como lenguaje principal. El analizador de almacenamiento será una implementación propia completamente en Rust, con GPUI para la interfaz.
 
-- Versión pública actual: Atlas 2.0.2.
+- Versión pública actual: Atlas 2.0.4.
 - Repositorio: https://github.com/yexg08/Atlas
-- Estado: Atlas 2.0.2 fue validado en GitHub Actions y publicado con autorización de Santiago. Atlas 2.0.3 incorpora la integración revisada de RustyFiles 1.3.1 y supera la compilación privada y las regresiones en GitHub Actions. Falta la prueba final de Santiago antes de publicar. El HyperGlass refractivo completo de Task Manager permanece pendiente.
+- Estado: Atlas 2.0.4 integra RustyFiles 1.3.2 y corrige la ventana de PowerShell de la búsqueda de actualizaciones. Se publicó a petición de Santiago tras superar la compilación y las regresiones en GitHub Actions, sin prueba previa de instalación. Quedan pendientes RustyFiles 1.3.3 y 1.3.4.
 - Santiago autorizó continuar todas las fases y los commits y push de Atlas. Publicar únicamente 2.0 después de las validaciones.
 - Actualizar las casillas y el registro de avances al terminar cada fase, indicando qué se verificó y qué queda pendiente. Leer este documento al retomar el proyecto después de una compactación de sesión.
 - Por decisión de Santiago, realizar todas las compilaciones pesadas (builds de release, empaquetado, pruebas que requieran reconstrucciones amplias) en GitHub Actions. En su PC ejecutar solo comprobaciones ligeras de código, sintaxis y pruebas acotadas que no reconstruyan los módulos grandes. Evitar recrear las cachés target locales de Atlas Files y Atlas Task Manager; conservar las cachés de dependencias y borrar artefactos temporales locales cuando Santiago lo solicite.
@@ -214,3 +214,11 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 - Los seis puntos solicitados han sido implementados y verificados hasta el alcance de automatización disponible. Pendiente que Santiago pruebe el instalador y autorice la publicación de Atlas 2.0.3.
 
 - **Atlas 2.0.3 publicado.** Santiago confirmó la validación del candidato y autorizó la publicación. GitHub Actions 50729724757 finalizó correctamente con reutilización de los módulos validados, auditoría, empaquetado, firma y verificación del manifiesto, simulación de detección de actualización y publicación. Verificada v2.0.3 como la última versión estable pública (21/12/2026 04:44 UTC). Instalador público: 61646769 bytes, SHA-256 e73409fa23c30d74c837dec03a2065d03605b5d983a3385866dbc531e8838f1b. Disponibles instalador, manifest.json y manifest.sig. Las versiones anteriores pueden detectar la actualización mediante el actualizador de Atlas.
+
+## Atlas 2.0.4
+
+- RustyFiles 1.3.2 (revisión 2916fe123fb08b455ebc0698363e7d6c8fc4a197) integrado a mano. Se mantuvieron el catálogo de complementos de Atlas (sin hypersnip), una sola confirmación USB en el ayudante de administrador y el nombre Atlas Files en los textos nuevos. La exportación de temas de Atlas todavía no copia las fuentes propias.
+- La tarea de búsqueda de actualizaciones usa `conhost.exe --headless` para no abrir una ventana. La actualización y la desinstalación exigen cerrar Atlas Task Manager desde la bandeja.
+- Candidato privado 51748962944 (commit 2e83c6c): auditoría, tres módulos, regresiones y empaquetado correctos.
+- **Atlas 2.0.4 publicado** a petición de Santiago. GitHub Actions 51755571950, mismo commit. Verificada v2.0.4 como la versión estable más reciente (25/12/2026 08:33 UTC). Instalador: 62362677 bytes, SHA-256 42cff43beea0e4ded776d5e80e5b9f35c92def77378780749a888a0d24f08976, con manifest.json y manifest.sig.
+- Pendiente prueba de instalación y uso: tarea de actualizaciones sin ventana (también en Windows 10), temas, USB, centro y Task Manager. Volver a la 2.0.3 conserva la tarea nueva, que esa versión no reconoce.
