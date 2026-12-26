@@ -26,7 +26,7 @@ impl AssetSource for Assets {
                 }
             };
         }
-        heroicon!("home", "folder", "cpu-chip", "squares-2x2", "link", "shield-check", "arrow-path", "wrench-screwdriver", "sparkles", "swatch", "face-smile");
+        heroicon!("home", "folder", "cpu-chip", "squares-2x2", "link", "shield-check", "arrow-path", "wrench-screwdriver", "sparkles", "swatch", "face-smile", "trash");
         rf_ui::IconAssets.load(path)
     }
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
@@ -490,6 +490,11 @@ mod tests {
                     // with one item so the editor is drawn too
                     view.decor.items = vec![rf_app::atlas_decor::Item { id: 1, file: "0123456789abcdef.png".into(), ..Default::default() }];
                     view.selected_item = Some(1);
+                    let launch = rf_app::atlas_uninstall::Launch { program: r"C:\x\un.exe".into(), arguments: String::new() };
+                    view.programs = Some(vec![rf_app::atlas_uninstall::Program {
+                        view: 0, key: "a".into(), name: "Programa".into(), version: "1.0".into(), publisher: "Autor".into(), size_kb: 2048, location: None, launch,
+                    }]);
+                    view.leftover = Some(("Programa".into(), r"C:\x".into()));
                 })
                 .unwrap();
             cx.update_window(window.into(), |_, window, cx| window.draw(cx).clear(cx)).unwrap();

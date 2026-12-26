@@ -319,10 +319,14 @@ Pedido por Santiago: personalizar la barra con adornos y mascotas de estilo tier
 
 ### 2.3: ventanas y programas
 
-- [ ] Desinstalador: programas del registro y apps de la Store, con el desinstalador de cada uno. Los restos se muestran antes y van a la Papelera. Nada de componentes del sistema. Por decidir: página del centro o ventana propia.
-- [ ] Zonas para acomodar ventanas. No existe nada parecido (las «disposiciones» de Atlas Files son vistas de carpeta). Windows no deja mover ventanas de administrador desde un proceso normal.
-- [ ] Perfiles (Trabajo, Juego, Noche): Dock, isla, fondo, monitor y tema, con atajo u horario.
-- [ ] Modo juego: pausa Dock, isla, nieve y monitor, y suelta los ganchos de teclado y ventanas, porque los anti-trampas son sensibles a ellos.
+Se entrega en dos partes: 2.3.0 trae lo que no necesita nada ejecutándose de fondo.
+
+- [x] 2.3.0. Barras arrastrables en el editor de Adornos (Santiago probó la 2.2.0, funciona bien, y pidió menos botones).
+- [x] 2.3.0. Desinstalador: programas del registro (máquina y usuario), cada uno con su desinstalador y sin modo silencioso. Después ofrece solo la carpeta que el programa declaró, si es segura, y la manda a la Papelera tras confirmar. No se buscan restos por nombre. (Sin probar en pantalla.)
+- [ ] Apps de Microsoft Store en el desinstalador.
+- [ ] Zonas para acomodar ventanas, con atajos de teclado y sin ganchos de ratón. No existe nada parecido (las «disposiciones» de Atlas Files son vistas de carpeta). Las ventanas de administrador no se pueden mover.
+- [ ] Modo juego: revisar antes lo que el Dock ya hace a pantalla completa.
+- [ ] Perfiles (Trabajo, Juego, Noche): tema, adornos y unos pocos ajustes, con atajo. El horario, después.
 
 ### 2.4: reemplazos
 

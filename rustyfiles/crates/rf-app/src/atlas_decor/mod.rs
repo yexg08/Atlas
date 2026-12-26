@@ -39,6 +39,8 @@ pub struct Item {
     pub natural_width: u32,
     pub natural_height: u32,
     pub lock_ratio: bool,
+    /// height over width held while locked (0 until the first change of size)
+    pub ratio: f32,
     pub opacity: u8,
     pub rotation: i32,
     pub flip: bool,
@@ -61,6 +63,7 @@ impl Default for Item {
             natural_width: 64,
             natural_height: 64,
             lock_ratio: true,
+            ratio: 0.0,
             opacity: 100,
             rotation: 0,
             flip: false,
@@ -81,6 +84,7 @@ impl Item {
         self.y = self.y.clamp(*HEIGHT_ABOVE.start(), *HEIGHT_ABOVE.end());
         self.width = self.width.clamp(*SIDE.start(), *SIDE.end());
         self.height = self.height.clamp(*SIDE.start(), *SIDE.end());
+        self.ratio = if self.ratio.is_finite() { self.ratio.clamp(0.0, 50.0) } else { 0.0 };
         self.natural_width = self.natural_width.clamp(1, 4096);
         self.natural_height = self.natural_height.clamp(1, 4096);
         self.opacity = self.opacity.clamp(5, 100);
@@ -90,7 +94,11 @@ impl Item {
 
     /// changes one side (the other follows while the ratio is locked)
     pub fn resize(&mut self, width: Option<u32>, height: Option<u32>) {
-        let ratio = self.height as f32 / self.width.max(1) as f32;
+        // held from before the drag so rounding does not creep into the shape
+        if self.ratio <= 0.0 {
+            self.ratio = self.height as f32 / self.width.max(1) as f32;
+        }
+        let ratio = self.ratio;
         if let Some(width) = width {
             self.width = width.clamp(*SIDE.start(), *SIDE.end());
             if self.lock_ratio {
@@ -102,6 +110,9 @@ impl Item {
             if self.lock_ratio {
                 self.width = ((self.height as f32 / ratio.max(0.01)).round() as u32).clamp(*SIDE.start(), *SIDE.end());
             }
+        }
+        if !self.lock_ratio {
+            self.ratio = self.height as f32 / self.width.max(1) as f32;
         }
     }
 
@@ -302,6 +313,12 @@ mod tests {
         picture.resize(Some(90), None);
         assert_eq!((picture.width, picture.height), (90, 25));
         assert_eq!(fitted(400, 200, 72), (72, 36));
+        // a drag to the smallest and back keeps the shape
+        let mut dragged = Item { width: 63, height: 60, ..item(1) };
+        for width in (8..=63).rev().chain(8..=63) {
+            dragged.resize(Some(width), None);
+        }
+        assert_eq!((dragged.width, dragged.height), (63, 60));
         assert_eq!(fitted(20, 20, 72), (20, 20));
     }
 

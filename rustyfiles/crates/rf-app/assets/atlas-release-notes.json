@@ -123,5 +123,15 @@
         "Se retiran a pantalla completa y con la sesión bloqueada; con ahorro de batería se quedan quietos."
       ]
     }
+  ],
+  "2.3.0": [
+    {
+      "module": "Atlas",
+      "changes": [
+        "Nueva página Desinstalar: busca un programa y quítalo con su propio desinstalador.",
+        "Si queda la carpeta del programa, puedes mandarla a la Papelera (te la muestra antes).",
+        "El editor de Adornos usa barras que se arrastran en lugar de tantos botones."
+      ]
+    }
   ]
 }

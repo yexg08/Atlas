@@ -10,6 +10,10 @@ use rf_ui::input::InputState;
 mod appearance;
 #[path = "atlas/decor_page.rs"]
 mod decor_page;
+#[path = "atlas/slider.rs"]
+mod slider;
+#[path = "atlas/uninstall_page.rs"]
+mod uninstall_page;
 use appearance::{Colors, colors, icon, preview};
 #[cfg(windows)]
 #[path = "atlas/config_bundle.rs"]
@@ -58,11 +62,12 @@ fn files_helper_registered() -> bool {
     cached.1
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Section { #[default] Home, Appearance, Decor, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
+enum Section { #[default] Home, Appearance, Decor, Uninstall, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
 impl Section {
-    const ALL: [(Self, &'static str, &'static str); 11] = [
+    const ALL: [(Self, &'static str, &'static str); 12] = [
         (Self::Home, "Inicio", "heroicons/home.svg"), (Self::Appearance, "Apariencia", "heroicons/swatch.svg"),
         (Self::Decor, "Adornos", "heroicons/face-smile.svg"),
+        (Self::Uninstall, "Desinstalar", "heroicons/trash.svg"),
         (Self::Files, "Atlas Files", "heroicons/folder.svg"), (Self::System, "Task Manager", "heroicons/cpu-chip.svg"),
         (Self::Features, "Funciones", "heroicons/squares-2x2.svg"), (Self::Integrations, "Integraciones", "heroicons/link.svg"),
         (Self::Security, "Seguridad", "heroicons/shield-check.svg"), (Self::Updates, "Actualizaciones", "heroicons/arrow-path.svg"),
@@ -92,6 +97,12 @@ struct AtlasHome {
     hex_input: Entity<InputState>,
     decor: rf_app::atlas_decor::Decor,
     selected_item: Option<u32>,
+    save_waiting: bool,
+    /// sin valor mientras se leen
+    programs: Option<Vec<rf_app::atlas_uninstall::Program>>,
+    program_search: Entity<InputState>,
+    removing: Option<String>,
+    leftover: Option<(String, std::path::PathBuf)>,
     sampling: Arc<std::sync::atomic::AtomicBool>,
 }
 
@@ -154,7 +165,10 @@ impl AtlasHome {
         #[cfg(not(windows))]
         let integration = IntegrationState::default();
         let section = if first_open_after_update(&version) { Section::WhatsNew } else { Section::Home };
-        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), look: appearance::current(), look_generation: Arc::default(), hex_input: cx.new(|cx| InputState::new(window, cx).placeholder("#FF66AA")), decor: Default::default(), selected_item: None, sampling }
+        // la lista se filtra mientras se escribe
+        let program_search = cx.new(|cx| InputState::new(window, cx).placeholder("Buscar un programa"));
+        cx.observe(&program_search, |_, _, cx| cx.notify()).detach();
+        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), look: appearance::current(), look_generation: Arc::default(), hex_input: cx.new(|cx| InputState::new(window, cx).placeholder("#FF66AA")), decor: Default::default(), selected_item: None, save_waiting: false, programs: None, program_search, removing: None, leftover: None, sampling }
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -204,6 +218,7 @@ impl AtlasHome {
     fn open_section(&mut self, section: Section, cx: &mut Context<Self>) {
         self.section = section;
         if section == Section::Appearance { self.look = appearance::current(); }
+        if section == Section::Uninstall { self.load_programs(cx); }
         if section == Section::Decor {
             self.decor = rf_app::atlas_decor::load();
             self.selected_item = self.decor.items.last().map(|item| item.id);
@@ -405,6 +420,9 @@ impl Render for AtlasHome {
             }
             Section::Decor => {
                 body = body.child(self.decor_page(c, cx));
+            }
+            Section::Uninstall => {
+                body = body.child(self.uninstall_page(c, cx));
             }
             Section::Files => {
                 body = body.child(row("Explorador predeterminado", yes(self.integration.files_default).into()))

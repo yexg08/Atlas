@@ -367,7 +367,7 @@ pub(super) fn run(dock: u32) {
                 DispatchMessageW(&message);
             }
         }
-        if looked.is_none_or(|at| at.elapsed() >= Duration::from_millis(400)) {
+        if looked.is_none_or(|at| at.elapsed() >= Duration::from_millis(120)) {
             looked = Some(Instant::now());
             loaded.refresh();
         }

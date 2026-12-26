@@ -8,6 +8,83 @@ use rf_ui::FluentBuilder;
 
 use super::{AtlasHome, appearance::Colors};
 
+/// what each bar of the editor changes
+#[derive(Clone, Copy)]
+enum Field {
+    Along,
+    Above,
+    Width,
+    Height,
+    Opacity,
+    Turn,
+    Speed,
+}
+
+impl Field {
+    const ALL: [Field; 7] = [Self::Along, Self::Above, Self::Width, Self::Height, Self::Opacity, Self::Turn, Self::Speed];
+
+    fn id(self) -> usize {
+        self as usize
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Along => "Posición X",
+            Self::Above => "Altura Y",
+            Self::Width => "Ancho",
+            Self::Height => "Alto",
+            Self::Opacity => "Opacidad",
+            Self::Turn => "Giro",
+            Self::Speed => "Velocidad",
+        }
+    }
+
+    fn range(self) -> (i32, i32) {
+        match self {
+            Self::Along => (0, 100),
+            Self::Above => (*decor::HEIGHT_ABOVE.start(), *decor::HEIGHT_ABOVE.end()),
+            Self::Width | Self::Height => (*decor::SIDE.start() as i32, *decor::SIDE.end() as i32),
+            Self::Opacity => (5, 100),
+            // 180 is the same turn as -180 so the bar ends one short
+            Self::Turn => (-180, 179),
+            Self::Speed => (25, 300),
+        }
+    }
+
+    fn read(self, item: &Item) -> i32 {
+        match self {
+            Self::Along => (item.x * 100.0).round() as i32,
+            Self::Above => item.y,
+            Self::Width => item.width as i32,
+            Self::Height => item.height as i32,
+            Self::Opacity => i32::from(item.opacity),
+            Self::Turn => item.rotation,
+            Self::Speed => item.speed as i32,
+        }
+    }
+
+    fn write(self, item: &mut Item, value: i32) {
+        match self {
+            Self::Along => item.x = value as f32 / 100.0,
+            Self::Above => item.y = value,
+            Self::Width => item.resize(Some(value.max(0) as u32), None),
+            Self::Height => item.resize(None, Some(value.max(0) as u32)),
+            Self::Opacity => item.opacity = value.clamp(0, 100) as u8,
+            Self::Turn => item.rotation = value,
+            Self::Speed => item.speed = value.max(0) as u32,
+        }
+    }
+
+    fn text(self, item: &Item) -> String {
+        match self {
+            Self::Along | Self::Opacity => format!("{} %", self.read(item)),
+            Self::Above | Self::Width | Self::Height => format!("{} px", self.read(item)),
+            Self::Turn => format!("{}°", item.rotation),
+            Self::Speed => format!("{:.2}×", item.speed as f32 / 100.0).replace('.', ","),
+        }
+    }
+}
+
 impl AtlasHome {
     fn save_decor(&mut self, cx: &mut Context<Self>) {
         if let Err(error) = decor::save(&self.decor) {
@@ -22,6 +99,30 @@ impl AtlasHome {
         change(item);
         item.clamp();
         self.save_decor(cx);
+    }
+
+    /// like `edit_item` but writing at most a dozen times a second while a bar is dragged
+    fn drag_item(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Item)) {
+        let Some(id) = self.selected_item else { return };
+        let Some(item) = self.decor.items.iter_mut().find(|item| item.id == id) else { return };
+        let before = item.clone();
+        change(item);
+        item.clamp();
+        if *item == before {
+            return;
+        }
+        cx.notify();
+        if std::mem::replace(&mut self.save_waiting, true) {
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(std::time::Duration::from_millis(80)).await;
+            let _ = this.update(cx, |view, cx| {
+                view.save_waiting = false;
+                view.save_decor(cx);
+            });
+        })
+        .detach();
     }
 
     fn duplicate_item(&mut self, cx: &mut Context<Self>) {
@@ -103,7 +204,6 @@ impl AtlasHome {
         };
         let row = || div().flex().flex_wrap().items_center().gap_2();
         let labelled = |label: &'static str| row().child(div().w(px(92.)).flex_shrink_0().text_sm().text_color(rgb(c.muted)).child(label));
-        let value = |text: String| div().w(px(62.)).flex_shrink_0().flex().justify_center().text_sm().child(text);
 
         let enabled = self.decor.enabled;
         let mut page = div().flex().flex_col().gap_4().child(
@@ -155,70 +255,21 @@ impl AtlasHome {
                 .on_click(cx.listener(move |view, _, _, cx| view.edit_item(cx, |item| item.anchor = anchor))));
         }
 
-        // two steps to each side so both fine and quick moves are possible
-        let mut along = labelled("Posición X");
-        for (index, step) in [-0.1_f32, -0.01, 0.01, 0.1].into_iter().enumerate() {
-            if index == 2 {
-                along = along.child(value(format!("{:.0} %", item.x * 100.0)));
-            }
-            let label = format!("{}{:.0}", if step > 0.0 { "+" } else { "−" }, step.abs() * 100.0);
-            along = along.child(chip(("x", index), label.into(), false)
-                .on_click(cx.listener(move |view, _, _, cx| view.edit_item(cx, |item| item.x += step))));
+        let mut bars = card("Ajustes").child(anchors);
+        for field in Field::ALL {
+            let (low, high) = field.range();
+            bars = bars.child(self.slider(field.name(), field.id(), field.read(item), (low, high), field.text(item), c, cx, move |view, value, cx| {
+                view.drag_item(cx, |item| field.write(item, value));
+            }));
         }
-        let mut height_above = labelled("Altura Y");
-        for (index, step) in [-10, -1, 1, 10].into_iter().enumerate() {
-            if index == 2 {
-                height_above = height_above.child(value(format!("{} px", item.y)));
-            }
-            let label = if step > 0 { format!("+{step}") } else { format!("−{}", -step) };
-            height_above = height_above.child(chip(("y", index), label.into(), false)
-                .on_click(cx.listener(move |view, _, _, cx| view.edit_item(cx, |item| item.y += step))));
-        }
-
-        let (width, height) = (item.width, item.height);
-        let mut wide = labelled("Ancho");
-        let mut tall = labelled("Alto");
-        for (index, step) in [-8_i32, -1, 1, 8].into_iter().enumerate() {
-            if index == 2 {
-                wide = wide.child(value(format!("{width} px")));
-                tall = tall.child(value(format!("{height} px")));
-            }
-            let label: SharedString = if step > 0 { format!("+{step}").into() } else { format!("−{}", -step).into() };
-            wide = wide.child(chip(("width", index), label.clone(), false).on_click(cx.listener(move |view, _, _, cx| {
-                view.edit_item(cx, |item| item.resize(Some(item.width.saturating_add_signed(step)), None))
-            })));
-            tall = tall.child(chip(("height", index), label, false).on_click(cx.listener(move |view, _, _, cx| {
-                view.edit_item(cx, |item| item.resize(None, Some(item.height.saturating_add_signed(step))))
-            })));
-        }
-        let lock = item.lock_ratio;
-        tall = tall.child(chip(("lock", 0), "Mantener proporción".into(), lock)
-            .on_click(cx.listener(|view, _, _, cx| view.edit_item(cx, |item| item.lock_ratio = !item.lock_ratio))));
-
-        let mut opacity = labelled("Opacidad");
-        for (index, step) in [-10_i32, -5, 5, 10].into_iter().enumerate() {
-            if index == 2 {
-                opacity = opacity.child(value(format!("{} %", item.opacity)));
-            }
-            let label: SharedString = if step > 0 { format!("+{step}").into() } else { format!("−{}", -step).into() };
-            opacity = opacity.child(chip(("opacity", index), label, false).on_click(cx.listener(move |view, _, _, cx| {
-                view.edit_item(cx, |item| item.opacity = (i32::from(item.opacity) + step).clamp(5, 100) as u8)
-            })));
-        }
-
-        let turn = labelled("Giro")
-            .child(chip(("turn", 0), "−15°".into(), false).on_click(cx.listener(|view, _, _, cx| view.edit_item(cx, |item| item.rotation -= 15))))
-            .child(value(format!("{}°", item.rotation)))
-            .child(chip(("turn", 1), "+15°".into(), false).on_click(cx.listener(|view, _, _, cx| view.edit_item(cx, |item| item.rotation += 15))))
-            .child(chip(("flip", 0), "Voltear".into(), item.flip).on_click(cx.listener(|view, _, _, cx| view.edit_item(cx, |item| item.flip = !item.flip))));
-
-        let mut speeds = labelled("Animación");
-        for (index, (label, speed)) in [("0,5×", 50_u32), ("1×", 100), ("1,5×", 150), ("2×", 200)].into_iter().enumerate() {
-            speeds = speeds.child(chip(("speed", index), label.into(), item.speed == speed)
-                .on_click(cx.listener(move |view, _, _, cx| view.edit_item(cx, |item| item.speed = speed))));
-        }
-        speeds = speeds.child(chip(("pause", 0), "En pausa".into(), item.paused)
-            .on_click(cx.listener(|view, _, _, cx| view.edit_item(cx, |item| item.paused = !item.paused))));
+        let switches = row()
+            .child(chip(("lock", 0), "Mantener proporción".into(), item.lock_ratio)
+                .on_click(cx.listener(|view, _, _, cx| view.edit_item(cx, |item| item.lock_ratio = !item.lock_ratio))))
+            .child(chip(("flip", 0), "Voltear".into(), item.flip)
+                .on_click(cx.listener(|view, _, _, cx| view.edit_item(cx, |item| item.flip = !item.flip))))
+            .child(chip(("pause", 0), "En pausa".into(), item.paused)
+                .on_click(cx.listener(|view, _, _, cx| view.edit_item(cx, |item| item.paused = !item.paused))));
+        let bars = bars.child(switches);
 
         let id = item.id;
         let actions = row()
@@ -234,7 +285,7 @@ impl AtlasHome {
             .child(chip(("reset", 0), "Restablecer".into(), false).on_click(cx.listener(|view, _, _, cx| view.edit_item(cx, Item::reset))))
             .child(chip(("remove", 0), "Quitar".into(), false).on_click(cx.listener(|view, _, _, cx| view.remove_item(cx))));
 
-        page.child(card("Ajustes").child(anchors).child(along).child(height_above).child(wide).child(tall).child(opacity).child(turn).child(speeds))
+        page.child(bars)
             .child(actions)
             .child(div().text_xs().text_color(rgb(c.muted)).child(
                 "Los cambios se ven al momento en el Dock. Se retiran a pantalla completa y con la sesión bloqueada, y con ahorro de batería se quedan quietos.",

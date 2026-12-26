@@ -74,6 +74,7 @@ mod atlas_cleanup;
 pub mod atlas_theme;
 pub mod atlas_defaults;
 pub mod atlas_decor;
+pub mod atlas_uninstall;
 mod disk_usage;
 #[cfg(windows)]
 pub mod dock;
