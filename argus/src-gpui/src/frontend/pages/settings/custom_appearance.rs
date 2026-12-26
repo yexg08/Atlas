@@ -18,6 +18,11 @@ impl Desktop {
         let accent = self
             .prefs
             .get::<String>(appearance::ACCENT, "system".into());
+        // un color libre no esta en la lista (se muestra con su codigo)
+        let mut accents = accents.to_vec();
+        if atlas_runtime::theme::parse_hex(&accent).is_some() {
+            accents.push((accent.as_str(), accent.clone()));
+        }
         cards.push(self.setting_text(
             "atlas-accent",
             "ThemeIcon",

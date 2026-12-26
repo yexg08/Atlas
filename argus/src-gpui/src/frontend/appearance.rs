@@ -294,7 +294,14 @@ pub fn accent(prefs: &Prefs, dark: bool) -> Option<gpui_kit::Hsla> {
         "violet" => (0x6541b0, 0xc5a7ff),
         "coral" => (0xa4384d, 0xff9aa7),
         "green" => (0x286c44, 0x8bd7a3),
-        _ => return None,
+        // un color libre del tema de atlas (ajustado para que se lea)
+        other => {
+            let color = atlas_runtime::theme::parse_hex(other)?;
+            (
+                atlas_runtime::theme::readable(color, 0xf3f3f3),
+                atlas_runtime::theme::readable(color, 0x202020),
+            )
+        }
     };
     Some(gpui_kit::rgb(if dark { dark_color } else { light }).into())
 }

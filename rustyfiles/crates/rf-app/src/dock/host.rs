@@ -899,6 +899,12 @@ pub fn island_box(pal: Palette, fallback: bool, size: f32) -> Div {
         .text_size(px(13. * size))
         .text_color(pal.text().hsla())
         .when(fallback, |d| d.bg(pal.fallback_fill().hsla()).rounded(px(radius() * size)))
+        // atlas tint over the glass or over the solid fill (the blur stays as it is)
+        .when_some(crate::atlas_theme::dock_tint(), |d, (color, alpha)| {
+            let tint = gpui::Hsla::from(gpui::rgb(color)).opacity(alpha);
+            let under = if fallback { pal.fallback_fill().hsla().blend(tint) } else { tint };
+            d.bg(under).rounded(px(radius() * size))
+        })
 }
 
 /// What a view needs of its island's glass for one frame: the palette now, and a request for another frame while the foreground is
@@ -2703,7 +2709,7 @@ fn apply_reloaded(fresh: Option<Settings>, stamp: Option<SystemTime>, cx: &mut A
     }
     // the accent the user chose for rustyfiles is the dock's too: its colours are read again when it changed
     if let Some(env) = cx.try_global::<Env>()
-        && env.accent != rf_win::accent::color()
+        && (env.accent != rf_win::accent::color() || env.dark != Env::dark_now() || env.tint != crate::atlas_theme::refresh_dock_tint())
     {
         let scale = env.scale;
         publish_env(scale, cx);
@@ -2928,7 +2934,9 @@ fn run_size_out(out: size_live::Out, cx: &mut App) {
 }
 
 fn file_stamp() -> Option<SystemTime> {
-    crate::settings::path().and_then(|p| std::fs::metadata(p).ok()).and_then(|m| m.modified().ok())
+    let modified = |p: std::path::PathBuf| std::fs::metadata(p).ok().and_then(|m| m.modified().ok());
+    // the atlas look counts too (a change of tint alone touches no setting)
+    crate::settings::path().and_then(modified).max(atlas_runtime::theme::path().and_then(modified))
 }
 
 /// Undoes everything the dock did and ends the process: the glass is taken off every island (the capture exclusion goes with it), the

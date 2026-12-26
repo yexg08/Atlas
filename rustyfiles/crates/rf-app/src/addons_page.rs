@@ -757,6 +757,8 @@ fn install(info: AddonInfo, update_only: bool, cx: &mut App) {
                 if let Some(to) = terminal_after_install(&installed_id, &current) {
                     crate::settings::update(cx, |s| s.choose_terminal(to));
                 }
+                // atlas asks once installed (never on by itself)
+                offer_default(&installed_id, cx);
             }
             let st = cx.global_mut::<State>();
             st.busy.remove(&id);
@@ -777,6 +779,11 @@ fn install(info: AddonInfo, update_only: bool, cx: &mut App) {
 /// stayed and the button only showed an error under the card. The add-on is asked to end (HyperDownload's own shutdown call, which
 /// saves its list), and whatever still runs from its folder a moment later is ended.
 fn remove(id: String, cx: &mut App) {
+    // atlas (an add-on that goes away stops being the default)
+    if crate::atlas_defaults::is_default(&id) {
+        let chosen = id.clone();
+        std::thread::spawn(move || drop(crate::atlas_defaults::set_default(&chosen, false)));
+    }
     // the add-on's own undoing, when its list entry names one (an argument, never a command line)
     let undo = state(cx)
         .manifest
@@ -1120,6 +1127,33 @@ fn set_hypersnip_tools(on: bool, cx: &mut App) {
                     st.errors.insert("hypersnip".into(), e);
                     st.hypersnip_tools = None;
                 }
+            }
+            cx.refresh_windows();
+        });
+    })
+    .detach();
+}
+
+/// atlas asks whether the add-on just installed should be the default and applies a yes off the interface thread
+fn offer_default(id: &str, cx: &mut App) {
+    use crate::atlas_defaults as defaults;
+    let id = id.to_string();
+    if !defaults::offers(&id) || defaults::is_default(&id) {
+        return;
+    }
+    let (Some((title, text)), Some(window)) = (defaults::question(&id), cx.active_window()) else { return };
+    let Ok(answer) = window.update(cx, |_, window, cx| crate::prompt::ask(title, text.to_string(), window, cx)) else { return };
+    cx.spawn(async move |cx| {
+        if answer.await != Ok(true) {
+            return;
+        }
+        let chosen = id.clone();
+        let done = cx.background_executor().spawn(async move { defaults::set_default(&chosen, true) }).await;
+        cx.update(|cx| {
+            match done {
+                Ok(()) if id == defaults::TERMINAL => crate::settings::update(cx, |s| s.choose_terminal(id.clone())),
+                Ok(()) => {}
+                Err(error) => log::warn!("default {id}: {error}"),
             }
             cx.refresh_windows();
         });

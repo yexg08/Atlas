@@ -5,6 +5,10 @@ use std::sync::Arc;
 use std::mem::size_of;
 use gpui::*;
 use rf_ui::FluentBuilder;
+use rf_ui::input::InputState;
+#[path = "atlas/appearance.rs"]
+mod appearance;
+use appearance::{Colors, colors, icon, preview};
 #[cfg(windows)]
 #[path = "atlas/config_bundle.rs"]
 mod config_bundle;
@@ -52,14 +56,16 @@ fn files_helper_registered() -> bool {
     cached.1
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Section { #[default] Home, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
+enum Section { #[default] Home, Appearance, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
 impl Section {
-    const ALL: [(Self, &'static str); 9] = [
-        (Self::Home, "Inicio"), (Self::Files, "Atlas Files"), (Self::System, "Atlas Task Manager"), (Self::Features, "Funciones"),
-        (Self::Integrations, "Integraciones"), (Self::Security, "Seguridad"),
-        (Self::Updates, "Actualizaciones"), (Self::Diagnostics, "Diagnóstico"), (Self::WhatsNew, "Novedades"),
+    const ALL: [(Self, &'static str, &'static str); 10] = [
+        (Self::Home, "Inicio", "heroicons/home.svg"), (Self::Appearance, "Apariencia", "heroicons/swatch.svg"),
+        (Self::Files, "Atlas Files", "heroicons/folder.svg"), (Self::System, "Task Manager", "heroicons/cpu-chip.svg"),
+        (Self::Features, "Funciones", "heroicons/squares-2x2.svg"), (Self::Integrations, "Integraciones", "heroicons/link.svg"),
+        (Self::Security, "Seguridad", "heroicons/shield-check.svg"), (Self::Updates, "Actualizaciones", "heroicons/arrow-path.svg"),
+        (Self::Diagnostics, "Diagnóstico", "heroicons/wrench-screwdriver.svg"), (Self::WhatsNew, "Novedades", "heroicons/sparkles.svg"),
     ];
-    fn title(self) -> &'static str { Self::ALL.iter().find(|(section, _)| *section == self).unwrap().1 }
+    fn title(self) -> &'static str { Self::ALL.iter().find(|(section, _, _)| *section == self).unwrap().1 }
 }
 
 struct AtlasHome {
@@ -78,11 +84,14 @@ struct AtlasHome {
     history: Vec<String>,
     features: toml::Table,
     backup: String,
+    look: atlas_runtime::theme::Theme,
+    look_generation: Arc<std::sync::atomic::AtomicU64>,
+    hex_input: Entity<InputState>,
     sampling: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl AtlasHome {
-    fn new(cx: &mut Context<Self>) -> Self {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let sampling = Arc::new(std::sync::atomic::AtomicBool::new(true));
         #[cfg(windows)]
         {
@@ -140,7 +149,7 @@ impl AtlasHome {
         #[cfg(not(windows))]
         let integration = IntegrationState::default();
         let section = if first_open_after_update(&version) { Section::WhatsNew } else { Section::Home };
-        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), sampling }
+        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), look: appearance::current(), look_generation: Arc::default(), hex_input: cx.new(|cx| InputState::new(window, cx).placeholder("#FF66AA")), sampling }
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -153,8 +162,43 @@ impl AtlasHome {
         }).detach();
     }
 
+    /// se usa (o se deja de usar) un complemento como programa por defecto
+    fn toggle_default(&mut self, id: &'static str, cx: &mut Context<Self>) {
+        if self.transferring_config { return; }
+        self.transferring_config = true;
+        let on = !rf_app::atlas_defaults::is_default(id);
+        self.status = "Aplicando…".into();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_executor().spawn(async move {
+                rf_app::atlas_defaults::set_default(id, on)?;
+                // atlas files tambien lo toma como su terminal
+                if on && id == rf_app::atlas_defaults::TERMINAL {
+                    let mut settings = match rf_settings::Settings::load_followed() {
+                        Some((settings, file)) => { rf_settings::Settings::follow_file(file); settings }
+                        None => rf_settings::Settings::default(),
+                    };
+                    settings.terminal_path = id.into();
+                    settings.terminal_profile.clear();
+                    settings.save();
+                }
+                Ok::<(), String>(())
+            }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.transferring_config = false;
+                view.status = match result {
+                    Ok(()) if on => "Ahora se usa por defecto".into(),
+                    Ok(()) => "Se volvió a lo de Windows".into(),
+                    Err(error) => error,
+                };
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn open_section(&mut self, section: Section, cx: &mut Context<Self>) {
         self.section = section;
+        if section == Section::Appearance { self.look = appearance::current(); }
         if matches!(section, Section::Security | Section::Updates) { self.load_history(cx); }
         // se leen al entrar (atlas files es quien los cambia)
         if section == Section::Features { self.features = files_settings(); }
@@ -268,43 +312,50 @@ impl AtlasHome {
 impl Render for AtlasHome {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sampling.store(matches!(self.section, Section::Home | Section::Diagnostics), std::sync::atomic::Ordering::Relaxed);
-        let surface = rgb(0x1c1e22);
-        let text = rgb(0xf4f5f6);
-        let muted = rgb(0xb2b7c1);
-        let line = rgb(0x32363e);
-        let accent = rgb(0x9ec4ff);
+        #[cfg(windows)]
+        let (system_dark, system_accent) = (rf_win::accent::system_is_dark(), rf_win::accent::color());
+        #[cfg(not(windows))]
+        let (system_dark, system_accent) = (true, 0x0078D4);
+        let c: Colors = colors(&self.look, system_dark, system_accent);
+        let surface = rgb(c.surface);
+        let muted = rgb(c.muted);
+        let line = rgb(c.line);
+        let accent = rgb(c.accent);
         let yes = |value| if value { "Configurado" } else { "Sin configurar" };
-        let metric = |label: &'static str, value: Option<f32>| div().flex().flex_col().gap_3().flex_1().min_w_0().p_4().bg(surface).rounded(px(8.))
+        let metric = |label: &'static str, value: Option<f32>| div().flex().flex_col().gap_2().flex_1().min_w_0().p_4().bg(surface).rounded(px(12.))
             .child(div().text_sm().text_color(muted).child(label))
-            .child(div().text_size(px(34.)).font_weight(FontWeight::SEMIBOLD).child(value.map_or_else(|| "—".into(), |v| format!("{v:.0}%"))))
-            .child(div().h(px(5.)).rounded_full().bg(line).child(div().h_full().rounded_full().bg(accent).w(relative(value.unwrap_or(0.) / 100.))));
-        let button = |id: &'static str, title: &'static str, target: Module, cx: &mut Context<Self>| div().id(id).role(Role::Button).aria_label(title).tab_index(0).cursor_pointer().px_3().py_2().rounded(px(6.))
-            .border_1().border_color(line).hover(|s| s.bg(surface).border_color(accent)).text_sm().child(title)
+            .child(div().text_size(px(30.)).font_weight(FontWeight::SEMIBOLD).child(value.map_or_else(|| "—".into(), |v| format!("{v:.0}%"))))
+            .child(div().h(px(5.)).rounded_full().bg(line).child(div().h_full().rounded_full().bg(rgb(c.raw)).w(relative(value.unwrap_or(0.) / 100.))));
+        let button = |id: &'static str, title: &'static str, target: Module, cx: &mut Context<Self>| div().id(id).role(Role::Button).aria_label(title).tab_index(0).cursor_pointer().px_3().py_2().rounded(px(8.))
+            .bg(surface).border_1().border_color(line).hover(|s| s.border_color(accent)).focus_visible(|s| s.border_color(accent)).text_sm().child(title)
             .on_click(cx.listener(move |view, _, _, cx| view.open(target, cx)));
         let row = |label: &'static str, value: String| div().flex().items_center().justify_between().gap_4().py_3().border_b_1().border_color(line)
             .child(div().text_sm().child(label)).child(div().text_sm().text_color(muted).child(value));
-        let mut nav = div().w(px(205.)).flex_shrink_0().bg(rgb(0x141619)).p_4().flex().flex_col().gap_1();
-        let mut brand = div().flex().items_center().gap_2().pb_5().pt_2();
-        if let Some(logo) = &self.logo { brand = brand.child(img(logo.clone()).size(px(36.))); }
-        nav = nav.child(brand.child(div().text_size(px(24.)).font_weight(FontWeight::BOLD).child(PRODUCT)));
-        for (index, (section, title)) in Section::ALL.into_iter().enumerate() {
+        let mut nav = div().w(px(205.)).flex_shrink_0().bg(rgb(c.nav)).p_3().flex().flex_col().gap(px(2.));
+        let mut brand = div().flex().items_center().gap_2().pb_4().pt_2().px_2();
+        if let Some(logo) = &self.logo { brand = brand.child(img(logo.clone()).size(px(30.))); }
+        nav = nav.child(brand.child(div().text_size(px(21.)).font_weight(FontWeight::BOLD).child(PRODUCT)));
+        for (index, (section, title, symbol)) in Section::ALL.into_iter().enumerate() {
             let selected = self.section == section;
+            let color = if selected { c.selected_text } else { c.muted };
             nav = nav.child(div().id(("atlas-nav", index)).role(Role::Button).aria_label(title).tab_index(0)
-                .px_3().py_2().rounded(px(6.)).cursor_pointer().text_sm()
-                .when(selected, |d| d.bg(rgb(0x293747)).text_color(accent).font_weight(FontWeight::SEMIBOLD))
-                .when(!selected, |d| d.text_color(muted).hover(|s| s.bg(surface)))
+                .flex().items_center().gap_2().px_3().py_2().rounded(px(8.)).cursor_pointer().text_sm().text_color(rgb(color))
+                .border_1().border_color(rgb(if selected { c.selected } else { c.nav })).focus_visible(|s| s.border_color(accent))
+                .when(selected, |d| d.bg(rgb(c.selected)).font_weight(FontWeight::SEMIBOLD))
+                .when(!selected, |d| d.hover(|s| s.bg(surface)))
+                .child(icon(symbol, 18., color))
                 .child(title).on_click(cx.listener(move |view, _, _, cx| view.open_section(section, cx))));
         }
-        nav = nav.child(div().mt_auto().text_xs().text_color(muted).child(format!("Atlas {}", self.version)));
+        nav = nav.child(div().mt_auto().px_2().text_xs().text_color(muted).child(format!("Atlas {}", self.version)));
         let integration_button = |cx: &mut Context<Self>| div().id("default-applications").role(Role::Button).aria_label("Cambiar aplicaciones predeterminadas")
-            .px_3().py_2().rounded(px(6.)).border_1().border_color(line).cursor_pointer().tab_index(0).hover(|s| s.bg(surface))
+            .px_3().py_2().rounded(px(8.)).bg(surface).border_1().border_color(line).cursor_pointer().tab_index(0).hover(|s| s.border_color(accent))
             .text_sm().child("Cambiar aplicaciones predeterminadas")
             .on_click(cx.listener(|view, _, _, cx| {
                 #[cfg(windows)] { view.status = match open_default_applications() { Ok(()) => "Configuración abierta".into(), Err(error) => error.to_string() }; cx.notify(); }
             }));
         let checking = self.checking_updates;
         let update_button = |cx: &mut Context<Self>| div().id("check-updates").role(Role::Button).aria_label("Buscar actualizaciones").tab_index(0)
-            .px_3().py_2().rounded(px(6.)).border_1().border_color(line).hover(|s| s.bg(surface)).text_sm()
+            .px_3().py_2().rounded(px(8.)).border_1().border_color(line).hover(|s| s.bg(surface)).text_sm()
             .flex().items_center().gap_2()
             .when(checking, |d| d.child(div().size(px(9.)).rounded_full().bg(accent)
                 .with_animation("update-check-pulse", Animation::new(std::time::Duration::from_millis(850)).repeat().with_easing(pulsating_between(0.25, 1.0)), |el, t| el.opacity(t))))
@@ -321,12 +372,26 @@ impl Render for AtlasHome {
         };
         match self.section {
             Section::Home => {
-                body = body.child(div().text_sm().text_color(muted).child("Estado del equipo"))
-                    .child(div().flex().gap_3().child(metric("Procesador", self.cpu)).child(metric("Memoria", self.memory)).child(metric("Disco", self.storage)))
-                    .child(row(FILES_PRODUCT, if self.integration.files_default { "Explorador predeterminado" } else { "Explorador opcional" }.into()))
-                    .child(button("home-files", "Abrir Atlas Files", Module::Files, cx))
-                    .child(row(SYSTEM_PRODUCT, if self.integration.task_manager_default { "Administrador predeterminado" } else { "Administrador opcional" }.into()))
-                    .child(button("home-system", "Abrir Atlas Task Manager", Module::System, cx));
+                let tile = |id: &'static str, title: &'static str, about: String, symbol: &'static str, target: Module, cx: &mut Context<Self>| div()
+                    .id(id).role(Role::Button).aria_label(title).tab_index(0).cursor_pointer().flex_1().min_w_0()
+                    .flex().items_center().gap_3().p_4().rounded(px(12.)).bg(surface).border_1().border_color(line)
+                    .hover(|s| s.border_color(accent)).focus_visible(|s| s.border_color(accent))
+                    .child(icon(symbol, 24., c.accent))
+                    .child(div().flex().flex_col().min_w_0()
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(title))
+                        .child(div().text_xs().text_color(muted).child(about)))
+                    .on_click(cx.listener(move |view, _, _, cx| view.open(target, cx)));
+                let files = if self.integration.files_default { "Explorador predeterminado" } else { "Explorador opcional" };
+                let manager = if self.integration.task_manager_default { "Administrador predeterminado" } else { "Administrador opcional" };
+                body = body.child(preview(&self.look, &c).id("home-preview").role(Role::Button).aria_label("Cambiar la apariencia").tab_index(0).cursor_pointer()
+                        .on_click(cx.listener(|view, _, _, cx| view.open_section(Section::Appearance, cx))))
+                    .child(div().flex().gap_3()
+                        .child(tile("home-files", FILES_PRODUCT, files.into(), "heroicons/folder.svg", Module::Files, cx))
+                        .child(tile("home-system", SYSTEM_PRODUCT, manager.into(), "heroicons/cpu-chip.svg", Module::System, cx)))
+                    .child(div().flex().gap_3().child(metric("Procesador", self.cpu)).child(metric("Memoria", self.memory)).child(metric("Disco", self.storage)));
+            }
+            Section::Appearance => {
+                body = body.child(self.appearance_page(c, cx));
             }
             Section::Files => {
                 body = body.child(row("Explorador predeterminado", yes(self.integration.files_default).into()))
@@ -335,7 +400,7 @@ impl Render for AtlasHome {
                     .child(button("files-storage", "Analizador visual del disco del sistema", Module::StorageAnalyzer, cx))
                     .child(button("files-settings", "Configuración avanzada", Module::FilesPermissions, cx))
                     .child(button("files-dock", "Dock y escritorio", Module::DockSettings, cx))
-                    .child(button("files-appearance", "Apariencia y temas", Module::FilesAppearance, cx));
+                    .child(button("files-appearance", "Más opciones de apariencia", Module::FilesAppearance, cx));
             }
             Section::System => {
                 body = body.child(row("Administrador predeterminado", yes(self.integration.task_manager_default).into()))
@@ -343,7 +408,7 @@ impl Render for AtlasHome {
                     .child(button("system-open", "Abrir administrador de tareas", Module::System, cx))
                     .child(button("system-startup", "Aplicaciones de inicio", Module::SystemStartup, cx))
                     .child(button("system-services", "Servicios de Windows", Module::SystemServices, cx))
-                    .child(button("system-appearance", "Apariencia y temas", Module::SystemAppearance, cx))
+                    .child(button("system-appearance", "Más opciones de apariencia", Module::SystemAppearance, cx))
                     .child(button("system-settings", "Configuración y perfiles", Module::SystemProfiles, cx));
             }
             Section::Features => {
@@ -356,6 +421,22 @@ impl Render for AtlasHome {
                             .child(div().text_xs().text_color(muted).child(feature.about)))
                         .child(div().text_sm().text_color(muted).child(state.unwrap_or("Complemento")))
                         .child(button(feature.id, "Configurar", feature.target, cx)));
+                }
+                body = body.child(div().pt_3().text_sm().font_weight(FontWeight::SEMIBOLD).child("Usar por defecto"));
+                for (index, (id, name, about)) in [
+                    (rf_app::atlas_defaults::TERMINAL, "inalterm como terminal", "Responde al escribir cmd en Atlas Files y aparece en el clic derecho del Explorador."),
+                    (rf_app::atlas_defaults::SNIP, "hypersnip en Impr Pant", "La tecla Impr Pant abre hypersnip en lugar de Recortes (puede pedir cerrar sesión)."),
+                ].into_iter().enumerate() {
+                    let used = rf_app::atlas_defaults::is_default(id);
+                    body = body.child(div().flex().items_center().justify_between().gap_4().py_3().border_b_1().border_color(line)
+                        .child(div().flex().flex_col().flex_1().min_w_0()
+                            .child(div().text_sm().child(name))
+                            .child(div().text_xs().text_color(muted).child(about)))
+                        .child(div().id(("default", index)).role(Role::Button).aria_label(name).tab_index(0).cursor_pointer()
+                            .px_3().py_2().rounded(px(8.)).bg(surface).border_1().border_color(if used { rgb(c.raw) } else { line })
+                            .hover(|s| s.border_color(accent)).focus_visible(|s| s.border_color(accent)).text_sm()
+                            .child(if used { "Dejar de usar" } else { "Usar por defecto" })
+                            .on_click(cx.listener(move |view, _, _, cx| view.toggle_default(id, cx)))));
                 }
             }
             Section::Integrations => {
@@ -384,7 +465,7 @@ impl Render for AtlasHome {
                     #[cfg(windows)]
                     {
                         body = body.child(div().id("recover-previous").role(Role::Button).tab_index(0).cursor_pointer()
-                            .px_3().py_2().rounded(px(6.)).border_1().border_color(line).child("Recuperar versión anterior")
+                            .px_3().py_2().rounded(px(8.)).border_1().border_color(line).child("Recuperar versión anterior")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 match request_recovery() {
                                     Ok(true) => cx.quit(),
@@ -411,7 +492,7 @@ impl Render for AtlasHome {
                     body = body.child(div().text_sm().text_color(muted).child("No hay notas disponibles para esta versión."));
                 }
                 body = body.child(div().id("close-whats-new").role(Role::Button).tab_index(0).cursor_pointer()
-                    .px_3().py_2().rounded(px(6.)).bg(surface).text_sm().child("Ir a Inicio")
+                    .px_3().py_2().rounded(px(8.)).bg(surface).text_sm().child("Ir a Inicio")
                     .on_click(cx.listener(|view, _, _, cx| { view.section = Section::Home; cx.notify(); })));
                 for (version, changes) in notes.iter().rev().filter(|(version, _)| *version != &self.version) {
                     body = body.child(div().pt_2().font_weight(FontWeight::SEMIBOLD).child(format!("Atlas {version}")));
@@ -434,11 +515,11 @@ impl Render for AtlasHome {
                         .child(div().text_sm().text_color(muted).child("Copia portátil de apariencia, preferencias y alertas. Cierra los módulos y el Dock antes de importar."));
                     body = body.child(row("Copia automática semanal", self.backup.clone()));
                     for (id, title, action) in [("backup-now", "Guardar copia ahora", Backup::Now), ("backup-open", "Abrir carpeta de copias", Backup::Open), ("backup-folder", "Cambiar carpeta de copias", Backup::Change)] {
-                        body = body.child(div().id(id).role(Role::Button).tab_index(0).px_3().py_2().rounded(px(6.)).border_1().border_color(line)
+                        body = body.child(div().id(id).role(Role::Button).tab_index(0).px_3().py_2().rounded(px(8.)).border_1().border_color(line)
                             .child(title).when(!self.transferring_config, |d| d.cursor_pointer().hover(|s| s.bg(surface)).on_click(cx.listener(move |view, _, _, cx| view.run_backup(action, cx)))));
                     }
                     for (id, title, importing) in [("export-bundle", "Exportar configuración de Atlas", false), ("import-bundle", "Importar configuración de Atlas", true)] {
-                        body = body.child(div().id(id).role(Role::Button).tab_index(0).px_3().py_2().rounded(px(6.)).border_1().border_color(line)
+                        body = body.child(div().id(id).role(Role::Button).tab_index(0).px_3().py_2().rounded(px(8.)).border_1().border_color(line)
                             .child(title).when(!self.transferring_config, |d| d.cursor_pointer().hover(|s| s.bg(surface)).on_click(cx.listener(move |view, _, _, cx| view.transfer_config(importing, cx)))));
                     }
                 }
@@ -453,7 +534,7 @@ impl Render for AtlasHome {
             }
         }
         body = body.child(div().mt_auto().pt_3().border_t_1().border_color(line).text_xs().text_color(muted).child(self.status.clone()));
-        div().size_full().flex().bg(rgb(0x101215)).text_color(text).child(nav).child(body)
+        div().size_full().flex().bg(rgb(c.bg)).text_color(rgb(c.text)).child(nav).child(body)
     }
 }
 
@@ -489,9 +570,9 @@ struct Feature {
 }
 
 const FEATURES: [Feature; 6] = [
-    Feature { id: "feature-clipboard", name: "Historial del portapapeles", about: "Guarda en memoria lo que copias mientras Atlas está abierto.", key: Some("shell_clip_panel"), default: false, target: Module::FilesGeneral },
-    Feature { id: "feature-emoji", name: "Panel de emojis", about: "Panel propio de emojis, símbolos y portapapeles.", key: Some("emoji_panel"), default: false, target: Module::FilesGeneral },
-    Feature { id: "feature-island", name: "Isla del Dock", about: "Avisos flotantes sobre el Dock de lo que copias y reproduces.", key: Some("dock_hyperisland"), default: false, target: Module::DockSettings },
+    Feature { id: "feature-clipboard", name: "Historial del portapapeles", about: "Guarda en memoria lo que copias mientras Atlas está abierto.", key: Some("shell_clip_panel"), default: false, target: Module::FilesClipboard },
+    Feature { id: "feature-emoji", name: "Panel de emojis", about: "Panel propio de emojis, símbolos y portapapeles.", key: Some("emoji_panel"), default: false, target: Module::FilesEmoji },
+    Feature { id: "feature-island", name: "Isla del Dock", about: "Avisos flotantes sobre el Dock de lo que copias y reproduces.", key: Some("dock_hyperisland"), default: false, target: Module::FilesIsland },
     Feature { id: "feature-cloud", name: "Almacenamiento en la nube", about: "Tus nubes como carpetas dentro del explorador (necesita complemento).", key: Some("hyperdrive_enabled"), default: false, target: Module::FilesAddons },
     Feature { id: "feature-look", name: "Vista previa DirectLook", about: "Vista previa con la barra espaciadora. Apagarla ahorra memoria.", key: Some("directlook_enabled"), default: true, target: Module::FilesLook },
     Feature { id: "feature-snip", name: "hypersnip", about: "Recortes de pantalla con anotaciones. Experimental, se instala desde Complementos.", key: None, default: false, target: Module::FilesAddons },
@@ -691,24 +772,18 @@ fn open_default_applications() -> std::io::Result<()> {
 }
 #[cfg(windows)]
 fn start_update_monitor() -> std::io::Result<std::process::Child> {
-    use std::{os::windows::process::CommandExt, path::PathBuf, process::Command};
     let executable = std::env::current_exe()?;
     let directory = executable.parent().ok_or_else(|| std::io::Error::other("Directorio de Atlas no disponible"))?;
-    let script = directory.join("atlas-check-updates.ps1");
-    if !directory.join("atlas-version.txt").is_file() || !script.is_file() { return Err(std::io::Error::other("Actualizador no instalado")); }
-    let windows = std::env::var_os("SystemRoot").map(PathBuf::from).ok_or_else(|| std::io::Error::other("Windows no disponible"))?;
-    let powershell = windows.join("System32/WindowsPowerShell/v1.0/powershell.exe");
-    let mut command = Command::new(powershell);
-    command.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-File"])
-        .arg(script).args(["-LauncherPid", &std::process::id().to_string()]);
-    command.creation_flags(0x08000000).spawn()
+    // el actualizador de la misma version respeta el canal elegido y cierra este centro si hace falta
+    let updater = directory.join("atlas-updater.exe");
+    if !directory.join("atlas-version.txt").is_file() || !updater.is_file() { return Err(std::io::Error::other("Actualizador no instalado")); }
+    std::process::Command::new(updater).arg("check").spawn()
 }
 fn main() {
     if std::env::args().skip(1).eq(["--atlas-health-check"]) {
         use gpui::AssetSource as _;
-        use rf_ui::IconAssets as AllAssets;
-        let valid = ["icons/folder.svg", "icons/search.svg", "icons/settings.svg", "icons/trash.svg"].into_iter()
-            .all(|path| AllAssets.load(path).ok().flatten().is_some_and(|data| !data.is_empty()));
+        let valid = ["icons/folder.svg", "icons/search.svg", "icons/settings.svg", "icons/trash.svg", "heroicons/home.svg"].into_iter()
+            .all(|path| appearance::Assets.load(path).ok().flatten().is_some_and(|data| !data.is_empty()));
         std::process::exit(if valid { 0 } else { 1 });
     }
     #[cfg(windows)]
@@ -721,13 +796,16 @@ fn main() {
     if std::env::args().skip(1).eq(["--atlas-backup"]) {
         std::process::exit(if config_bundle::automatic(false).is_ok() { 0 } else { 1 });
     }
+    // los ajustes de atlas files se escriben desde aqui (antes de crear ningun hilo)
+    #[cfg(windows)]
+    let _ = atlas_runtime::configure_files_process();
     #[cfg(windows)]
     std::thread::spawn(|| { let _ = config_bundle::automatic(false); });
     #[cfg(windows)]
     let _ = atlas_runtime::request_background_updates();
     #[cfg(windows)]
     rf_win::window::set_app_id(atlas_runtime::CENTER_APP_ID);
-    gpui_platform::application().with_assets(rf_ui::IconAssets).run(|cx| {
+    gpui_platform::application().with_assets(appearance::Assets).run(|cx| {
         rf_ui::init(cx, rf_ui::Interface::Workspace);
         let bounds = WindowBounds::centered(None, size(px(900.), px(700.)), cx);
         let options = WindowOptions {
@@ -737,7 +815,7 @@ fn main() {
             app_id: Some(atlas_runtime::CENTER_APP_ID.into()),
             ..Default::default()
         };
-        if cx.open_window_sync(options, |_, cx| cx.new(AtlasHome::new)).is_err() {
+        if cx.open_window_sync(options, |window, cx| cx.new(|cx| AtlasHome::new(window, cx))).is_err() {
             cx.quit();
         }
     });

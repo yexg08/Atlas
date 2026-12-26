@@ -71,6 +71,8 @@ mod nav_anim;
 mod disk_dupes;
 #[cfg(windows)]
 mod atlas_cleanup;
+pub mod atlas_theme;
+pub mod atlas_defaults;
 mod disk_usage;
 #[cfg(windows)]
 pub mod dock;
@@ -1869,6 +1871,11 @@ pub fn main() {
             rf_core::textload::set_locale_hint(None);
         }
         settings::apply_window_theme(cx);
+        // el dock sigue el archivo de ajustes (no necesita esto)
+        if !dock {
+            atlas_theme::follow(cx);
+            atlas_defaults::resume();
+        }
         settings::prewarm_icon_pack(cx);
         cx.set_global(tags::load());
         cx.set_global(stopped_drives::StoppedDrives::default());
@@ -1890,7 +1897,7 @@ pub fn main() {
         keymap_editor::init(cx);
         theme::follow_system_accent(cx);
         if let Some(page) = &settings_arg {
-            settings_view::open_place(settings_nav::place_from_arg(page), cx);
+            settings_view::open_arg(page, cx);
         }
         // copies and moves keep a crash-safe journal there (see rf_win::fastcopy)
         if let Some(d) = settings::app_dir() {

@@ -102,11 +102,18 @@ pub struct Env {
     /// The dock's size factor (`rf_win::dock::size`; 1.0 is the default size). Every length of the islands is multiplied by it; the
     /// panels' own contents are not (they keep `scale`).
     pub size: f32,
+    /// the Atlas tint of the glass (see atlas_theme)
+    pub tint: u64,
 }
 
 impl Global for Env {}
 
 impl Env {
+    /// light or dark for the Dock (the Atlas look when it asks for one)
+    pub fn dark_now() -> bool {
+        crate::atlas_theme::dark_override().unwrap_or_else(rf_win::accent::system_is_dark)
+    }
+
     #[cfg(test)]
     pub fn read(scale: f32) -> Env {
         Env::read_sized(scale, 1.0)
@@ -115,10 +122,11 @@ impl Env {
     /// The environment for a dock of this size factor (1.0 is the default size).
     pub fn read_sized(scale: f32, size: f32) -> Env {
         Env {
-            dark: rf_win::accent::system_is_dark(),
+            dark: Env::dark_now(),
             accent: rf_win::accent::color(),
             scale: if scale > 0.0 { scale } else { 1.0 },
             size: rf_win::dock::size::sane(size),
+            tint: crate::atlas_theme::refresh_dock_tint(),
         }
     }
 

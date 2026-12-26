@@ -232,7 +232,7 @@ Implementación propia inspirada en las funcionalidades de WizTree, integrada co
 - **Atlas 2.0.5 publicado** a petición de Santiago. GitHub Actions 51832319571, mismo commit. Verificada v2.0.5 como la versión estable más reciente (25/12/2026 18:57 UTC). Instalador: 49455562 bytes, SHA-256 e88f2f30c34e0824c1ffc1a7942a26f63dc33fabeefef75085fc1ce84f8b14c0, con manifest.json y manifest.sig.
 - Pendiente prueba de instalación y uso: centro de control, Task Manager, limpieza, duplicados, favoritos, temas, Dock, DirectLook y Win + D.
 
-## Próxima versión
+## Versión 2.0.6 (publicada)
 
 Publicada como estable el 2026-12-25 (`v2.0.6`, commit `8762cbe`, ejecución 51845952837). La primera ejecución (51842997390) pasó pruebas y compilación y se detuvo en la prueba de arranque: `--test` exige `--identifier`. "Sin probar" indica que el código está escrito pero nadie lo ha visto funcionar.
 
@@ -264,3 +264,84 @@ Orden de publicación:
 4. Promoverla: `gh release edit vX.Y.Z --repo yexg08/Atlas --prerelease=false --latest`.
 
 Prioridad del proyecto (indicada por Santiago): Rust. El código nuevo se escribe en Rust siempre que sea posible.
+
+## Próxima versión: camino a 3.0.0
+
+Acordado con Santiago el 2026-12-25. Sin empezar. Atlas pasa de reunir dos programas a ser un entorno propio. Las entregas 2.1 a 2.4 salen por el canal de prueba; 3.0.0 es la versión estable completa. Las correcciones urgentes para estable siguen como 2.0.x.
+
+### Reglas para todas las entregas
+
+- El código nuevo va en Rust y, siempre que se pueda, en archivos o crates propios de Atlas. Cada parche dentro de `rustyfiles/` o `argus/` complica las integraciones siguientes.
+- Todo lo que se quede ejecutándose en segundo plano viene desactivado.
+- Antes de construir un reemplazo, revisar que RustyFiles o Argus no lo tengan ya ni lo acaben de publicar. Sus versiones nuevas se integran al empezar cada entrega, no a mitad.
+- Novedades separadas por módulo y prueba en pantalla de Santiago antes de pasar a la siguiente.
+
+### Antes de empezar
+
+- [ ] Probar la 2.0.6 en pantalla: página Funciones, copia en Documentos «Atlas Copias», novedades por módulo, Task Manager 0.9.2 con el servicio actualizado, sensores sin congelar el equipo y complemento hypersnip.
+- [x] El actualizador en Rust registra sus búsquedas: la tarea de las 00:25:57 UTC del 2026-12-26 dejó `LastCheckUtc` con esa misma hora y resultado 0.
+- [ ] Activar el canal de prueba en el equipo (`atlas-updater.exe channel test`). Nunca se ha usado y todas las entregas dependen de él.
+- [ ] Confirmar Win + D.
+
+### 2.1: aspecto y ajustes
+
+Escrita el 2026-12-25 y enviada al canal de prueba como 2.1.0. Sin probar en pantalla.
+
+- [x] 1. Mecanismo de apariencia: el tema se guarda en `%APPDATA%\Atlas\theme.txt` (`atlas-runtime/src/theme.rs`, sin dependencias). El centro lo escribe junto con los ajustes de Atlas Files; el Dock sigue ese archivo y Files abierto y Task Manager aplican cada revisión nueva con su propio código, una sola vez. Lo que se cambie después dentro de un programa se respeta.
+- [x] 2. Página Apariencia en el centro: modo, acento (12 colores, el de Windows o uno escrito), material, tinte del cristal del Dock con intensidad y miniatura del escritorio. Sin tema previo parte de lo que Files ya tiene. Un tema de carpeta de Files se deja de usar al elegir en el centro.
+- [x] 3. Centro de control rediseñado: colores del tema, navegación con Heroicons (`branding/heroicons/`, MIT) e Inicio con la miniatura.
+- [x] 4. Siete temas listos, guardar y abrir archivos `.atlas-theme`. No reutiliza los paquetes de temas de Files: describen solo ese programa.
+- [x] 5. Acento sacado del fondo de pantalla (avisa si el fondo no tiene un color que destaque).
+- [x] 6. Enlaces directos desde Funciones, con la fila resaltada. El error de la 2.0.6 era apuntar a General: portapapeles y emojis están en Teclado y entrada. Nube y hypersnip abren Complementos sin resaltar.
+- [x] 7. Complementos por defecto (`atlas_defaults.rs`): pregunta al instalar y se deshace en Funciones. inalterm responde a `cmd` y añade «Abrir en inalterm aquí» en el Explorador (en Windows 11 aparece dentro de «Mostrar más opciones»); hypersnip toma Impr Pant y arranca con Windows.
+  - [ ] Win + Shift + S para hypersnip (no hecho).
+  - [ ] inalterm como terminal predeterminada de Windows (no investigado; no se secuestra `cmd.exe`).
+- [x] 8. El botón «Buscar actualizaciones» usa `atlas-updater.exe check`. El acceso del menú Inicio sigue con el script porque la recuperación lo valida.
+- [ ] Probar en pantalla: apariencia en los cuatro programas, tinte del Dock con islas y con barra única, filas resaltadas, menú del Explorador, Impr Pant y deshacer cada predeterminado.
+
+### 2.2: Dock decorado
+
+Pedido por Santiago: personalizar la barra con adornos y mascotas de estilo tierno, sin perder el cristal. Parte de lo que ya hay: nieve y escarcha de temporada en las islas (`seasonal.rs`, `dock/snow_strip.rs`).
+
+- [ ] Decidir primero dónde vive. Propuesta: una capa propia de Atlas, transparente y que no capture clics, encima del Dock, para no parchear `rf-app/src/dock/`. Comprobar posición, orden de ventanas y varios monitores.
+- [ ] Adornos a elegir en cualquier época: nieve, pétalos, estrellas, brillos, corazones y burbujas, con intensidad y color.
+- [ ] Mascotas pequeñas que caminan sobre el Dock, duermen sin actividad y reaccionan al pasar el puntero. Atlas trae unas originales.
+- [ ] Importar imágenes animadas propias (GIF, APNG o una carpeta de cuadros) para usarlas como mascota o adorno. Se quedan en el equipo. Atlas no incluye ni imita personajes con dueño (Pusheen, Chiikawa, Cinnamoroll): el repositorio y el instalador son públicos.
+- [ ] Editor de cada GIF o imagen, con vista previa sobre el Dock en vivo:
+  - posición, arrastrándolo o con valores exactos de X e Y;
+  - tamaño en ancho y alto por separado, con candado para conservar la proporción;
+  - transparencia, rotación y volteo horizontal;
+  - velocidad de la animación y pausa;
+  - delante o detrás de los iconos, y orden entre varios adornos;
+  - comportamiento: quieto, camina, se sienta o duerme;
+  - en qué monitor aparece, duplicar, quitar y restablecer.
+- [ ] Guardar la decoración junto con el tema en un pack de un solo archivo, con las imágenes y sus ajustes dentro. La posición se guarda relativa al Dock, para que encaje en pantallas de otro tamaño.
+- [ ] Todo desactivado de fábrica, pausado a pantalla completa, en modo juego y con ahorro de batería. Medir el consumo: la nieve actual está hecha para no moverse y no usa temporizador.
+
+### 2.3: ventanas y programas
+
+- [ ] Desinstalador: programas del registro y apps de la Store, con el desinstalador de cada uno. Los restos se muestran antes y van a la Papelera. Nada de componentes del sistema. Por decidir: página del centro o ventana propia.
+- [ ] Zonas para acomodar ventanas. No existe nada parecido (las «disposiciones» de Atlas Files son vistas de carpeta). Windows no deja mover ventanas de administrador desde un proceso normal.
+- [ ] Perfiles (Trabajo, Juego, Noche): Dock, isla, fondo, monitor y tema, con atajo u horario.
+- [ ] Modo juego: pausa Dock, isla, nieve y monitor, y suelta los ganchos de teclado y ventanas, porque los anti-trampas son sensibles a ellos.
+
+### 2.4: reemplazos
+
+- [ ] Visor de fotos con girar, recortar y redimensionar, partiendo de la vista previa actual (DirectLook).
+- [ ] Editor de notas con pestañas.
+- [ ] Cuentagotas y regla. Mantener el equipo despierto ya existe en los ajustes rápidos del Dock.
+- [ ] Grabador de pantalla o ventana con audio. Es lo más costoso.
+- Windows no permite que un programa se ponga como visor o editor predeterminado por su cuenta: se abre Configuración para que la persona lo elija.
+
+### 3.0.0: cierre
+
+- [ ] Widgets de escritorio.
+- [ ] Bienvenida de primer uso.
+- [ ] Pasar a Rust lo que queda en PowerShell (integraciones, tareas, mantenimiento y recuperación).
+- [ ] Errores repetidos de Atlas Files, si vuelven a aparecer.
+- [ ] Pulido y publicación estable.
+
+### Por definir
+
+- Otros cambios que Santiago va a enviar.
+

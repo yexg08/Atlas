@@ -2,6 +2,7 @@
 mod answers;
 mod appearance;
 mod atlas_alerts;
+mod atlas_theme;
 mod assets;
 mod backend;
 mod bounce;
@@ -832,6 +833,18 @@ impl Desktop {
                     {
                         break;
                     }
+                }
+            })
+            .detach();
+        }
+        // el tema de atlas lo escribe el centro de control (las pruebas no lo leen)
+        if atlas_runtime::bundled() && !this.options.test {
+            cx.spawn_in(window, async move |this, cx| {
+                loop {
+                    if this.update_in(cx, |this, window, cx| this.follow_atlas_theme(window, cx)).is_err() {
+                        break;
+                    }
+                    smol::Timer::after(Duration::from_secs(2)).await;
                 }
             })
             .detach();

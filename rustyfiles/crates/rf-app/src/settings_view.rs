@@ -645,6 +645,44 @@ pub(crate) fn open_addons(window: &mut Window, cx: &mut App) {
     });
 }
 
+/// rows the atlas control center links to by a name that does not change with the language
+fn atlas_row(name: &str) -> Option<String> {
+    let title = match name {
+        "clipboard" => t!("Win+V ile rustyfiles pano geçmişini aç"),
+        "emoji" => t!("Win+. ile rustyfiles emoji panelini aç"),
+        "island" => t!("HyperIsland (deneysel)"),
+        "directlook" => t!("DirectLook'u kullan"),
+        _ => return None,
+    };
+    Some(title.to_string())
+}
+
+/// `--settings=<page>` and for atlas `<page>#<row>` (that row is scrolled to and marked like a search result)
+pub(crate) fn open_arg(arg: &str, cx: &mut App) {
+    let (page, row) = arg.split_once('#').map_or((arg, None), |(page, row)| (page, Some(row)));
+    open_place(nav::place_from_arg(page.trim()), cx);
+    let Some(title) = row.and_then(|row| atlas_row(row.trim())) else { return };
+    let generation = FIND_PICKS.with(|c| {
+        c.set(c.get() + 1);
+        c.get()
+    });
+    FIND.with(|f| *f.borrow_mut() = Some(FindTarget { title, scrolled: false, generation }));
+    cx.spawn(async move |cx| {
+        // longer than a picked search result (the window may still be opening)
+        cx.background_executor().timer(find_mark_for(crate::settings::animations()) + std::time::Duration::from_millis(900)).await;
+        cx.update(|cx| {
+            FIND.with(|f| {
+                let mut f = f.borrow_mut();
+                if f.as_ref().is_some_and(|t| t.generation == generation) {
+                    *f = None;
+                }
+            });
+            cx.refresh_windows();
+        });
+    })
+    .detach();
+}
+
 /// Opens a place of Settings. A category with one sub-page opens that sub-page (it has no list of cards).
 pub fn open_place(place: Place, cx: &mut App) {
     let subs = nav::subs(place.cat);

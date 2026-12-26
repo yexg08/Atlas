@@ -80,5 +80,30 @@
         "Menos riesgo de que el equipo se bloquee al activar los sensores del kernel en algunas placas."
       ]
     }
+  ],
+  "2.1.0": [
+    {
+      "module": "Atlas",
+      "changes": [
+        "Nueva página Apariencia: modo, color, material y tinte del cristal del Dock para todo Atlas, con vista previa.",
+        "Temas listos, guardar y abrir temas, y color sacado del fondo de pantalla.",
+        "Centro de control rediseñado, con tu tema y una miniatura de tu escritorio en Inicio.",
+        "Funciones abre cada ajuste en su fila exacta.",
+        "Complementos por defecto: inalterm al escribir cmd y hypersnip en Impr Pant.",
+        "Buscar actualizaciones ya no usa PowerShell y respeta el canal elegido."
+      ]
+    },
+    {
+      "module": "Atlas Files",
+      "changes": [
+        "El Dock puede teñir su cristal con cualquier color sin perder el desenfoque."
+      ]
+    },
+    {
+      "module": "Atlas Task Manager",
+      "changes": [
+        "Toma el color, el modo y el material del tema de Atlas, incluido un color libre."
+      ]
+    }
   ]
 }

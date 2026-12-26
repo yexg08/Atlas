@@ -372,6 +372,10 @@ fn resolve_and_run(text: &str, typed: &Path, open_dir: Option<&Path>, commands: 
         Intent::Command(_) if !commands => Outcome::Neither,
         Intent::Command(readings) => {
             let dir = working_dir(open_dir);
+            // atlas (the default terminal chosen by the person also answers to `cmd`)
+            if crate::atlas_defaults::typed_terminal(text, &dir) {
+                return Outcome::Started;
+            }
             let Some(found) = runcmd::find(&readings, &dir) else { return Outcome::Neither };
             match runcmd::start(&found, &dir) {
                 Started::Yes => {

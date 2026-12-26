@@ -61,6 +61,8 @@ Copy-Item -LiteralPath (Join-Path $root 'argus\LICENSE') -Destination (Join-Path
 Copy-Item -LiteralPath (Join-Path $root 'rustyfiles\LICENSE') -Destination (Join-Path $destination 'LICENSE-RustyFiles.txt')
 Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $destination
 Copy-Item -LiteralPath (Join-Path $root 'argus\THIRD-PARTY-NOTICES.txt') -Destination $destination
+# los iconos del centro de control son Heroicons (MIT exige acompanar la licencia)
+Add-Content -LiteralPath (Join-Path $destination 'THIRD-PARTY-NOTICES.txt') -Encoding utf8 -Value (@('', 'Heroicons (centro de control de Atlas)', '') + (Get-Content -LiteralPath (Join-Path $root 'branding\heroicons\LICENSE.txt')))
 Get-ChildItem -LiteralPath $destination -File | Sort-Object Name | ForEach-Object {
     [pscustomobject]@{ file = $_.Name; size = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $destination 'SHA256.json') -Encoding utf8
