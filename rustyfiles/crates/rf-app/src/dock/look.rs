@@ -151,6 +151,11 @@ pub fn set_plain(on: bool) {
     PLAIN.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// whether the islands go without glass (the switch above or atlas pills of a color)
+pub fn island_plain() -> bool {
+    plain() || crate::atlas_theme::dock_surface().is_some()
+}
+
 const OPACITY_UNSET: u8 = u8::MAX;
 static OPACITY: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(OPACITY_UNSET);
 

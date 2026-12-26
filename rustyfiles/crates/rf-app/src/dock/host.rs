@@ -899,12 +899,29 @@ pub fn island_box(pal: Palette, fallback: bool, size: f32) -> Div {
         .text_size(px(13. * size))
         .text_color(pal.text().hsla())
         .when(fallback, |d| d.bg(pal.fallback_fill().hsla()).rounded(px(radius() * size)))
+        // atlas pills of a color
+        .when_some(crate::atlas_theme::dock_surface().filter(|_| fallback), |d, paint| d.bg(atlas_fill(paint)))
         // atlas tint over the glass or over the solid fill (the blur stays as it is)
         .when_some(crate::atlas_theme::dock_tint(), |d, (color, alpha)| {
             let tint = gpui::Hsla::from(gpui::rgb(color)).opacity(alpha);
             let under = if fallback { pal.fallback_fill().hsla().blend(tint) } else { tint };
             d.bg(under).rounded(px(radius() * size))
         })
+}
+
+/// the fill of an atlas pill of a color (the opacity of the Dock still counts)
+pub fn atlas_fill(paint: atlas_runtime::theme::Paint) -> gpui::Background {
+    let alpha = super::look::opacity().map_or(1.0, |v| f32::from(v) / 100.0);
+    let stop = |color: u32, at: f32| gpui::linear_color_stop(gpui::Hsla::from(gpui::rgb(color)).opacity(alpha), at);
+    gpui::linear_gradient(180.0, stop(paint.top, 0.0), stop(paint.bottom, 1.0))
+}
+
+/// atlas pills of a color take the text that reads over them (only the islands and never the panels)
+pub fn island_ink(pal: Palette, fallback: bool) -> Palette {
+    match crate::atlas_theme::dock_surface() {
+        Some(paint) if fallback => Palette::of(paint.ink == 0xFF_FFFF),
+        _ => pal,
+    }
 }
 
 /// What a view needs of its island's glass for one frame: the palette now, and a request for another frame while the foreground is
@@ -2448,6 +2465,29 @@ pub(super) fn sync_plain(cx: &mut App) {
     set_plain(cx, on);
 }
 
+/// atlas pills of a color let go of the glass of the islands only (the panels keep theirs)
+fn sync_painted(cx: &mut App) {
+    let plain = super::look::island_plain();
+    let Some(host) = cx.try_global::<Host>() else { return };
+    let glasses: Vec<Rc<RefCell<IslandGlass>>> =
+        host.docks.iter().flat_map(|d| d.placed.iter().map(|p| p.glass.clone())).filter(|g| g.borrow().plain() != plain).collect();
+    if glasses.is_empty() {
+        return;
+    }
+    cx.spawn(async move |cx| {
+        for g in glasses {
+            g.borrow_mut().set_plain(plain);
+        }
+        let _ = cx.update(|cx| {
+            crate::shell::cover::refresh_dock_windows(cx);
+            if !plain {
+                wake_glass_poll(cx);
+            }
+        });
+    })
+    .detach();
+}
+
 /// Turns every island's glass off (plain) or back on; the windows paint again afterwards.
 fn set_plain(cx: &mut App, on: bool) {
     let Some(host) = cx.try_global::<Host>() else { return };
@@ -2455,7 +2495,7 @@ fn set_plain(cx: &mut App, on: bool) {
     let glasses: Vec<Rc<RefCell<IslandGlass>>> = host.docks.iter().flat_map(|d| d.placed.iter().map(|p| p.glass.clone())).collect();
     cx.spawn(async move |cx| {
         for g in glasses {
-            g.borrow_mut().set_plain(on);
+            g.borrow_mut().set_plain(on || crate::atlas_theme::dock_surface().is_some());
         }
         let _ = cx.update(|cx| {
             crate::shell::cover::refresh_dock_windows(cx);
@@ -2768,6 +2808,8 @@ fn apply_reloaded(fresh: Option<Settings>, stamp: Option<SystemTime>, cx: &mut A
     if ch.opaque {
         apply_opaque(cx);
     }
+    // (atlas pills of a color come and go with the theme file and not with these settings)
+    sync_painted(cx);
     if ch.magnify {
         // The middle and left islands draw the new strength at once. Without this the last magnified frame stays on show while the
         // pointer moves with magnification off and no new frame is asked for (issue 2431).
@@ -3048,6 +3090,8 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
     super::look::set_follows_app_theme(prefs.app_theme);
     super::look::set_popup_no_glass(prefs.popup_no_glass);
     super::look::set_text_color(prefs.text_color);
+    // (the color of atlas pills is read first because it decides whether the islands are glass)
+    crate::atlas_theme::refresh_dock_tint();
     super::look::set_plain(prefs.effective_plain());
     super::thin::set_window_titles(prefs.window_titles);
     super::look::set_opacity(prefs.opacity);

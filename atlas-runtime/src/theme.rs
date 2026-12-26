@@ -64,6 +64,44 @@ impl Material {
     }
 }
 
+/// what the widgets and (when asked) the pills of the Dock are made of
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Surface {
+    #[default]
+    Glass,
+    Solid,
+    Gradient,
+}
+
+impl Surface {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Glass => "glass",
+            Self::Solid => "solid",
+            Self::Gradient => "gradient",
+        }
+    }
+    fn from_name(name: &str) -> Self {
+        match name {
+            "solid" => Self::Solid,
+            "gradient" => Self::Gradient,
+            _ => Self::Glass,
+        }
+    }
+}
+
+/// the color of a solid or gradient surface before one is chosen (and no accent either)
+pub const SURFACE_COLOR: u32 = 0x243B55;
+
+/// colors of a painted surface and of what is written on it
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Paint {
+    pub top: u32,
+    pub bottom: u32,
+    /// black or white (the one that reads best over `top`)
+    pub ink: u32,
+}
+
 /// colors are `0xRRGGBB` and `None` means the Windows accent (or no tint)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Theme {
@@ -75,11 +113,28 @@ pub struct Theme {
     pub dock_tint: Option<u32>,
     /// how much of the tint covers the Dock glass (0 to 100)
     pub dock_tint_strength: u8,
+    pub surface: Surface,
+    pub surface_color: Option<u32>,
+    /// how far the lower end of a gradient goes from its color (0 to 100)
+    pub surface_depth: u8,
+    /// the surface also covers the pills of the Dock
+    pub surface_dock: bool,
 }
 
 impl Default for Theme {
     fn default() -> Self {
-        Self { revision: 0, mode: Mode::System, accent: None, material: Material::Mica, dock_tint: None, dock_tint_strength: 35 }
+        Self {
+            revision: 0,
+            mode: Mode::System,
+            accent: None,
+            material: Material::Mica,
+            dock_tint: None,
+            dock_tint_strength: 35,
+            surface: Surface::Glass,
+            surface_color: None,
+            surface_depth: 45,
+            surface_dock: false,
+        }
     }
 }
 
@@ -111,6 +166,10 @@ impl Theme {
                 "material" => theme.material = Material::from_name(value),
                 "dock_tint" => theme.dock_tint = parse_hex(value),
                 "dock_tint_strength" => theme.dock_tint_strength = value.parse::<u8>().unwrap_or(35).min(100),
+                "surface" => theme.surface = Surface::from_name(value),
+                "surface_color" => theme.surface_color = parse_hex(value),
+                "surface_depth" => theme.surface_depth = value.parse::<u8>().unwrap_or(45).min(100),
+                "surface_dock" => theme.surface_dock = value == "true",
                 _ => {}
             }
         }
@@ -119,14 +178,31 @@ impl Theme {
 
     pub fn to_text(&self) -> String {
         format!(
-            "version={VERSION}\nrevision={}\nmode={}\naccent={}\nmaterial={}\ndock_tint={}\ndock_tint_strength={}\n",
+            "version={VERSION}\nrevision={}\nmode={}\naccent={}\nmaterial={}\ndock_tint={}\ndock_tint_strength={}\nsurface={}\nsurface_color={}\nsurface_depth={}\nsurface_dock={}\n",
             self.revision,
             self.mode.name(),
             self.accent.map(hex).unwrap_or_default(),
             self.material.name(),
             self.dock_tint.map(hex).unwrap_or_default(),
             self.dock_tint_strength.min(100),
+            self.surface.name(),
+            self.surface_color.map(hex).unwrap_or_default(),
+            self.surface_depth.min(100),
+            self.surface_dock,
         )
+    }
+
+    /// the colors of a painted surface (`None` while it is glass)
+    pub fn paint(&self) -> Option<Paint> {
+        if self.surface == Surface::Glass {
+            return None;
+        }
+        let top = self.surface_color.or(self.accent).unwrap_or(SURFACE_COLOR) & 0x00FF_FFFF;
+        let ink = if contrast(0xFF_FFFF, top) >= contrast(0x00_0000, top) { 0xFF_FFFF } else { 0x00_0000 };
+        // the lower end only moves away from the ink so it never reads worse than the top
+        let away = if ink == 0xFF_FFFF { 0x00_0000 } else { 0xFF_FFFF };
+        let depth = if self.surface == Surface::Gradient { f32::from(self.surface_depth.min(100)) / 100.0 } else { 0.0 };
+        Some(Paint { top, bottom: mix(top, away, depth * 0.8), ink })
     }
 }
 
@@ -211,6 +287,10 @@ mod tests {
             material: Material::Glass,
             dock_tint: Some(0xFF66AA),
             dock_tint_strength: 60,
+            surface: Surface::Gradient,
+            surface_color: Some(0x8844CC),
+            surface_depth: 70,
+            surface_dock: true,
         };
         assert_eq!(Theme::parse(&theme.to_text()), Some(theme));
         assert_eq!(Theme::parse(&Theme::default().to_text()), Some(Theme::default()));
@@ -223,6 +303,22 @@ mod tests {
         assert_eq!(Theme::parse("version=99\nmode=dark\n"), None);
         let theme = Theme::parse("version=1\nmode=neon\naccent=red\nfuture=1\ndock_tint_strength=250\n").unwrap();
         assert_eq!((theme.mode, theme.accent, theme.dock_tint_strength), (Mode::System, None, 100));
+    }
+
+    #[test]
+    fn atlas_theme_painted_surfaces_keep_their_text_readable() {
+        assert_eq!(Theme::default().paint(), None);
+        for color in [0x000000, 0xFFFFFF, 0x777777, 0xFFEE00, 0x0A0A40, 0x9EC4FF, 0xFF66AA, 0x008000] {
+            for surface in [Surface::Solid, Surface::Gradient] {
+                let theme = Theme { surface, surface_color: Some(color), surface_depth: 100, ..Theme::default() };
+                let paint = theme.paint().unwrap();
+                for end in [paint.top, paint.bottom] {
+                    assert!(contrast(paint.ink, end) >= 4.5, "{} on {}", hex(paint.ink), hex(end));
+                }
+            }
+        }
+        let solid = Theme { surface: Surface::Solid, accent: Some(0x123456), ..Theme::default() }.paint().unwrap();
+        assert_eq!((solid.top, solid.bottom), (0x123456, 0x123456));
     }
 
     #[test]

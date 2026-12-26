@@ -1661,6 +1661,7 @@ impl Render for MiddleIsland {
         self.glass.borrow_mut().set_hidden(empty);
         // the palette follows the tone (what is behind the glass), the fill below it is the island's own while the glass is not running
         let (pal, fallback) = super::host::frame_palette(&self.glass, window);
+        let pal = super::host::island_ink(pal, fallback);
         let strength = cx.global::<Settings>().dock_hover().strength();
         // "Highlight": the icons do not grow, the one under the pointer stands on a plate as on Windows' taskbar
         let highlight = cx.global::<Settings>().dock_hover().highlights();
@@ -2236,6 +2237,8 @@ impl Render for MiddleIsland {
                 // (the full-width bar is square, as its window's region is: see `hit_radius`)
                 .rounded(u(radius()))
                 .bg(pal.fallback_fill().hsla())
+                // atlas pills of a color
+                .when_some(crate::atlas_theme::dock_surface(), |d, paint| d.bg(super::host::atlas_fill(paint)))
         });
         div()
             .size_full()

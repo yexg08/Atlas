@@ -2,6 +2,7 @@
 //!
 //! they sit on the desktop under every window and clicks go through them
 
+use atlas_runtime::theme::Paint;
 use serde::{Deserialize, Serialize};
 
 use super::render::{Frame, Rect};
@@ -113,12 +114,14 @@ pub fn place(widgets: &Widgets, work: Rect, size: (i32, i32), scale: f32) -> Rec
     }
 }
 
-/// a rounded dark panel
-pub fn panel(width: i32, height: i32, radius: f32, opacity: u8) -> Frame {
+/// a rounded panel (dark or with the colors of the widget style)
+pub fn panel(width: i32, height: i32, radius: f32, opacity: u8, paint: Option<Paint>) -> Frame {
     let (width, height) = (width.clamp(1, 2000) as u32, height.clamp(1, 1000) as u32);
     let strength = f32::from(opacity.min(100)) / 100.0;
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
+    let (top, bottom) = paint.map_or((0x14_161A, 0x14_161A), |paint| (paint.top, paint.bottom));
     for y in 0..height {
+        let color = atlas_runtime::theme::mix(top, bottom, y as f32 / (height.max(2) - 1) as f32);
         for x in 0..width {
             // how far outside the rounded corner this pixel is
             let dx = (radius - (x as f32 + 0.5)).max((x as f32 + 0.5) - (width as f32 - radius)).max(0.0);
@@ -126,7 +129,8 @@ pub fn panel(width: i32, height: i32, radius: f32, opacity: u8) -> Frame {
             let inside = (radius - dx.hypot(dy) + 0.5).clamp(0.0, 1.0);
             let alpha = strength * inside;
             let channel = |value: f32| (value * alpha).round() as u8;
-            pixels.extend_from_slice(&[channel(26.0), channel(22.0), channel(20.0), (alpha * 255.0).round() as u8]);
+            // the pixels of a window are blue green red
+            pixels.extend_from_slice(&[channel((color & 255) as f32), channel(((color >> 8) & 255) as f32), channel(((color >> 16) & 255) as f32), (alpha * 255.0).round() as u8]);
         }
     }
     Frame { width, height, pixels, delay_ms: 0 }
@@ -151,8 +155,11 @@ mod tests {
         let at = |corner| place(&Widgets { corner, margin: 10, ..Widgets::default() }, work, (200, 100), 1.0);
         assert_eq!((at(Corner::TopLeft).x, at(Corner::TopLeft).y), (10, 10));
         assert_eq!((at(Corner::BottomRight).x, at(Corner::BottomRight).y), (1710, 930));
-        let painted = panel(40, 20, 6.0, 100);
+        let painted = panel(40, 20, 6.0, 100, None);
         assert_eq!(painted.pixels[3], 0);
         assert_eq!(painted.pixels[(10 * 40 + 20) * 4 + 3], 255);
+        let red = panel(40, 20, 6.0, 100, Some(Paint { top: 0xFF0000, bottom: 0xFF0000, ink: 0 }));
+        let middle = (10 * 40 + 20) * 4;
+        assert_eq!(&red.pixels[middle..middle + 4], &[0, 0, 255, 255]);
     }
 }

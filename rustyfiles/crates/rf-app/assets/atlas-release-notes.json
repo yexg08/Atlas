@@ -157,5 +157,20 @@
         "Al dejar de usar Atlas Files o desinstalar Atlas, ya no se restaura un explorador anterior que ya no está instalado."
       ]
     }
+  ],
+  "3.1.0": [
+    {
+      "module": "Atlas",
+      "changes": [
+        "Estilo de widgets en Apariencia: Cristal, Sólido o Degradado con el color que elijas, y opción de pintar también las pastillas del Dock."
+      ]
+    },
+    {
+      "module": "Atlas Files",
+      "changes": [
+        "Widget de Spotify en el escritorio con carátula, controles, barra de avance y barras que se mueven con la música. Se arrastra para colocarlo.",
+        "El reloj y el estado del equipo toman el color elegido."
+      ]
+    }
   ]
 }

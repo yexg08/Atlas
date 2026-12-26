@@ -11,7 +11,7 @@ pub mod render;
 pub mod widgets;
 pub mod zones;
 #[cfg(windows)]
-mod layer;
+pub(crate) mod layer;
 
 use std::path::{Path, PathBuf};
 
@@ -181,6 +181,21 @@ impl Default for Particles {
     }
 }
 
+/// the Spotify widget (drawn by its own process)
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Music {
+    pub enabled: bool,
+    /// bars that move with how loud the music is
+    pub bars: bool,
+}
+
+impl Default for Music {
+    fn default() -> Self {
+        Self { enabled: false, bars: true }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Decor {
@@ -189,6 +204,7 @@ pub struct Decor {
     pub game: bool,
     pub zones: zones::Zones,
     pub widgets: widgets::Widgets,
+    pub music: Music,
     pub particles: Particles,
     /// drawn in this order so the last one is in front
     pub items: Vec<Item>,
@@ -313,7 +329,53 @@ pub fn wanted(decor: &Decor) -> bool {
     decorated(decor) || decor.zones.enabled || decor.widgets.any() || profiles::any()
 }
 
-/// the Dock keeps the drawing process only while there is something to draw
+/// the widget process has work to do
+pub fn music_wanted(decor: &Decor) -> bool {
+    decor.music.enabled && !decor.game
+}
+
+/// one helper process of the Dock
+#[cfg(windows)]
+struct Helper {
+    flag: &'static str,
+    wanted: fn(&Decor) -> bool,
+    child: Option<(std::process::Child, std::time::Instant)>,
+    /// quick failures in a row stop new starts until the file changes
+    failures: u32,
+    failed_with: Option<std::time::SystemTime>,
+}
+
+#[cfg(windows)]
+impl Helper {
+    fn new(flag: &'static str, wanted: fn(&Decor) -> bool) -> Self {
+        Self { flag, wanted, child: None, failures: 0, failed_with: None }
+    }
+
+    fn keep(&mut self, decor: &Decor, dock: &str) {
+        let ended = match self.child.as_mut() {
+            Some((process, started)) => process.try_wait().ok().flatten().map(|status| (status, started.elapsed())),
+            None => None,
+        };
+        if let Some((status, lived)) = ended {
+            self.child = None;
+            self.failures = if !status.success() && lived.as_secs() < 10 { self.failures + 1 } else { 0 };
+        }
+        if self.child.is_some() || !(self.wanted)(decor) {
+            return;
+        }
+        let stamp = config_path().and_then(|path| std::fs::metadata(path).ok()).and_then(|meta| meta.modified().ok());
+        if self.failures >= 3 && stamp == self.failed_with {
+            return;
+        }
+        self.failed_with = stamp;
+        match std::env::current_exe().and_then(|program| std::process::Command::new(program).arg(self.flag).arg(dock).spawn()) {
+            Ok(process) => self.child = Some((process, std::time::Instant::now())),
+            Err(error) => log::warn!("atlas {}: {error}", self.flag),
+        }
+    }
+}
+
+/// the Dock keeps each helper process only while it has something to draw
 #[cfg(windows)]
 pub(crate) fn start_for_dock() {
     if !atlas_runtime::bundled() {
@@ -321,27 +383,11 @@ pub(crate) fn start_for_dock() {
     }
     let dock = std::process::id().to_string();
     std::thread::spawn(move || {
-        let mut child: Option<(std::process::Child, std::time::Instant)> = None;
-        // quick failures in a row stop new starts until the file changes
-        let (mut failures, mut failed_with) = (0, None);
+        let mut helpers = [Helper::new("--atlas-decor", wanted), Helper::new("--atlas-widgets", music_wanted)];
         loop {
-            let ended = match child.as_mut() {
-                Some((process, started)) => process.try_wait().ok().flatten().map(|status| (status, started.elapsed())),
-                None => None,
-            };
-            if let Some((status, lived)) = ended {
-                child = None;
-                failures = if !status.success() && lived.as_secs() < 10 { failures + 1 } else { 0 };
-            }
-            if child.is_none() && wanted(&load()) {
-                let stamp = config_path().and_then(|path| std::fs::metadata(path).ok()).and_then(|meta| meta.modified().ok());
-                if failures < 3 || stamp != failed_with {
-                    failed_with = stamp;
-                    match std::env::current_exe().and_then(|program| std::process::Command::new(program).arg("--atlas-decor").arg(&dock).spawn()) {
-                        Ok(process) => child = Some((process, std::time::Instant::now())),
-                        Err(error) => log::warn!("atlas decor: {error}"),
-                    }
-                }
+            let decor = load();
+            for helper in &mut helpers {
+                helper.keep(&decor, &dock);
             }
             std::thread::sleep(std::time::Duration::from_secs(2));
         }

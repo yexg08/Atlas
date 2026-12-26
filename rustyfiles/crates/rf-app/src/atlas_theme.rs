@@ -5,7 +5,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use atlas_runtime::theme::{self, Material, Mode, Theme};
+use atlas_runtime::theme::{self, Material, Mode, Paint, Theme};
 
 use crate::settings::{BackdropPref, Settings, ThemePref};
 
@@ -77,16 +77,49 @@ fn unpacked(value: u64) -> Option<(u32, f32)> {
     (value & TINTED != 0).then(|| ((value >> 8) as u32 & 0x00FF_FFFF, (value & 0xFF) as f32 / 100.0 * 0.65))
 }
 
-/// reads the tint again (the Dock does this when it publishes its colors)
-pub(crate) fn refresh_dock_tint() -> u64 {
-    let value = if atlas_runtime::bundled() { packed(theme::load().as_ref()) } else { 0 };
-    DOCK_TINT.store(value, Ordering::Relaxed);
-    value
+/// the colors of the pills packed in one number (0 while they are glass)
+static DOCK_SURFACE: AtomicU64 = AtomicU64::new(0);
+
+fn packed_surface(shared: Option<&Theme>) -> u64 {
+    shared
+        .filter(|theme| theme.surface_dock)
+        .and_then(Theme::paint)
+        .map_or(0, |paint| {
+            let ink = u64::from(paint.ink == 0xFF_FFFF);
+            TINTED | (ink << 48) | (u64::from(paint.top) << 24) | u64::from(paint.bottom)
+        })
 }
 
-/// color and opacity to paint over an island
+fn unpacked_surface(value: u64) -> Option<Paint> {
+    (value & TINTED != 0).then(|| Paint {
+        top: (value >> 24) as u32 & 0x00FF_FFFF,
+        bottom: value as u32 & 0x00FF_FFFF,
+        ink: if value & (1 << 48) != 0 { 0xFF_FFFF } else { 0x00_0000 },
+    })
+}
+
+/// reads the look of the Dock again (it does this when it publishes its colors)
+///
+/// the number only says that something changed
+pub(crate) fn refresh_dock_tint() -> u64 {
+    let shared = if atlas_runtime::bundled() { theme::load() } else { None };
+    let (tint, surface) = (packed(shared.as_ref()), packed_surface(shared.as_ref()));
+    DOCK_TINT.store(tint, Ordering::Relaxed);
+    DOCK_SURFACE.store(surface, Ordering::Relaxed);
+    tint ^ surface.rotate_left(13)
+}
+
+/// color and opacity to paint over an island (a painted pill has its own color and takes none)
 pub(crate) fn dock_tint() -> Option<(u32, f32)> {
+    if dock_surface().is_some() {
+        return None;
+    }
     unpacked(DOCK_TINT.load(Ordering::Relaxed))
+}
+
+/// colors of the pills of the Dock when they are not glass
+pub(crate) fn dock_surface() -> Option<Paint> {
+    unpacked_surface(DOCK_SURFACE.load(Ordering::Relaxed))
 }
 
 /// saves a theme and writes it into the settings of rustyfiles so the Dock follows at once
@@ -137,6 +170,18 @@ mod tests {
         assert_eq!(unpacked(packed(Some(&shared))), Some((0xFF66AA, 0.65)));
         assert_eq!(packed(Some(&Theme::default())), 0);
         assert_eq!(unpacked(packed(None)), None);
+    }
+
+    #[test]
+    fn atlas_theme_paints_the_pills_only_when_asked() {
+        let solid = Theme { surface: theme::Surface::Solid, surface_color: Some(0x8844CC), ..Theme::default() };
+        assert_eq!(packed_surface(Some(&solid)), 0);
+        let both = Theme { surface_dock: true, ..solid };
+        assert_eq!(unpacked_surface(packed_surface(Some(&both))), both.paint());
+        let light = Theme { surface_color: Some(0xFFEEAA), ..both };
+        assert_eq!(unpacked_surface(packed_surface(Some(&light))), light.paint());
+        // glass is never painted
+        assert_eq!(packed_surface(Some(&Theme { surface_dock: true, ..Theme::default() })), 0);
     }
 
     #[test]

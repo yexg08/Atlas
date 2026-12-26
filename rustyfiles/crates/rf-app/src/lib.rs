@@ -74,6 +74,8 @@ mod atlas_cleanup;
 pub mod atlas_theme;
 pub mod atlas_defaults;
 pub mod atlas_decor;
+#[cfg(windows)]
+pub mod atlas_widgets;
 pub mod atlas_uninstall;
 pub mod atlas_notes;
 pub mod atlas_photo;

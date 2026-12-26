@@ -16,6 +16,14 @@ fn main() {
         rf_app::atlas_decor::run(dock);
         return;
     }
+    // atlas (the Spotify widget is also a process of its own)
+    #[cfg(windows)]
+    if let [flag, dock] = args.as_slice()
+        && flag == "--atlas-widgets"
+    {
+        rf_app::atlas_widgets::run(dock);
+        return;
+    }
     if let Err(error) = atlas_runtime::configure_files_process() {
         eprintln!("Atlas: {error}");
         return;

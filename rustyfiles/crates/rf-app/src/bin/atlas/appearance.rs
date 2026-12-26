@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use atlas_runtime::theme::{self, Material, Mode, Theme};
+use atlas_runtime::theme::{self, Material, Mode, Surface, Theme};
 use gpui::*;
 use rf_ui::FluentBuilder;
 use rf_ui::input::{Input, InputState};
@@ -113,7 +113,18 @@ const DOCK_TINTS: [(&str, u32); 8] = [
 ];
 
 const fn preset(mode: Mode, accent: Option<u32>, material: Material, dock_tint: Option<u32>, dock_tint_strength: u8) -> Theme {
-    Theme { revision: 0, mode, accent, material, dock_tint, dock_tint_strength }
+    Theme { revision: 0, mode, accent, material, dock_tint, dock_tint_strength, surface: Surface::Glass, surface_color: None, surface_depth: 45, surface_dock: false }
+}
+
+/// colors to paint widgets and pills with
+const SURFACES: [(&str, u32); 10] = [
+    ("Tinta", 0x243B55), ("Grafito", 0x2B2D33), ("Uva", 0x4C2A85), ("Cereza", 0x9F1239), ("Bosque", 0x14532D),
+    ("Océano", 0x075985), ("Rosa pastel", 0xF9A8D4), ("Lavanda", 0xC4B5FD), ("Menta", 0xA7F3D0), ("Crema", 0xFDF0C4),
+];
+
+/// a preset changes the colors of the system and leaves the style of widgets as it is
+fn keeping_surface(preset: Theme, now: &Theme) -> Theme {
+    Theme { surface: now.surface, surface_color: now.surface_color, surface_depth: now.surface_depth, surface_dock: now.surface_dock, ..preset }
 }
 
 const PRESETS: [(&str, Theme); 7] = [
@@ -126,9 +137,9 @@ const PRESETS: [(&str, Theme); 7] = [
     ("Negro puro", preset(Mode::Black, Some(0x06B6D4), Material::Solid, None, 35)),
 ];
 
-/// a preset is the one in use when everything but the revision matches
+/// a preset is the one in use when everything but the revision and the widget style matches
 fn same_look(a: &Theme, b: &Theme) -> bool {
-    Theme { revision: 0, ..*a } == Theme { revision: 0, ..*b }
+    Theme { revision: 0, ..keeping_surface(*a, b) } == Theme { revision: 0, ..*b }
 }
 
 /// a small picture of the desktop painted with the look (window and Dock)
@@ -253,11 +264,19 @@ pub(super) enum ThemeFile {
 impl AtlasHome {
     /// shows the choice at once and applies it in the background
     pub(super) fn choose(&mut self, look: Theme, cx: &mut Context<Self>) {
+        self.choose_after(look, std::time::Duration::ZERO, cx);
+    }
+
+    /// the same but written only if nothing else is chosen for a moment (for a bar being dragged)
+    fn choose_after(&mut self, look: Theme, pause: std::time::Duration, cx: &mut Context<Self>) {
         self.look = look;
         cx.notify();
         let latest: Arc<AtomicU64> = self.look_generation.clone();
         let generation = latest.fetch_add(1, Ordering::AcqRel) + 1;
         cx.spawn(async move |this, cx| {
+            if !pause.is_zero() {
+                cx.background_executor().timer(pause).await;
+            }
             let result = cx.background_executor().spawn(async move { write(look, generation, &latest) }).await;
             let _ = this.update(cx, |view, cx| {
                 view.status = match result {
@@ -285,6 +304,23 @@ impl AtlasHome {
             });
         })
         .detach();
+    }
+
+    fn use_typed_surface(&mut self, cx: &mut Context<Self>) {
+        let typed = self.hex_input.read(cx).value();
+        let typed = typed.trim();
+        let with_hash = if typed.starts_with('#') { typed.to_string() } else { format!("#{typed}") };
+        match theme::parse_hex(&with_hash) {
+            Some(color) => {
+                // glass has no color of its own so a typed one turns it solid
+                let surface = if self.look.surface == Surface::Glass { Surface::Solid } else { self.look.surface };
+                self.choose(Theme { surface, surface_color: Some(color), ..self.look }, cx);
+            }
+            None => {
+                self.status = "Escribe un color de seis cifras, por ejemplo #FF66AA.".into();
+                cx.notify();
+            }
+        }
     }
 
     fn use_typed_color(&mut self, dock: bool, cx: &mut Context<Self>) {
@@ -373,7 +409,7 @@ impl AtlasHome {
                 chip(("preset", index), name, same_look(&preset, &look))
                     .flex().items_center().gap_2()
                     .child(div().flex().gap(px(2.)).child(dot(preset.accent.unwrap_or(c.raw))).when_some(preset.dock_tint, |d, tint| d.child(dot(tint))))
-                    .on_click(cx.listener(move |view, _, _, cx| view.choose(preset, cx))),
+                    .on_click(cx.listener(move |view, _, _, cx| view.choose(keeping_surface(preset, &view.look), cx))),
             );
         }
 
@@ -415,10 +451,41 @@ impl AtlasHome {
                 .on_click(cx.listener(move |view, _, _, cx| view.choose(Theme { dock_tint_strength: strength, ..view.look }, cx))));
         }
 
+        let mut styles = row();
+        for (index, (label, surface)) in [("Cristal", Surface::Glass), ("Sólido", Surface::Solid), ("Degradado", Surface::Gradient)].into_iter().enumerate() {
+            styles = styles.child(chip(("surface", index), label, look.surface == surface)
+                .on_click(cx.listener(move |view, _, _, cx| view.choose(Theme { surface, ..view.look }, cx))));
+        }
+        let mut widget_style = card("Widgets y pastillas del Dock").child(styles);
+        if let Some(paint) = look.paint() {
+            let mut colors = row();
+            for (index, (name, color)) in SURFACES.into_iter().enumerate() {
+                colors = colors.child(swatch(("surface-color", index), name, color, paint.top == color)
+                    .on_click(cx.listener(move |view, _, _, cx| view.choose(Theme { surface_color: Some(color), ..view.look }, cx))));
+            }
+            if SURFACES.iter().all(|(_, color)| *color != paint.top) {
+                colors = colors.child(swatch(("surface-own", 0), "Tu color", paint.top, true));
+            }
+            widget_style = widget_style.child(colors);
+            if look.surface == Surface::Gradient {
+                widget_style = widget_style.child(self.slider("Profundidad", 23, i32::from(look.surface_depth), (0, 100), format!("{} %", look.surface_depth), c, cx, |view, value, cx| {
+                    let surface_depth = value.clamp(0, 100) as u8;
+                    view.choose_after(Theme { surface_depth, ..view.look }, std::time::Duration::from_millis(250), cx);
+                }));
+            }
+            widget_style = widget_style.child(row()
+                .child(div().w(px(180.)).h(px(44.)).rounded(px(14.)).flex().items_center().justify_center().text_sm().text_color(rgb(paint.ink))
+                    .bg(linear_gradient(180., linear_color_stop(rgb(paint.top), 0.), linear_color_stop(rgb(paint.bottom), 1.)))
+                    .child("Así se ve"))
+                .child(chip(("surface-dock", 0), "También en las pastillas del Dock", look.surface_dock)
+                    .on_click(cx.listener(|view, _, _, cx| view.choose(Theme { surface_dock: !view.look.surface_dock, ..view.look }, cx)))));
+        }
+
         let own = row()
             .child(div().w(px(150.)).child(Input::new(&self.hex_input, no_menu)))
             .child(chip(("own", 0), "Usar de acento", false).on_click(cx.listener(|view, _, _, cx| view.use_typed_color(false, cx))))
-            .child(chip(("own", 1), "Usar en el Dock", false).on_click(cx.listener(|view, _, _, cx| view.use_typed_color(true, cx))));
+            .child(chip(("own", 1), "Usar en el Dock", false).on_click(cx.listener(|view, _, _, cx| view.use_typed_color(true, cx))))
+            .child(chip(("own", 2), "Usar en widgets", false).on_click(cx.listener(|view, _, _, cx| view.use_typed_surface(cx))));
 
         div().flex().flex_col().gap_4()
             .child(preview(&look, &c))
@@ -426,6 +493,7 @@ impl AtlasHome {
             .child(card("Modo y material").child(modes).child(materials))
             .child(card("Color de acento").child(accents))
             .child(card("Cristal del Dock").child(tints).child(strengths))
+            .child(widget_style)
             .child(card("Un color tuyo").child(own))
             .child(row()
                 .child(chip(("theme-export", 0), "Guardar tema en un archivo", false)
@@ -490,6 +558,9 @@ mod tests {
                     view.photo = Some(super::super::tools_page::Photo::sample());
                     view.decor.particles.kind = rf_app::atlas_decor::art::Kind::Snow;
                     view.decor.widgets.clock = true;
+                    view.decor.music.enabled = true;
+                    // the longest version of the widget style card
+                    view.look.surface = atlas_runtime::theme::Surface::Gradient;
                 })
                 .unwrap();
             cx.update_window(window.into(), |_, window, cx| window.draw(cx).clear(cx)).unwrap();

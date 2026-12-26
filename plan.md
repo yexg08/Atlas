@@ -360,6 +360,26 @@ Santiago pidió construir todo lo que faltaba y dejarlo como 3.0.0, que él prue
 - [x] 3.0.1. Aviso en el centro (Inicio y Atlas Files) cuando un RustyFiles suelto tiene las carpetas, con botón para desinstalarlo. Sin verlo en pantalla.
 - [x] 3.0.1. La restauración del explorador anterior (`Restore-Files`) ya no devuelve un programa que no está en el disco. Cubierto en `test-integrations.ps1`.
 
+### 3.1.0: widgets interactivos y estilos (propuesta del 2026-12-26, sin empezar)
+
+Pedido por Santiago con dos capturas (controles tipo Centro de control y un reproductor con barras al fondo): widgets en el escritorio, uno solo para Spotify con animación según la música, y estilos que no sean de cristal con color propio para widgets y pastillas del Dock.
+
+Punto de partida: los widgets de la 3.0.0 (reloj y estado) no reciben clics (`WS_EX_TRANSPARENT`) ni son de cristal (panel oscuro dibujado en CPU). Los interactivos necesitan ventanas nuevas; `rf-glass` se puede usar en ellas, no sobre la superficie actual.
+
+Entrega 1 (se ve y se mueve), escrita el 2026-12-26. Las pruebas pasan; nada visto en pantalla, sin commit ni publicar.
+- [x] Proceso propio `rustyfiles.exe --atlas-widgets` (`atlas_widgets/`), lo arranca el Dock; ventana sobre el escritorio que se arrastra.
+- [x] Widget de Spotify: carátula, título, anterior, pausa, siguiente y barra de avance. Se activa en Ventanas.
+- [x] Barras según el volumen (historia con topes que caen, color de la carátula), medidor de la sesión de Spotify (`rf-win/src/atlas_meter.rs`). Sin espectro por frecuencias.
+- [x] Estilo Cristal, Sólido o Degradado en Apariencia (`theme.txt`), para widgets y, si se marca, pastillas del Dock. Los paneles del Dock siguen de cristal.
+- [ ] Probar en pantalla (arrastre, Win + D, cristal, barras con Spotify) y medir el consumo de los dos procesos.
+
+Entrega 2 (controles)
+- [ ] Reales: volumen y salida, brillo, modo oscuro, mantener despierto, modo de energía y Bluetooth.
+- [ ] Atajos (Windows no deja activarlos desde un programa): concentración, luz nocturna, modo avión, transmitir y proyectar.
+- [ ] Atajos propios: compartir en cercanía (Ferry), captura y GIF (hypersnip).
+
+Condiciones: animar solo mientras suena y el widget se ve, pausar en pantalla completa y ahorro de batería, y medir el consumo antes de darlo por hecho. Sin logo de Spotify (carátula de la canción).
+
 ### Por definir
 
 - Otros cambios que Santiago va a enviar.

@@ -1262,6 +1262,7 @@ impl Render for RightIsland {
         // language, as a dock reads the same both ways; `i18n::set`)
         window.keep_left_to_right(true);
         let (pal, fallback) = super::host::frame_palette(&self.glass, window);
+        let pal = super::host::island_ink(pal, fallback);
         // While a panel's glass has grown out of this island (grow_host.rs) the island's own glass is put away and the whole row stays on
         // the panel's glass: the island paints no fill of its own over it (nothing of the row fades, so no frames are asked for).
         let grown = super::grow_host::island_fade(self.mon, Kind::Right, cx);

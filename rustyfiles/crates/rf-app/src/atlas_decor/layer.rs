@@ -33,6 +33,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, w};
 
+use atlas_runtime::theme::Paint;
+
 use super::render::{self, Canvas, Frame, Pose, Rect, Sprite};
 use super::{Anchor, Behavior, Decor, art, motion, profiles, widgets, zones};
 
@@ -150,7 +152,7 @@ fn resting() -> bool {
 }
 
 /// battery saver keeps the decorations but stops their animation
-fn saving_power() -> bool {
+pub(crate) fn saving_power() -> bool {
     let mut power = SYSTEM_POWER_STATUS::default();
     unsafe { GetSystemPowerStatus(&mut power) }.is_ok() && power.SystemStatusFlag == 1
 }
@@ -518,7 +520,7 @@ fn text_frame(text: &str, pixels: i32, bold: bool) -> Option<Frame> {
 }
 
 /// the desktop picture of Atlas Files when it covers the screen (the widgets go right above it)
-fn desktop_cover(dock: u32, screen: Rect) -> Option<HWND> {
+pub(crate) fn desktop_cover(dock: u32, screen: Rect) -> Option<HWND> {
     struct Wanted {
         dock: u32,
         screen: Rect,
@@ -543,12 +545,24 @@ fn desktop_cover(dock: u32, screen: Rect) -> Option<HWND> {
     wanted.found
 }
 
+/// the text frames are white and this gives them another color
+fn inked(mut frame: Frame, ink: u32) -> Frame {
+    let channels = [ink & 255, (ink >> 8) & 255, (ink >> 16) & 255];
+    for pixel in frame.pixels.chunks_exact_mut(4) {
+        for (value, channel) in pixel.iter_mut().zip(channels) {
+            *value = (u32::from(*value) * channel / 255) as u8;
+        }
+    }
+    frame
+}
+
 /// the widgets panel with what is painted on it
 #[derive(Default)]
 struct Board {
     surface: Option<Surface>,
     /// what was painted last (lines and choices and screen)
-    painted: Option<(Vec<widgets::Line>, widgets::Widgets, Rect)>,
+    painted: Option<(Vec<widgets::Line>, widgets::Widgets, Rect, Option<Paint>)>,
+    paint: Option<Paint>,
     read: Option<Instant>,
     processor: Option<(u64, u64)>,
     readings: widgets::Readings,
@@ -561,6 +575,7 @@ impl Board {
             return;
         }
         self.read = Some(Instant::now());
+        self.paint = atlas_runtime::theme::load().and_then(|theme| theme.paint());
         let now = unsafe { GetLocalTime() };
         let readings = &mut self.readings;
         (readings.hour, readings.minute, readings.day, readings.month, readings.weekday) = (now.wHour, now.wMinute, now.wDay, now.wMonth, now.wDayOfWeek);
@@ -600,17 +615,19 @@ impl Board {
         let Some(surface) = self.surface.as_mut() else { return };
         let scale = (unsafe { GetDpiForWindow(surface.window) }.max(96)) as f32 / 96.0;
         let lines = widgets::lines(setup, &self.readings);
-        let key = Some((lines.clone(), *setup, rect(info.rcWork)));
+        let colors = self.paint;
+        let key = Some((lines.clone(), *setup, rect(info.rcWork), colors));
         // the text is drawn again only when something changes
         if self.painted != key {
-        let frames: Vec<Frame> = lines.iter().filter_map(|line| text_frame(&line.text, (line.size as f32 * scale) as i32, line.bold)).collect();
+        let ink = colors.map_or(0xFF_FFFF, |colors| colors.ink);
+        let frames: Vec<Frame> = lines.iter().filter_map(|line| text_frame(&line.text, (line.size as f32 * scale) as i32, line.bold)).map(|frame| inked(frame, ink)).collect();
         let pad = (18.0 * scale) as i32;
         let gap = (4.0 * scale) as i32;
         let width = frames.iter().map(|frame| frame.width as i32).max().unwrap_or(1) + pad * 2;
         let height = frames.iter().map(|frame| frame.height as i32 + gap).sum::<i32>() - gap + pad * 2;
         let area = widgets::place(setup, rect(info.rcWork), (width, height), scale);
             let Some(mut canvas) = Canvas::new(area) else { return };
-            canvas.stamp(&widgets::panel(width, height, 16.0 * scale, setup.opacity), area.x, area.y, 1.0);
+            canvas.stamp(&widgets::panel(width, height, 16.0 * scale, setup.opacity, colors), area.x, area.y, 1.0);
             let mut top = area.y + pad;
             for frame in &frames {
                 canvas.stamp(frame, area.x + pad, top, 1.0);
