@@ -226,7 +226,7 @@ jobs:
             $filters = @('atlas_alerts','atlas_wallpaper','atlas_theme','navigation_survives_elevated_start_with_fixed_destinations','sensitive_requests_require_individual_confirmation','full_executable_profile_waits_for_path_and_ignores_same_name_elsewhere','installer_previous_manager_preserves_text_and_registry_kind')
           } else {
             $packages = @('-p','rf-app','-p','rf-win','-p','rf-core')
-            $filters = @('default_fm','cliphist','treecompare','atlas_cleanup','atlas_theme','duplicates','disk_dupes::tests','atlas_catalog_contains_only_pinned_downloads')
+            $filters = @('default_fm','cliphist','treecompare','atlas_cleanup','atlas_theme','atlas_decor','duplicates','disk_dupes::tests','atlas_catalog_contains_only_pinned_downloads')
           }
           # one selection for every run (cargo does not rebuild between them)
           $skipped = @()

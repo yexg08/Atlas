@@ -26,7 +26,7 @@ impl AssetSource for Assets {
                 }
             };
         }
-        heroicon!("home", "folder", "cpu-chip", "squares-2x2", "link", "shield-check", "arrow-path", "wrench-screwdriver", "sparkles", "swatch");
+        heroicon!("home", "folder", "cpu-chip", "squares-2x2", "link", "shield-check", "arrow-path", "wrench-screwdriver", "sparkles", "swatch", "face-smile");
         rf_ui::IconAssets.load(path)
     }
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
@@ -484,7 +484,14 @@ mod tests {
         for (section, title, _) in super::super::Section::ALL {
             // the name is printed first so a page that cannot draw is known
             eprintln!("dibujando {title}");
-            window.update(cx, |view, _, cx| view.open_section(section, cx)).unwrap();
+            window
+                .update(cx, |view, _, cx| {
+                    view.open_section(section, cx);
+                    // with one item so the editor is drawn too
+                    view.decor.items = vec![rf_app::atlas_decor::Item { id: 1, file: "0123456789abcdef.png".into(), ..Default::default() }];
+                    view.selected_item = Some(1);
+                })
+                .unwrap();
             cx.update_window(window.into(), |_, window, cx| window.draw(cx).clear(cx)).unwrap();
         }
     }

@@ -113,5 +113,15 @@
         "El centro de control ya no se cierra al abrir Apariencia."
       ]
     }
+  ],
+  "2.2.0": [
+    {
+      "module": "Atlas",
+      "changes": [
+        "Nueva página Adornos: pon tus imágenes y GIF sobre el Dock.",
+        "Cada adorno se ajusta: isla, posición, tamaño, opacidad, giro, volteo y velocidad de animación.",
+        "Se retiran a pantalla completa y con la sesión bloqueada; con ahorro de batería se quedan quietos."
+      ]
+    }
   ]
 }

@@ -297,26 +297,25 @@ Escrita el 2026-12-25 y enviada al canal de prueba como 2.1.0. Santiago la prob�
   - [ ] Win + Shift + S para hypersnip (no hecho).
   - [ ] inalterm como terminal predeterminada de Windows (no investigado; no se secuestra `cmd.exe`).
 - [x] 8. El botón «Buscar actualizaciones» usa `atlas-updater.exe check`. El acceso del menú Inicio sigue con el script porque la recuperación lo valida.
-- [ ] Probar en pantalla: apariencia en los cuatro programas, tinte del Dock con islas y con barra única, filas resaltadas, menú del Explorador, Impr Pant y deshacer cada predeterminado.
+- [x] Probada por Santiago en la 2.1.1 (canal de prueba): todo funciona. La estable sigue en 2.0.6.
 
 ### 2.2: Dock decorado
 
-Pedido por Santiago: personalizar la barra con adornos y mascotas de estilo tierno, sin perder el cristal. Parte de lo que ya hay: nieve y escarcha de temporada en las islas (`seasonal.rs`, `dock/snow_strip.rs`).
+Pedido por Santiago: personalizar la barra con adornos y mascotas de estilo tierno, sin perder el cristal. Parte de lo que ya hay: nieve y escarcha de temporada en las islas (`seasonal.rs`, `dock/snow_strip.rs`). Se entrega en dos pasos: primero la capa con imágenes propias, y el resto cuando Santiago confirme que se ve bien.
 
-- [ ] Decidir primero dónde vive. Propuesta: una capa propia de Atlas, transparente y que no capture clics, encima del Dock, para no parchear `rf-app/src/dock/`. Comprobar posición, orden de ventanas y varios monitores.
-- [ ] Adornos a elegir en cualquier época: nieve, pétalos, estrellas, brillos, corazones y burbujas, con intensidad y color.
-- [ ] Mascotas pequeñas que caminan sobre el Dock, duermen sin actividad y reaccionan al pasar el puntero. Atlas trae unas originales.
-- [ ] Importar imágenes animadas propias (GIF, APNG o una carpeta de cuadros) para usarlas como mascota o adorno. Se quedan en el equipo. Atlas no incluye ni imita personajes con dueño (Pusheen, Chiikawa, Cinnamoroll): el repositorio y el instalador son públicos.
-- [ ] Editor de cada GIF o imagen, con vista previa sobre el Dock en vivo:
-  - posición, arrastrándolo o con valores exactos de X e Y;
-  - tamaño en ancho y alto por separado, con candado para conservar la proporción;
-  - transparencia, rotación y volteo horizontal;
-  - velocidad de la animación y pausa;
-  - delante o detrás de los iconos, y orden entre varios adornos;
-  - comportamiento: quieto, camina, se sienta o duerme;
-  - en qué monitor aparece, duplicar, quitar y restablecer.
-- [ ] Guardar la decoración junto con el tema en un pack de un solo archivo, con las imágenes y sus ajustes dentro. La posición se guarda relativa al Dock, para que encaje en pantallas de otro tamaño.
-- [ ] Todo desactivado de fábrica, pausado a pantalla completa, en modo juego y con ahorro de batería. Medir el consumo: la nieve actual está hecha para no moverse y no usa temporizador.
+- [x] Dónde vive: un proceso aparte (`rustyfiles.exe --atlas-decor`) que arranca el Dock y termina con él, para que un fallo no tumbe la barra. Dibuja ventanas transparentes encima de cada isla, localizadas por su región visible, sin parchear `rf-app/src/dock/`. (Sin probar en pantalla.)
+- [x] Importar imágenes propias (PNG, APNG, GIF, WEBP, JPEG; hasta 16 MB y 2048 px). Se copian a `%APPDATA%\Atlas\Decor`. Atlas no incluye ni imita personajes con dueño (Pusheen, Chiikawa, Cinnamoroll): el repositorio y el instalador son públicos.
+- [x] Editor en la página Adornos, con el propio Dock como vista previa: isla, posición X e Y, ancho y alto con candado, opacidad, giro, volteo, velocidad y pausa, orden, duplicar, quitar y restablecer. (Sin probar en pantalla.)
+- [x] Desactivado hasta añadir una imagen. Se retira a pantalla completa y con la sesión bloqueada, y con ahorro de batería deja de animarse. El proceso solo existe mientras hay adornos.
+- [ ] Arrastrar un adorno con el ratón sobre el Dock.
+- [ ] Elegir monitor. Hoy se repite en cada monitor con Dock.
+- [ ] Dock a los lados o arriba: hoy solo se muestran con el Dock abajo.
+- [ ] Partículas en cualquier época: nieve, pétalos, estrellas, brillos, corazones y burbujas, con intensidad y color.
+- [ ] Mascotas originales que caminan, duermen y reaccionan al pasar el puntero.
+- [ ] Guardar la decoración junto con el tema en un pack de un solo archivo. Los packs vienen de otras personas: validar tamaños y no aceptar rutas.
+- [ ] Modo juego (con la 2.3).
+- [ ] Medir el consumo en el equipo.
+- «Detrás de los iconos» no es posible desde fuera: iconos y cristal son una misma ventana. El orden se elige entre adornos.
 
 ### 2.3: ventanas y programas
 

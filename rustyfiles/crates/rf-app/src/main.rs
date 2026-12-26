@@ -8,6 +8,14 @@ fn main() {
         rf_win::single_instance::send_to("directlook", "\u{1}dl:quit");
         return;
     }
+    // atlas (draws the decorations over the Dock and nothing else of rustyfiles is started)
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [flag, dock] = args.as_slice()
+        && flag == "--atlas-decor"
+    {
+        rf_app::atlas_decor::run(dock);
+        return;
+    }
     if let Err(error) = atlas_runtime::configure_files_process() {
         eprintln!("Atlas: {error}");
         return;

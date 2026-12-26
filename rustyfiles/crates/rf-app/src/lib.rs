@@ -73,6 +73,7 @@ mod disk_dupes;
 mod atlas_cleanup;
 pub mod atlas_theme;
 pub mod atlas_defaults;
+pub mod atlas_decor;
 mod disk_usage;
 #[cfg(windows)]
 pub mod dock;
@@ -1453,6 +1454,9 @@ pub fn main() {
     if dock {
         // before the settings are loaded: the dock owns no tray icon, no name index and no hotkey
         background::DOCK_PROCESS.store(true, std::sync::atomic::Ordering::Relaxed);
+        // atlas (the decorations are drawn by a process of their own tied to this one)
+        #[cfg(windows)]
+        atlas_decor::start_for_dock();
         // which mode it runs in: found by looking at the shell window (read-only); only logged for now
         shell::note_host_start(&std::env::args().skip(1).collect::<Vec<_>>());
     }

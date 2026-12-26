@@ -8,6 +8,8 @@ use rf_ui::FluentBuilder;
 use rf_ui::input::InputState;
 #[path = "atlas/appearance.rs"]
 mod appearance;
+#[path = "atlas/decor_page.rs"]
+mod decor_page;
 use appearance::{Colors, colors, icon, preview};
 #[cfg(windows)]
 #[path = "atlas/config_bundle.rs"]
@@ -56,10 +58,11 @@ fn files_helper_registered() -> bool {
     cached.1
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Section { #[default] Home, Appearance, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
+enum Section { #[default] Home, Appearance, Decor, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
 impl Section {
-    const ALL: [(Self, &'static str, &'static str); 10] = [
+    const ALL: [(Self, &'static str, &'static str); 11] = [
         (Self::Home, "Inicio", "heroicons/home.svg"), (Self::Appearance, "Apariencia", "heroicons/swatch.svg"),
+        (Self::Decor, "Adornos", "heroicons/face-smile.svg"),
         (Self::Files, "Atlas Files", "heroicons/folder.svg"), (Self::System, "Task Manager", "heroicons/cpu-chip.svg"),
         (Self::Features, "Funciones", "heroicons/squares-2x2.svg"), (Self::Integrations, "Integraciones", "heroicons/link.svg"),
         (Self::Security, "Seguridad", "heroicons/shield-check.svg"), (Self::Updates, "Actualizaciones", "heroicons/arrow-path.svg"),
@@ -87,6 +90,8 @@ struct AtlasHome {
     look: atlas_runtime::theme::Theme,
     look_generation: Arc<std::sync::atomic::AtomicU64>,
     hex_input: Entity<InputState>,
+    decor: rf_app::atlas_decor::Decor,
+    selected_item: Option<u32>,
     sampling: Arc<std::sync::atomic::AtomicBool>,
 }
 
@@ -149,7 +154,7 @@ impl AtlasHome {
         #[cfg(not(windows))]
         let integration = IntegrationState::default();
         let section = if first_open_after_update(&version) { Section::WhatsNew } else { Section::Home };
-        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), look: appearance::current(), look_generation: Arc::default(), hex_input: cx.new(|cx| InputState::new(window, cx).placeholder("#FF66AA")), sampling }
+        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), look: appearance::current(), look_generation: Arc::default(), hex_input: cx.new(|cx| InputState::new(window, cx).placeholder("#FF66AA")), decor: Default::default(), selected_item: None, sampling }
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -199,6 +204,10 @@ impl AtlasHome {
     fn open_section(&mut self, section: Section, cx: &mut Context<Self>) {
         self.section = section;
         if section == Section::Appearance { self.look = appearance::current(); }
+        if section == Section::Decor {
+            self.decor = rf_app::atlas_decor::load();
+            self.selected_item = self.decor.items.last().map(|item| item.id);
+        }
         if matches!(section, Section::Security | Section::Updates) { self.load_history(cx); }
         // se leen al entrar (atlas files es quien los cambia)
         if section == Section::Features { self.features = files_settings(); }
@@ -393,6 +402,9 @@ impl Render for AtlasHome {
             }
             Section::Appearance => {
                 body = body.child(self.appearance_page(c, cx));
+            }
+            Section::Decor => {
+                body = body.child(self.decor_page(c, cx));
             }
             Section::Files => {
                 body = body.child(row("Explorador predeterminado", yes(self.integration.files_default).into()))
