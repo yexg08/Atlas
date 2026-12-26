@@ -357,6 +357,8 @@ Santiago pidió construir todo lo que faltaba y dejarlo como 3.0.0, que él prue
 - [ ] Reescribir en Rust los scripts de instalación, desinstalación y recuperación. Fuera de la 3.0.0 por ser la red de seguridad; decide Santiago.
 - [ ] Probar en pantalla cada función y medir el consumo del proceso auxiliar.
 - [ ] Arrastrar adornos con el ratón, elegir monitor y Dock a los lados o arriba.
+- [x] 3.0.1. Aviso en el centro (Inicio y Atlas Files) cuando un RustyFiles suelto tiene las carpetas, con botón para desinstalarlo. Sin verlo en pantalla.
+- [x] 3.0.1. La restauración del explorador anterior (`Restore-Files`) ya no devuelve un programa que no está en el disco. Cubierto en `test-integrations.ps1`.
 
 ### Por definir
 

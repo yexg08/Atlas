@@ -81,6 +81,23 @@ function Test-FilesDefault($Hive, [string]$Directory) {
     return ($current -and $current.Text -ieq $entry.Command -and (Get-FilesDescription $Hive) -ieq $entry.Command)
 }
 
+function Test-SavedProgram($Value) {
+    # solo se da por perdido un programa con ruta completa que ya no esta en el disco
+    if ($null -eq $Value -or -not $Value.Text) { return $true }
+    $text = $Value.Text.Trim()
+    if ($text -notmatch '^"([^"]+)"' -and $text -notmatch '^(.+?\.exe)(?=\s|$)') { return $true }
+    $program = [Environment]::ExpandEnvironmentVariables($Matches[1])
+    if ($program -notmatch '^[A-Za-z]:\\' -or $program.Contains('%')) { return $true }
+    return [IO.File]::Exists($program)
+}
+
+function Remove-EmptyKey($Hive, [string]$Path) {
+    $key = $Hive.OpenSubKey($Path)
+    if (-not $key) { return }
+    try { $empty = $key.ValueCount -eq 0 -and $key.SubKeyCount -eq 0 } finally { $key.Dispose() }
+    if ($empty) { $Hive.DeleteSubKey($Path, $false) }
+}
+
 function Restore-Files($Hive, [string]$Directory) {
     $entries = @(Get-FileCommands $Directory)
     $record = Read-Record $Hive 'FilesPrevious'
@@ -95,13 +112,23 @@ function Restore-Files($Hive, [string]$Directory) {
         $old = if ($record) { $record.Entries[$index] } else { $null }
         $current = Get-Value $Hive $entry.Path ''
         if ($current -and $current.Text -ieq $entry.Command) {
+            $command = $old.Command
+            $delegate = $old.Delegate
+            $shell = $old.Shell
+            # el programa anterior ya no existe (no se devuelve nada y queda el manejo de windows)
+            if (-not (Test-SavedProgram $command)) { $command = $null; $delegate = $null; $shell = $null }
             if ($entry.Shell -and $old -and (Test-Value (Get-Value $Hive $entry.Shell '') (New-Text 'open'))) {
-                Set-Value $Hive $entry.Shell '' $old.Shell
+                Set-Value $Hive $entry.Shell '' $shell
             }
             if (Test-Value (Get-Value $Hive $entry.Path 'DelegateExecute') (New-Text '')) {
-                Set-Value $Hive $entry.Path 'DelegateExecute' $old.Delegate
+                Set-Value $Hive $entry.Path 'DelegateExecute' $delegate
             }
-            Set-Value $Hive $entry.Path '' $old.Command
+            Set-Value $Hive $entry.Path '' $command
+            if ($null -eq $command) {
+                # una clave vacia del usuario no debe quedar por encima de la de windows
+                Remove-EmptyKey $Hive $entry.Path
+                Remove-EmptyKey $Hive $entry.Path.Substring(0, $entry.Path.LastIndexOf('\'))
+            }
         }
     }
     Save-Record $Hive 'FilesPrevious' $null

@@ -30,8 +30,33 @@ use appearance::{Colors, colors, icon, preview};
 #[path = "atlas/config_bundle.rs"]
 mod config_bundle;
 
+/// otro rustyfiles (el suelto de antes de Atlas) que se quedo con las carpetas
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum StrayFiles {
+    #[default]
+    None,
+    /// su programa sigue en el disco
+    Installed,
+    /// ya no esta y las carpetas apuntan a la nada
+    Gone,
+}
+
+#[cfg(windows)]
+fn stray_files(classes_root: &str) -> StrayFiles {
+    use rf_win::default_fm_undo::{atlas_command, program_of, verb_command};
+    let Some(command) = verb_command(classes_root, r"Folder\shell\open") else { return StrayFiles::None };
+    if atlas_command(classes_root, &command) { return StrayFiles::None; }
+    match program_of(&command) {
+        Some(program) if program.file_name().is_some_and(|name| name.eq_ignore_ascii_case("rustyfiles.exe")) => {
+            if program.is_file() { StrayFiles::Installed } else { StrayFiles::Gone }
+        }
+        _ => StrayFiles::None,
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct IntegrationState {
+    stray_files: StrayFiles,
     files_default: bool,
     files_startup: bool,
     task_manager_default: bool,
@@ -50,6 +75,7 @@ fn integration_state() -> IntegrationState {
         .map(std::path::PathBuf::from)
         .map(|path| path.join("Atlas System Privileged").join("argus-taskmgr-launcher.exe"));
     IntegrationState {
+        stray_files: stray_files(rf_win::default_fm::CLASSES),
         files_default: rf_win::default_fm::is_enabled(rf_win::default_fm::CLASSES),
         files_startup: rf_win::dialogs::starts_with_windows(),
         task_manager_default: expected.is_some_and(|path| taskmgr.eq_ignore_ascii_case(&format!("\"{}\" --task-manager", path.display()))),
@@ -243,6 +269,43 @@ impl AtlasHome {
                 cx.notify();
             });
         }).detach();
+    }
+
+    /// el aviso de que un rustyfiles suelto tiene las carpetas
+    fn stray_files_card(&self, c: Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let (title, detail, action) = match self.integration.stray_files {
+            StrayFiles::None => return None,
+            StrayFiles::Installed => (
+                "Hay otro RustyFiles instalado aparte",
+                "Tiene tus carpetas, así que no abren Atlas Files. Desinstálalo primero y después elige Atlas como predeterminado.",
+                "Desinstalarlo",
+            ),
+            StrayFiles::Gone => (
+                "Tus carpetas apuntan a un RustyFiles que ya no está",
+                "Vuelve a elegir Atlas como predeterminado para arreglarlo.",
+                "Elegir predeterminados",
+            ),
+        };
+        let button = div().id("stray-files-action").role(Role::Button).aria_label(action).tab_index(0).cursor_pointer()
+            .flex_shrink_0().px_3().py(px(6.)).rounded(px(8.)).border_1().border_color(rgb(c.line)).text_sm()
+            .hover(|s| s.border_color(rgb(c.accent))).focus_visible(|s| s.border_color(rgb(c.text)))
+            .child(action)
+            .on_click(cx.listener(|view, _, window, cx| {
+                if view.integration.stray_files == StrayFiles::Installed {
+                    // la lista de programas queda filtrada en el que sobra
+                    view.program_search.update(cx, |search, cx| search.set_value("rustyfiles", window, cx));
+                    view.open_section(Section::Uninstall, window, cx);
+                } else {
+                    #[cfg(windows)]
+                    if let Err(error) = open_default_applications() { view.status = error.to_string(); }
+                    cx.notify();
+                }
+            }));
+        Some(div().flex().items_center().gap_3().p_4().rounded(px(12.)).bg(rgb(c.surface)).border_1().border_color(rgb(c.raw))
+            .child(div().flex().flex_col().flex_1().min_w_0().gap_1()
+                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(title))
+                .child(div().text_xs().text_color(rgb(c.muted)).child(detail)))
+            .child(button))
     }
 
     fn open_section(&mut self, section: Section, window: &mut Window, cx: &mut Context<Self>) {
@@ -444,6 +507,7 @@ impl Render for AtlasHome {
                     .on_click(cx.listener(move |view, _, _, cx| view.open(target, cx)));
                 let files = if self.integration.files_default { "Explorador predeterminado" } else { "Explorador opcional" };
                 let manager = if self.integration.task_manager_default { "Administrador predeterminado" } else { "Administrador opcional" };
+                body = body.children(self.stray_files_card(c, cx));
                 body = body.child(preview(&self.look, &c).id("home-preview").role(Role::Button).aria_label("Cambiar la apariencia").tab_index(0).cursor_pointer()
                         .on_click(cx.listener(|view, _, window, cx| view.open_section(Section::Appearance, window, cx))))
                     .child(div().flex().gap_3()
@@ -470,6 +534,7 @@ impl Render for AtlasHome {
                 body = body.child(self.uninstall_page(c, cx));
             }
             Section::Files => {
+                body = body.children(self.stray_files_card(c, cx));
                 body = body.child(row("Explorador predeterminado", yes(self.integration.files_default).into()))
                     .child(row("Inicio con Windows", yes(self.integration.files_startup).into()))
                     .child(button("files-open", "Abrir explorador", Module::Files, cx))
@@ -924,6 +989,36 @@ mod tests {
         assert_eq!(super::cpu_usage([0, 0, 0], [50, 70, 30]), Some(50.0));
         assert_eq!(super::cpu_usage([10, 10, 10], [10, 10, 10]), None);
         assert_eq!(super::cpu_usage([10, 20, 10], [9, 30, 20]), None);
+    }
+
+    // usa una raiz de pruebas (nunca las clases reales del usuario)
+    #[cfg(windows)]
+    #[test]
+    fn atlas_stray_rustyfiles_is_told_apart() {
+        use super::{StrayFiles, stray_files};
+        use windows_registry::CURRENT_USER;
+        let base_key = format!(r"Software\atlas-test-stray-{}", std::process::id());
+        let root = format!(r"{base_key}\Classes");
+        let folder = std::env::temp_dir().join(format!("atlas-test-stray-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let program = folder.join("rustyfiles.exe");
+        std::fs::write(&program, b"").unwrap();
+        let _ = CURRENT_USER.remove_tree(&base_key);
+        let set = |command: &str| CURRENT_USER.create(format!(r"{root}\Folder\shell\open\command")).unwrap().set_string("", command).unwrap();
+        assert_eq!(stray_files(&root), StrayFiles::None);
+        set(&format!("\"{}\" \"%1\"", program.display()));
+        assert_eq!(stray_files(&root), StrayFiles::Installed);
+        // el mismo programa anotado como el de atlas ya no cuenta
+        let ours = CURRENT_USER.create(format!(r"{root}\Atlas.Files.Archive\shell\open\command")).unwrap();
+        ours.set_string("", &format!("\"{}\" \"%1\"", program.display())).unwrap();
+        assert_eq!(stray_files(&root), StrayFiles::None);
+        let _ = CURRENT_USER.remove_tree(format!(r"{root}\Atlas.Files.Archive"));
+        std::fs::remove_file(&program).unwrap();
+        assert_eq!(stray_files(&root), StrayFiles::Gone);
+        set(r#""C:\Tools\otro.exe" "%1""#);
+        assert_eq!(stray_files(&root), StrayFiles::None);
+        let _ = CURRENT_USER.remove_tree(&base_key);
+        let _ = std::fs::remove_dir(&folder);
     }
 
     #[test]

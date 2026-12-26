@@ -13,7 +13,8 @@ $directory = 'C:\Program Files\Atlas\app-1.0.2'
 $entries = @(Get-FileCommands $directory)
 $folder = $entries[0]
 $directoryEntry = $entries[2]
-$foreign = [pscustomobject]@{ Kind='ExpandString'; Text='"%LOCALAPPDATA%\OtherFiles.exe" "%1"' }
+$foreign = [pscustomobject]@{ Kind='ExpandString'; Text='"%SystemRoot%\System32\cmd.exe" "%1"' }
+$otherFolder = Join-Path ([IO.Path]::GetTempPath()) ('atlas-other-' + [guid]::NewGuid().ToString('N'))
 $foreignManager = New-Text '"C:\Other\Manager.exe"'
 
 function Get-DesktopUser { [pscustomobject]@{ Sid='S-1-5-21-1-2-3-1001'; Pid=7; Created=123 } }
@@ -63,6 +64,28 @@ try {
     Set-Value $user $directoryEntry.Path '' $later
     Restore-Files $user $directory
     Assert-True (Test-Value (Get-Value $user $directoryEntry.Path '') $later) 'Changed file handler was overwritten'
+    # un explorador que se desinstala mientras Atlas ocupa su lugar (con comillas y sin ellas)
+    [void][IO.Directory]::CreateDirectory($otherFolder)
+    $other = Join-Path $otherFolder 'other files.exe'
+    foreach ($command in @(('"' + $other + '" "%1"'), ($other + ' "%1"'))) {
+        [IO.File]::WriteAllText($other, '')
+        foreach ($entry in $entries) {
+            Set-Value $user $entry.Path '' (New-Text $command)
+            Set-Value $user $entry.Path 'DelegateExecute' (New-Text '')
+            if ($entry.Shell) { Set-Value $user $entry.Shell '' (New-Text 'open') }
+        }
+        Enable-Files $user $directory
+        Restore-Files $user $directory
+        Assert-True (Test-Value (Get-Value $user $folder.Path '') (New-Text $command)) 'Installed file manager was not restored'
+        Enable-Files $user $directory
+        [IO.File]::Delete($other)
+        Restore-Files $user $directory
+        foreach ($entry in $entries) {
+            Assert-True ($null -eq $user.OpenSubKey($entry.Path)) "Removed file manager came back in $($entry.Path)"
+            if ($entry.Shell) { Assert-True ($null -eq (Get-Value $user $entry.Shell '')) "Shell default survived in $($entry.Shell)" }
+        }
+        Assert-True (-not (Read-Record $user 'FilesPrevious')) 'Files recovery record survived a removed file manager'
+    }
     Enable-Manager
     Enable-Manager
     $laterManager = New-Text '"C:\Third\Manager.exe"'
@@ -114,4 +137,5 @@ try {
     $machine.Dispose()
     $fixture.Dispose()
     $root.DeleteSubKeyTree($testPath, $false)
+    if (Test-Path -LiteralPath $otherFolder) { Remove-Item -LiteralPath $otherFolder -Recurse -Force }
 }

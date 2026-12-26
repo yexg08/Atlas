@@ -148,5 +148,14 @@
         "Bienvenida para instalaciones nuevas."
       ]
     }
+  ],
+  "3.0.1": [
+    {
+      "module": "Atlas",
+      "changes": [
+        "El centro avisa cuando un RustyFiles instalado aparte se quedó con tus carpetas y te lleva a desinstalarlo.",
+        "Al dejar de usar Atlas Files o desinstalar Atlas, ya no se restaura un explorador anterior que ya no está instalado."
+      ]
+    }
   ]
 }
