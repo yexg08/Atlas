@@ -43,6 +43,8 @@ pub struct Program {
     pub size_kb: u32,
     pub location: Option<PathBuf>,
     pub launch: Launch,
+    /// the full name of a Store package (removed by Windows and not by a program of its own)
+    pub package: Option<String>,
 }
 
 /// `%NAME%` replaced with its value (what `lookup` does not know stays as written)
@@ -130,7 +132,81 @@ pub fn program_of(entry: &Entry, system32: &Path, lookup: &dyn Fn(&str) -> Optio
         size_kb: entry.size_kb,
         location: (!location.trim().is_empty()).then(|| PathBuf::from(location.trim_end_matches('\\'))),
         launch,
+        package: None,
     })
+}
+
+/// what Windows says about a Store package
+#[derive(Clone, Debug, Default)]
+pub struct Package {
+    pub full_name: String,
+    pub name: String,
+    pub display: String,
+    pub publisher: String,
+    pub version: String,
+    /// shared pieces and translations and parts of Windows
+    pub framework: bool,
+    pub resource: bool,
+    pub system: bool,
+}
+
+/// pieces that other apps or Windows itself need even though Windows would let them go
+fn needed(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    const STARTS: [&str; 12] = [
+        "microsoft.windowsstore", "microsoft.desktopappinstaller", "microsoft.storepurchaseapp", "microsoft.sechealthui", "microsoft.gamingservices",
+        "microsoft.xboxidentityprovider", "microsoft.xboxspeechtotextoverlay", "microsoft.xbox.tcui", "microsoft.widgetsplatformruntime",
+        "microsoft.applicationcompatibilityenhancements", "microsoft.languageexperiencepack", "microsoftwindows.",
+    ];
+    // codecs and runtimes come with many names
+    STARTS.iter().any(|start| name.starts_with(start)) || name.contains("winappruntime") || (name.starts_with("microsoft.") && name.contains("extension"))
+}
+
+/// the package as an app a person can remove
+pub fn app_of(package: &Package) -> Option<Program> {
+    if package.framework || package.resource || package.system || package.full_name.is_empty() || needed(&package.name) {
+        return None;
+    }
+    let shown = package.display.trim();
+    let name = if shown.is_empty() || shown.starts_with("ms-resource:") { package.name.trim() } else { shown };
+    (!name.is_empty()).then(|| Program {
+        view: 3,
+        key: package.full_name.clone(),
+        name: name.to_string(),
+        version: package.version.clone(),
+        publisher: package.publisher.trim().to_string(),
+        size_kb: 0,
+        location: None,
+        launch: Launch { program: PathBuf::new(), arguments: String::new() },
+        package: Some(package.full_name.clone()),
+    })
+}
+
+/// the Store apps of this person
+#[cfg(windows)]
+fn store_apps() -> windows::core::Result<Vec<Program>> {
+    use windows::ApplicationModel::PackageSignatureKind;
+    use windows::Management::Deployment::PackageManager;
+    use windows::core::HSTRING;
+    let mut apps = Vec::new();
+    // an empty user is the current one
+    for package in PackageManager::new()?.FindPackagesByUserSecurityId(&HSTRING::new())? {
+        let Ok(id) = package.Id() else { continue };
+        let text = |value: windows::core::Result<HSTRING>| value.map(|value| value.to_string()).unwrap_or_default();
+        let version = id.Version().map(|v| format!("{}.{}.{}.{}", v.Major, v.Minor, v.Build, v.Revision)).unwrap_or_default();
+        apps.extend(app_of(&Package {
+            full_name: text(id.FullName()),
+            name: text(id.Name()),
+            display: text(package.DisplayName()),
+            publisher: text(package.PublisherDisplayName()),
+            version,
+            framework: package.IsFramework().unwrap_or(true),
+            resource: package.IsResourcePackage().unwrap_or(true),
+            // an app whose signature cannot be read is left alone
+            system: package.SignatureKind().map_or(true, |kind| kind == PackageSignatureKind::System),
+        }));
+    }
+    Ok(apps)
 }
 
 /// the programs of the entries without repeats and ordered by name
@@ -210,12 +286,57 @@ pub fn installed() -> Vec<Program> {
     read_view(1, LOCAL_MACHINE, UNINSTALL_32, &mut entries);
     read_view(2, CURRENT_USER, UNINSTALL, &mut entries);
     let system32 = variable("SystemRoot").map(|root| PathBuf::from(root).join("System32")).unwrap_or_else(|| PathBuf::from(r"C:\Windows\System32"));
-    listed(&entries, &system32, &variable)
+    let mut programs = listed(&entries, &system32, &variable);
+    programs.extend(store_apps().unwrap_or_default());
+    programs.sort_by_key(|program| (program.name.to_lowercase(), program.version.clone()));
+    programs
+}
+
+/// removes a Store app (blocking until Windows is done)
+#[cfg(windows)]
+pub fn remove_app(full_name: &str) -> Result<(), String> {
+    use windows::Management::Deployment::PackageManager;
+    let failed = |error: windows::core::Error| format!("Windows no pudo quitar la app. {}", error.message());
+    PackageManager::new()
+        .and_then(|manager| manager.RemovePackageAsync(&windows::core::HSTRING::from(full_name)))
+        .and_then(|removal| removal.join())
+        .map(drop)
+        .map_err(failed)
+}
+
+#[cfg(not(windows))]
+pub fn remove_app(_: &str) -> Result<(), String> {
+    Err("Solo en Windows.".into())
 }
 
 #[cfg(not(windows))]
 pub fn installed() -> Vec<Program> {
     Vec::new()
+}
+
+/// whether that one entry is still there (cheap enough to ask every few seconds)
+#[cfg(windows)]
+pub fn present(program: &Program) -> bool {
+    use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+    if let Some(full_name) = &program.package {
+        use windows::Management::Deployment::PackageManager;
+        use windows::core::HSTRING;
+        // when Windows cannot say it counts as still there
+        return PackageManager::new()
+            .and_then(|manager| manager.FindPackageByUserSecurityIdPackageFullName(&HSTRING::new(), &HSTRING::from(full_name)))
+            .map_or_else(|error| error.code().is_err(), |_| true);
+    }
+    let (root, path) = match program.view {
+        0 => (LOCAL_MACHINE, UNINSTALL),
+        1 => (LOCAL_MACHINE, UNINSTALL_32),
+        _ => (CURRENT_USER, UNINSTALL),
+    };
+    root.open(format!(r"{path}\{}", program.key)).is_ok()
+}
+
+#[cfg(not(windows))]
+pub fn present(_: &Program) -> bool {
+    true
 }
 
 /// opens the uninstaller of the program as it is registered (Windows asks for permission if it needs it)
@@ -335,6 +456,24 @@ mod tests {
         assert!(program_of(&entry("Script", "CMD /C \"C:\\x.cmd\""), system, &no_variables).is_none());
         let known = |name: &str| (name == "Base").then(|| r"D:\Apps".to_string());
         assert_eq!(expand(r"%Base%\x\%Other%", &known), r"D:\Apps\x\%Other%");
+    }
+
+    #[test]
+    fn atlas_uninstall_shows_only_removable_store_apps() {
+        let app = |change: fn(&mut Package)| {
+            let mut package = Package { full_name: "A_1".into(), name: "Vendor.Tool".into(), display: "Tool".into(), ..Package::default() };
+            change(&mut package);
+            app_of(&package).map(|program| program.name)
+        };
+        assert_eq!(app(|_| {}), Some("Tool".into()));
+        assert_eq!(app(|p| p.display = "ms-resource:AppName".into()), Some("Vendor.Tool".into()));
+        assert_eq!(app(|p| p.framework = true), None);
+        assert_eq!(app(|p| p.system = true), None);
+        assert_eq!(app(|p| p.resource = true), None);
+        for name in ["Microsoft.WindowsStore", "Microsoft.HEVCVideoExtension", "MicrosoftCorporationII.WinAppRuntime.Main.1.8", "MicrosoftWindows.Client.WebExperience"] {
+            assert!(needed(name), "{name}");
+        }
+        assert!(!needed("Microsoft.WindowsCalculator") && !needed("Microsoft.Paint") && !needed("Facebook.InstagramBeta"));
     }
 
     #[test]

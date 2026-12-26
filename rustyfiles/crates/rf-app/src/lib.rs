@@ -75,6 +75,8 @@ pub mod atlas_theme;
 pub mod atlas_defaults;
 pub mod atlas_decor;
 pub mod atlas_uninstall;
+pub mod atlas_notes;
+pub mod atlas_photo;
 mod disk_usage;
 #[cfg(windows)]
 pub mod dock;

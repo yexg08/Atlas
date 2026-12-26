@@ -98,8 +98,8 @@ mod tests {
         cx.update(|cx| rf_ui::init(cx, rf_ui::Interface::Workspace));
         let window = cx.add_window(super::super::AtlasHome::new);
         window
-            .update(cx, |view, _, cx| {
-                view.open_section(super::super::Section::Decor, cx);
+            .update(cx, |view, window, cx| {
+                view.open_section(super::super::Section::Decor, window, cx);
                 view.decor.items = vec![rf_app::atlas_decor::Item { id: 1, file: "0123456789abcdef.png".into(), ..Default::default() }];
                 view.selected_item = Some(1);
             })

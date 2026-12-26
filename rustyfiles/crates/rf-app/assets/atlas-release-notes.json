@@ -133,5 +133,20 @@
         "El editor de Adornos usa barras que se arrastran en lugar de tantos botones."
       ]
     }
+  ],
+  "3.0.0": [
+    {
+      "module": "Atlas",
+      "changes": [
+        "Adornos: partículas (nieve, pétalos, estrellas, brillos, corazones y burbujas), tres mascotas de Atlas que caminan, duermen y saltan, y packs para compartir.",
+        "Widgets de escritorio: reloj con fecha y estado del equipo.",
+        "Zonas para acomodar ventanas con Ctrl + Alt + Shift y un número.",
+        "Modo juego y tres perfiles (Trabajo, Juego, Noche) con su atajo.",
+        "Notas que se guardan solas.",
+        "Herramientas: cuentagotas, regla, visor de fotos y acceso a la grabación de GIF.",
+        "Desinstalar ahora muestra también las apps de Microsoft Store.",
+        "Bienvenida para instalaciones nuevas."
+      ]
+    }
   ]
 }

@@ -3,10 +3,15 @@
 //! each change is saved at once and the drawing process picks it up so the Dock is the preview
 
 use gpui::*;
-use rf_app::atlas_decor::{self as decor, Anchor, Item};
+use rf_app::atlas_decor::{self as decor, Anchor, Behavior, Item, art, pack};
 use rf_ui::FluentBuilder;
 
-use super::{AtlasHome, appearance::Colors};
+use super::{AtlasHome, appearance::Colors, uninstall_page::ask};
+
+const PARTICLE_COLORS: [(&str, u32); 8] = [
+    ("Blanco", 0xFF_FFFF), ("Rosa", 0xF9_A8D4), ("Lavanda", 0xC4_B5FD), ("Cielo", 0x93_C5FD),
+    ("Menta", 0x86_EFAC), ("Crema", 0xFD_E68A), ("Coral", 0xF4_3F5E), ("Naranja", 0xF9_7316),
+];
 
 /// what each bar of the editor changes
 #[derive(Clone, Copy)]
@@ -111,6 +116,11 @@ impl AtlasHome {
         if *item == before {
             return;
         }
+        self.save_soon(cx);
+    }
+
+    /// saves at most a dozen times a second while something is dragged
+    pub(super) fn save_soon(&mut self, cx: &mut Context<Self>) {
         cx.notify();
         if std::mem::replace(&mut self.save_waiting, true) {
             return;
@@ -145,11 +155,91 @@ impl AtlasHome {
         self.selected_item = self.decor.items.last().map(|item| item.id);
         self.save_decor(cx);
         // the copy of the picture goes once nothing uses it
-        if self.decor.items.iter().all(|item| item.file != removed.file) {
+        if self.decor.items.iter().all(|item| item.file != removed.file) && !decor::profiles::uses(&removed.file) {
             if let Some(folder) = decor::pictures() {
                 let _ = std::fs::remove_file(folder.join(removed.file));
             }
         }
+    }
+
+    fn add_mascot(&mut self, name: &str, cx: &mut Context<Self>) {
+        if self.decor.items.len() >= decor::MOST_ITEMS {
+            self.status = "Ya hay demasiados adornos.".into();
+            cx.notify();
+            return;
+        }
+        let Some(mut item) = self.decor.mascot(name) else { return };
+        // cada una empieza en un sitio distinto
+        item.x = (0.15 + 0.3 * self.decor.items.len() as f32) % 1.0;
+        self.selected_item = Some(item.id);
+        self.decor.items.push(item);
+        self.decor.enabled = true;
+        self.save_decor(cx);
+    }
+
+    /// guarda o abre un pack (un solo archivo con todo)
+    fn pack_file(&mut self, open: bool, cx: &mut Context<Self>) {
+        if self.transferring_config {
+            return;
+        }
+        self.transferring_config = true;
+        cx.notify();
+        let (tx, rx) = futures::channel::oneshot::channel();
+        rf_win::sta::run(move |owner| {
+            use rf_win::dialogs::{Pick, pick};
+            let filters = [("Pack de Atlas", "*.atlas-pack")];
+            let path = if open {
+                pick(owner, "Abrir un pack de adornos", Pick::File { filters: &filters })
+            } else {
+                pick(owner, "Guardar mi pack de adornos", Pick::Save { filters: &filters, default_name: "Mi pack.atlas-pack" })
+            };
+            let _ = tx.send(path);
+        });
+        let (look, current) = (self.look, self.decor.clone());
+        cx.spawn(async move |this, cx| {
+            let path = rx.await.ok().flatten();
+            let (opened, message) = match path {
+                Some(path) if open => match cx.background_executor().spawn(async move { pack::import(&path) }).await {
+                    Ok(opened) => (Some(opened), "Pack añadido".to_string()),
+                    Err(message) => (None, message),
+                },
+                Some(path) => {
+                    let result = cx.background_executor().spawn(async move { pack::export(&path, Some(&look), &current) }).await;
+                    (None, result.map_or_else(|message| message, |()| "Pack guardado.".into()))
+                }
+                None => (None, "Operación cancelada.".into()),
+            };
+            let theme = opened.as_ref().and_then(|opened| opened.theme);
+            let themed = match theme {
+                Some(_) => ask("Pack de Atlas".into(), "El pack trae un tema de colores. ¿Aplicarlo también?".into()).await,
+                None => false,
+            };
+            let _ = this.update(cx, |view, cx| {
+                view.transferring_config = false;
+                view.status = message;
+                if let Some(opened) = opened {
+                    // se suma a lo que ya hay (nada se pierde)
+                    for mut item in opened.decor.items {
+                        if view.decor.items.len() >= decor::MOST_ITEMS {
+                            break;
+                        }
+                        item.id = view.decor.next_id();
+                        view.selected_item = Some(item.id);
+                        view.decor.items.push(item);
+                    }
+                    if opened.decor.particles.kind != art::Kind::None {
+                        view.decor.particles = opened.decor.particles;
+                    }
+                    view.decor.enabled = true;
+                    view.save_decor(cx);
+                    if let (true, Some(theme)) = (themed, theme) {
+                        view.choose(theme, cx);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn add_picture(&mut self, cx: &mut Context<Self>) {
@@ -218,9 +308,59 @@ impl AtlasHome {
                         .on_click(cx.listener(|view, _, _, cx| view.add_picture(cx)))),
             ),
         );
+        let mut mascots = row();
+        for (index, (name, shown)) in art::MASCOTS.into_iter().enumerate() {
+            mascots = mascots.child(chip(("mascot", index), shown.into(), false)
+                .on_click(cx.listener(move |view, _, _, cx| view.add_mascot(name, cx))));
+        }
+        let packs = row()
+            .child(chip(("pack-save", 0), "Guardar mi pack".into(), false).on_click(cx.listener(|view, _, _, cx| view.pack_file(false, cx))))
+            .child(chip(("pack-open", 0), "Abrir un pack".into(), false).on_click(cx.listener(|view, _, _, cx| view.pack_file(true, cx))));
+        page = page.child(card("Mascotas de Atlas").child(mascots)).child(card("Packs para compartir").child(packs));
+
+        let falling = self.decor.particles;
+        let mut kinds = row();
+        for (index, (kind, shown)) in art::Kind::SHOWN.into_iter().enumerate() {
+            kinds = kinds.child(chip(("kind", index), shown.into(), falling.kind == kind).on_click(cx.listener(move |view, _, _, cx| {
+                view.decor.particles.kind = kind;
+                view.decor.enabled |= kind != art::Kind::None;
+                view.save_decor(cx);
+            })));
+        }
+        let mut particles = card("Partículas").child(kinds);
+        if falling.kind != art::Kind::None {
+            let mut colors = row().child(chip(("particle-color", 0), "Original".into(), falling.color.is_none())
+                .on_click(cx.listener(|view, _, _, cx| {
+                    view.decor.particles.color = None;
+                    view.save_decor(cx);
+                })));
+            for (index, (label, color)) in PARTICLE_COLORS.into_iter().enumerate() {
+                colors = colors.child(div().id(("particle-swatch", index)).role(Role::Button).aria_label(label).tab_index(0).cursor_pointer()
+                    .size(px(28.)).rounded_full().border_2().p(px(3.))
+                    .border_color(rgb(if falling.color == Some(color) { c.text } else { c.surface }))
+                    .focus_visible(|s| s.border_color(rgb(c.muted)))
+                    .child(div().size_full().rounded_full().bg(rgb(color)).border_1().border_color(rgb(c.line)))
+                    .on_click(cx.listener(move |view, _, _, cx| {
+                        view.decor.particles.color = Some(color);
+                        view.save_decor(cx);
+                    })));
+            }
+            particles = particles
+                .child(self.slider("Cantidad", 10, falling.amount as i32, (1, 100), format!("{}", falling.amount), c, cx, |view, value, cx| {
+                    view.decor.particles.amount = value.max(1) as u32;
+                    view.save_soon(cx);
+                }))
+                .child(self.slider("Tamaño", 11, falling.size as i32, (50, 250), format!("{} %", falling.size), c, cx, |view, value, cx| {
+                    view.decor.particles.size = value.max(50) as u32;
+                    view.save_soon(cx);
+                }))
+                .child(colors);
+        }
+        page = page.child(particles);
+
         if self.decor.items.is_empty() {
             return page.child(div().text_sm().text_color(rgb(c.muted)).child(
-                "Añade una imagen o un GIF (mejor con fondo transparente) y aparecerá sobre el Dock. Con el Dock abajo.",
+                "Añade una imagen, un GIF o una mascota y aparecerá sobre el Dock (con el Dock abajo).",
             ));
         }
 
@@ -235,7 +375,8 @@ impl AtlasHome {
                     .border_color(rgb(if selected { c.raw } else { c.line }))
                     .when(selected, |d| d.bg(rgb(c.selected)))
                     .focus_visible(|s| s.border_color(rgb(c.text)))
-                    .when_some(decor::pictures(), |d, folder| d.child(img(folder.join(&item.file)).size(px(44.)).object_fit(ObjectFit::Contain)))
+                    .when_some(decor::pictures().filter(|_| !item.file.starts_with("mascot.")), |d, folder| d.child(img(folder.join(&item.file)).size(px(44.)).object_fit(ObjectFit::Contain)))
+                    .when(item.file.starts_with("mascot."), |d| d.child(div().size(px(44.)).flex().items_center().justify_center().child(super::appearance::icon("heroicons/face-smile.svg", 30., c.accent))))
                     .child(div().w_full().overflow_hidden().whitespace_nowrap().text_ellipsis().text_xs().child(name))
                     .on_click(cx.listener(move |view, _, _, cx| {
                         view.selected_item = Some(id);
@@ -255,7 +396,13 @@ impl AtlasHome {
                 .on_click(cx.listener(move |view, _, _, cx| view.edit_item(cx, |item| item.anchor = anchor))));
         }
 
-        let mut bars = card("Ajustes").child(anchors);
+        let mut behaviors = labelled("Hace");
+        for (index, (label, behavior)) in [("Quieto", Behavior::Still), ("Camina", Behavior::Walk), ("Duerme", Behavior::Sleep), ("Con vida", Behavior::Lively)].into_iter().enumerate() {
+            behaviors = behaviors.child(chip(("behavior", index), label.into(), item.behavior == behavior)
+                .on_click(cx.listener(move |view, _, _, cx| view.edit_item(cx, |item| item.behavior = behavior))));
+        }
+
+        let mut bars = card("Ajustes").child(anchors).child(behaviors);
         for field in Field::ALL {
             let (low, high) = field.range();
             bars = bars.child(self.slider(field.name(), field.id(), field.read(item), (low, high), field.text(item), c, cx, move |view, value, cx| {

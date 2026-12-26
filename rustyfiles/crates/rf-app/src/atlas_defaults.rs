@@ -203,6 +203,17 @@ pub fn set_default(_: &str, _: bool) -> Result<(), String> {
     Err("Solo en Windows.".into())
 }
 
+/// opens a snip of hypersnip (its toolbar also records short GIFs)
+#[cfg(windows)]
+pub fn open_snip() -> Result<(), String> {
+    std::process::Command::new(program(SNIP)?).arg("--snip").spawn().map(drop).map_err(|error| error.to_string())
+}
+
+#[cfg(not(windows))]
+pub fn open_snip() -> Result<(), String> {
+    Err("Solo en Windows.".into())
+}
+
 /// an update moves the add-on to another folder so the paths are written again at start
 #[cfg(windows)]
 pub(crate) fn resume() {

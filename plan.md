@@ -322,7 +322,7 @@ Pedido por Santiago: personalizar la barra con adornos y mascotas de estilo tier
 Se entrega en dos partes: 2.3.0 trae lo que no necesita nada ejecutándose de fondo.
 
 - [x] 2.3.0. Barras arrastrables en el editor de Adornos (Santiago probó la 2.2.0, funciona bien, y pidió menos botones).
-- [x] 2.3.0. Desinstalador: programas del registro (máquina y usuario), cada uno con su desinstalador y sin modo silencioso. Después ofrece solo la carpeta que el programa declaró, si es segura, y la manda a la Papelera tras confirmar. No se buscan restos por nombre. (Sin probar en pantalla.)
+- [x] 2.3.0. Desinstalador: programas del registro (máquina y usuario), cada uno con su desinstalador y sin modo silencioso. Después ofrece solo la carpeta que el programa declaró, si es segura, y la manda a la Papelera tras confirmar. No se buscan restos por nombre. (Probado por Santiago en la 2.3.0.)
 - [ ] Apps de Microsoft Store en el desinstalador.
 - [ ] Zonas para acomodar ventanas, con atajos de teclado y sin ganchos de ratón. No existe nada parecido (las «disposiciones» de Atlas Files son vistas de carpeta). Las ventanas de administrador no se pueden mover.
 - [ ] Modo juego: revisar antes lo que el Dock ya hace a pantalla completa.
@@ -343,6 +343,20 @@ Se entrega en dos partes: 2.3.0 trae lo que no necesita nada ejecutándose de fo
 - [ ] Pasar a Rust lo que queda en PowerShell (integraciones, tareas, mantenimiento y recuperación).
 - [ ] Errores repetidos de Atlas Files, si vuelven a aparecer.
 - [ ] Pulido y publicación estable.
+
+### Camino final a la 3.0.0 (escrito el 2026-12-26)
+
+Santiago pidió construir todo lo que faltaba y dejarlo como 3.0.0, que él prueba primero en el canal de prueba. La estable sigue en 2.0.6 hasta que lo diga. Las correcciones salen como 3.0.x. Las pruebas pasan; nada de esto se ha visto en pantalla.
+
+- [x] Partículas, tres mascotas originales (Mochi, Nube, Brote) y packs `.atlas-pack` con las imágenes validadas y renombradas.
+- [x] Zonas (Ctrl + Alt + Shift + número, sin ganchos de ratón), modo juego y tres perfiles (Ctrl + Alt + Shift + F1 a F3). Todo vive en el proceso auxiliar del Dock.
+- [x] Apps de Microsoft Store en el desinstalador (se ocultan las del sistema y las piezas compartidas).
+- [x] Notas, cuentagotas y regla, y visor de fotos (girar, voltear, recortar, escalar; nunca sobrescribe).
+- [x] Grabación: se abre hypersnip, que ya graba GIF de 3 a 30 segundos. No se hizo un grabador propio de video (su autor anuncia ese complemento).
+- [x] Widgets (reloj y estado) y bienvenida en instalaciones nuevas.
+- [ ] Reescribir en Rust los scripts de instalación, desinstalación y recuperación. Fuera de la 3.0.0 por ser la red de seguridad; decide Santiago.
+- [ ] Probar en pantalla cada función y medir el consumo del proceso auxiliar.
+- [ ] Arrastrar adornos con el ratón, elegir monitor y Dock a los lados o arriba.
 
 ### Por definir
 

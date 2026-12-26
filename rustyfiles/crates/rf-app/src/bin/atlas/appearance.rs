@@ -26,7 +26,7 @@ impl AssetSource for Assets {
                 }
             };
         }
-        heroicon!("home", "folder", "cpu-chip", "squares-2x2", "link", "shield-check", "arrow-path", "wrench-screwdriver", "sparkles", "swatch", "face-smile", "trash");
+        heroicon!("home", "folder", "cpu-chip", "squares-2x2", "link", "shield-check", "arrow-path", "wrench-screwdriver", "sparkles", "swatch", "face-smile", "trash", "window", "pencil-square", "wrench");
         rf_ui::IconAssets.load(path)
     }
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
@@ -192,18 +192,7 @@ fn write(look: Theme, generation: u64, latest: &AtomicU64) -> std::io::Result<bo
     if latest.load(Ordering::Acquire) != generation {
         return Ok(false);
     }
-    let saved = theme::save(look)?;
-    if atlas_runtime::bundled() {
-        let mut settings = match rf_settings::Settings::load_followed() {
-            Some((settings, file)) => {
-                rf_settings::Settings::follow_file(file);
-                settings
-            }
-            None => rf_settings::Settings::default(),
-        };
-        rf_app::atlas_theme::apply_to(&mut settings, &saved);
-        settings.save();
-    }
+    rf_app::atlas_theme::save_everywhere(look)?;
     Ok(true)
 }
 
@@ -485,16 +474,29 @@ mod tests {
             // the name is printed first so a page that cannot draw is known
             eprintln!("dibujando {title}");
             window
-                .update(cx, |view, _, cx| {
-                    view.open_section(section, cx);
+                .update(cx, |view, window, cx| {
+                    view.open_section(section, window, cx);
                     // with one item so the editor is drawn too
                     view.decor.items = vec![rf_app::atlas_decor::Item { id: 1, file: "0123456789abcdef.png".into(), ..Default::default() }];
                     view.selected_item = Some(1);
                     let launch = rf_app::atlas_uninstall::Launch { program: r"C:\x\un.exe".into(), arguments: String::new() };
                     view.programs = Some(vec![rf_app::atlas_uninstall::Program {
-                        view: 0, key: "a".into(), name: "Programa".into(), version: "1.0".into(), publisher: "Autor".into(), size_kb: 2048, location: None, launch,
+                        view: 0, key: "a".into(), name: "Programa".into(), version: "1.0".into(), publisher: "Autor".into(), size_kb: 2048, location: None, launch, package: None,
                     }]);
                     view.leftover = Some(("Programa".into(), r"C:\x".into()));
+                    // a note and a photo so their widgets are really drawn
+                    view.note_list = vec![(1, "nota".into())];
+                    view.note = Some(1);
+                    view.photo = Some(super::super::tools_page::Photo::sample());
+                    view.decor.particles.kind = rf_app::atlas_decor::art::Kind::Snow;
+                    view.decor.widgets.clock = true;
+                })
+                .unwrap();
+            cx.update_window(window.into(), |_, window, cx| window.draw(cx).clear(cx)).unwrap();
+            window
+                .update(cx, |view, _, _| {
+                    // the welcome screen as well
+                    view.welcome = !view.welcome;
                 })
                 .unwrap();
             cx.update_window(window.into(), |_, window, cx| window.draw(cx).clear(cx)).unwrap();

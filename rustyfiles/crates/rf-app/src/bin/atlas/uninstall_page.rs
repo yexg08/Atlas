@@ -10,7 +10,7 @@ use rf_ui::input::Input;
 use super::{AtlasHome, appearance::Colors};
 
 /// a yes or no question of Windows with no as the default
-async fn ask(title: String, text: String) -> bool {
+pub(super) async fn ask(title: String, text: String) -> bool {
     let (tx, rx) = futures::channel::oneshot::channel();
     rf_win::sta::run(move |owner| {
         use windows::Win32::UI::WindowsAndMessaging::{IDYES, MB_DEFBUTTON2, MB_ICONQUESTION, MB_YESNO, MessageBoxW};
@@ -51,7 +51,11 @@ impl AtlasHome {
         self.leftover = None;
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let question = format!("Se abrirá el desinstalador de «{}». ¿Continuar?", program.name);
+            let question = if program.package.is_some() {
+                format!("Se quitará la app «{}» de tu usuario. ¿Continuar?", program.name)
+            } else {
+                format!("Se abrirá el desinstalador de «{}». ¿Continuar?", program.name)
+            };
             if !ask("Desinstalar".into(), question).await {
                 let _ = this.update(cx, |view, cx| {
                     view.removing = None;
@@ -60,8 +64,14 @@ impl AtlasHome {
                 });
                 return;
             }
-            let launch = program.launch.clone();
-            if let Err(message) = cx.background_executor().spawn(async move { uninstall::uninstall(&launch) }).await {
+            let (launch, package) = (program.launch.clone(), program.package.clone());
+            let started = cx.background_executor().spawn(async move {
+                match package {
+                    Some(full_name) => uninstall::remove_app(&full_name),
+                    None => uninstall::uninstall(&launch),
+                }
+            });
+            if let Err(message) = started.await {
                 let _ = this.update(cx, |view, cx| {
                     view.removing = None;
                     view.status = message;
@@ -79,10 +89,11 @@ impl AtlasHome {
                 if this.read_with(cx, |view, _| view.removing.is_none()).unwrap_or(true) {
                     return;
                 }
-                let now = cx.background_executor().spawn(async { uninstall::installed() }).await;
-                if now.iter().any(|other| other.view == program.view && other.key == program.key) {
+                let asked = program.clone();
+                if cx.background_executor().spawn(async move { uninstall::present(&asked) }).await {
                     continue;
                 }
+                let now = cx.background_executor().spawn(async { uninstall::installed() }).await;
                 let left = uninstall::leftover(&program, &now);
                 let _ = this.update(cx, |view, cx| {
                     view.removing = None;
@@ -154,10 +165,11 @@ impl AtlasHome {
             .iter()
             .filter(|program| program.name.to_lowercase().contains(&wanted) || program.publisher.to_lowercase().contains(&wanted))
             .collect();
-        page = page.child(div().text_xs().text_color(rgb(c.muted)).child(format!("{} programas. Las apps de Microsoft Store todavía no aparecen aquí.", found.len())));
+        page = page.child(div().text_xs().text_color(rgb(c.muted)).child(format!("{} programas y apps.", found.len())));
         for (index, program) in found.into_iter().enumerate() {
             let busy = self.removing.as_deref() == Some(program.name.as_str());
-            let about = [program.publisher.as_str(), program.version.as_str()].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join("  ");
+            let store = if program.package.is_some() { "Microsoft Store" } else { "" };
+            let about = [store, program.publisher.as_str(), program.version.as_str()].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join("  ");
             let chosen = program.clone();
             page = page.child(div().flex().items_center().gap_3().py_2().border_b_1().border_color(rgb(c.line))
                 .child(div().flex().flex_col().flex_1().min_w_0()

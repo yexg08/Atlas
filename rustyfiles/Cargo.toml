@@ -155,6 +155,8 @@ windows = { version = "0.62", features = [
     # our own toasts (Ferry's questions and arrivals: rf-win toast_post.rs)
     "Data_Xml_Dom",
     "ApplicationModel",
+    # atlas (the Store apps of the uninstaller)
+    "Management_Deployment",
     # the share sheet for our windows (rf-win share.rs, issue 48)
     "ApplicationModel_DataTransfer",
     "Storage_Search",

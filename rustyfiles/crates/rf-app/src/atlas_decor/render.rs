@@ -233,6 +233,34 @@ impl Canvas {
         Some(Canvas { area, pixels: vec![0; (area.width * area.height * 4) as usize] })
     }
 
+    /// copies a small frame at a whole position (much cheaper than `draw`)
+    pub fn stamp(&mut self, frame: &Frame, x: i32, y: i32, opacity: f32) {
+        let strength = (opacity.clamp(0.0, 1.0) * 256.0) as u32;
+        let (left, top) = (x - self.area.x, y - self.area.y);
+        for row in 0..frame.height as i32 {
+            let target_row = top + row;
+            if !(0..self.area.height).contains(&target_row) {
+                continue;
+            }
+            for column in 0..frame.width as i32 {
+                let target_column = left + column;
+                if !(0..self.area.width).contains(&target_column) {
+                    continue;
+                }
+                let from = ((row as u32 * frame.width + column as u32) * 4) as usize;
+                let to = ((target_row * self.area.width + target_column) * 4) as usize;
+                let (Some(source), Some(target)) = (frame.pixels.get(from..from + 4), self.pixels.get_mut(to..to + 4)) else { continue };
+                let alpha = u32::from(source[3]) * strength / 256;
+                if alpha == 0 {
+                    continue;
+                }
+                for (value, source) in target.iter_mut().zip(source) {
+                    *value = (u32::from(*source) * strength / 256 + u32::from(*value) * (255 - alpha) / 255).min(255) as u8;
+                }
+            }
+        }
+    }
+
     /// paints a frame with smooth scaling and rotation over what is there
     pub fn draw(&mut self, frame: &Frame, pose: &Pose) {
         let bounds = pose.bounds();

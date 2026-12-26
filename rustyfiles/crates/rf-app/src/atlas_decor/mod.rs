@@ -3,7 +3,13 @@
 //! the control center edits `decor.toml` and a separate small process draws it over the islands
 //! everything is off until a picture is added and nothing here touches the Dock itself
 
+pub mod art;
+pub mod motion;
+pub mod pack;
+pub mod profiles;
 pub mod render;
+pub mod widgets;
+pub mod zones;
 #[cfg(windows)]
 mod layer;
 
@@ -21,11 +27,23 @@ pub enum Anchor {
     Right,
 }
 
+/// what an item does over its island
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Behavior {
+    #[default]
+    Still,
+    Walk,
+    Sleep,
+    /// walks and rests and falls asleep while nobody touches the computer
+    Lively,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Item {
     pub id: u32,
-    /// file name inside the Decor folder (never a path)
+    /// file name inside the Decor folder (never a path) or `mascot.<name>`
     pub file: String,
     pub name: String,
     pub anchor: Anchor,
@@ -47,6 +65,7 @@ pub struct Item {
     /// percent of the speed of the animation
     pub speed: u32,
     pub paused: bool,
+    pub behavior: Behavior,
 }
 
 impl Default for Item {
@@ -69,6 +88,7 @@ impl Default for Item {
             flip: false,
             speed: 100,
             paused: false,
+            behavior: Behavior::Still,
         }
     }
 }
@@ -142,10 +162,34 @@ pub fn fitted(width: u32, height: u32, most: u32) -> (u32, u32) {
     (side(width), side(height))
 }
 
+/// particles falling or floating over the islands
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Particles {
+    pub kind: art::Kind,
+    /// how many (1 to 100)
+    pub amount: u32,
+    /// percent of the usual size
+    pub size: u32,
+    /// `0xRRGGBB` (none keeps the color of the kind)
+    pub color: Option<u32>,
+}
+
+impl Default for Particles {
+    fn default() -> Self {
+        Self { kind: art::Kind::None, amount: 30, size: 100, color: None }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Decor {
     pub enabled: bool,
+    /// game mode by hand (everything of Atlas over the screen steps aside)
+    pub game: bool,
+    pub zones: zones::Zones,
+    pub widgets: widgets::Widgets,
+    pub particles: Particles,
     /// drawn in this order so the last one is in front
     pub items: Vec<Item>,
 }
@@ -153,6 +197,9 @@ pub struct Decor {
 /// only the names this module writes are read back
 fn safe_name(file: &str) -> bool {
     let Some((stem, extension)) = file.split_once('.') else { return false };
+    if stem == "mascot" {
+        return art::MASCOTS.iter().any(|(name, _)| *name == extension);
+    }
     stem.len() == 16 && stem.bytes().all(|b| b.is_ascii_hexdigit()) && matches!(extension, "png" | "gif" | "webp" | "jpg")
 }
 
@@ -162,11 +209,34 @@ impl Decor {
         decor.items.retain(|item| safe_name(&item.file));
         decor.items.truncate(MOST_ITEMS);
         decor.items.iter_mut().for_each(Item::clamp);
+        decor.zones.gap = decor.zones.gap.min(64);
+        decor.widgets.clamp();
+        decor.particles.amount = decor.particles.amount.clamp(1, 100);
+        decor.particles.size = decor.particles.size.clamp(50, 250);
+        decor.particles.color = decor.particles.color.map(|color| color & 0x00FF_FFFF);
         Some(decor)
     }
 
     pub fn next_id(&self) -> u32 {
         self.items.iter().map(|item| item.id).max().map_or(1, |id| id.saturating_add(1))
+    }
+
+    /// a mascot of Atlas walking over the middle island
+    pub fn mascot(&self, name: &str) -> Option<Item> {
+        let (name, shown) = art::MASCOTS.iter().find(|(known, _)| *known == name)?;
+        let (width, height) = art::MASCOT_SIZE;
+        Some(Item {
+            id: self.next_id(),
+            file: format!("mascot.{name}"),
+            name: (*shown).into(),
+            width,
+            height,
+            natural_width: width,
+            natural_height: height,
+            y: -4,
+            behavior: Behavior::Lively,
+            ..Item::default()
+        })
     }
 
     /// moves an item one step toward the front (`true`) or the back
@@ -212,7 +282,7 @@ pub fn save(decor: &Decor) -> Result<(), String> {
     std::fs::write(&temporary, text).and_then(|()| std::fs::rename(&temporary, &path)).map_err(|error| error.to_string())
 }
 
-fn fingerprint(bytes: &[u8]) -> u64 {
+pub(crate) fn fingerprint(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3))
 }
 
@@ -233,9 +303,14 @@ pub fn import(source: &Path) -> Result<Item, String> {
     Ok(Item { file, name, width, height, natural_width: sprite.natural.0, natural_height: sprite.natural.1, ..Item::default() })
 }
 
-/// there is something to draw
+/// there is something to draw over the Dock
+pub fn decorated(decor: &Decor) -> bool {
+    decor.enabled && (!decor.items.is_empty() || decor.particles.kind != art::Kind::None)
+}
+
+/// the helper process has work to do
 pub fn wanted(decor: &Decor) -> bool {
-    decor.enabled && !decor.items.is_empty()
+    decorated(decor) || decor.zones.enabled || decor.widgets.any() || profiles::any()
 }
 
 /// the Dock keeps the drawing process only while there is something to draw
@@ -293,7 +368,7 @@ mod tests {
 
     #[test]
     fn atlas_decor_reads_only_safe_values() {
-        let decor = Decor { enabled: true, items: vec![item(1)] };
+        let decor = Decor { enabled: true, items: vec![item(1)], ..Decor::default() };
         assert_eq!(Decor::parse(&toml::to_string(&decor).unwrap()), Some(decor));
         let hostile = "enabled = true\n[[items]]\nfile = '..\\..\\x.png'\n[[items]]\nfile = '0123456789abcdef.exe'\n[[items]]\nfile = '0123456789abcdef.png'\nx = 9.0\nwidth = 100000\nopacity = 0\nrotation = 540\n";
         let decor = Decor::parse(hostile).unwrap();
@@ -324,7 +399,7 @@ mod tests {
 
     #[test]
     fn atlas_decor_orders_and_numbers_the_items() {
-        let mut decor = Decor { enabled: true, items: vec![item(1), item(2), item(3)] };
+        let mut decor = Decor { enabled: true, items: vec![item(1), item(2), item(3)], ..Decor::default() };
         assert_eq!(decor.next_id(), 4);
         decor.reorder(1, true);
         assert_eq!(decor.items.iter().map(|i| i.id).collect::<Vec<_>>(), [2, 1, 3]);

@@ -89,6 +89,23 @@ pub(crate) fn dock_tint() -> Option<(u32, f32)> {
     unpacked(DOCK_TINT.load(Ordering::Relaxed))
 }
 
+/// saves a theme and writes it into the settings of rustyfiles so the Dock follows at once
+pub fn save_everywhere(look: Theme) -> std::io::Result<Theme> {
+    let saved = theme::save(look)?;
+    if atlas_runtime::bundled() {
+        let mut settings = match Settings::load_followed() {
+            Some((settings, file)) => {
+                Settings::follow_file(file);
+                settings
+            }
+            None => Settings::default(),
+        };
+        apply_to(&mut settings, &saved);
+        settings.save();
+    }
+    Ok(saved)
+}
+
 /// applies every new revision while the file manager runs
 pub(crate) fn follow(cx: &mut gpui::App) {
     if !atlas_runtime::bundled() {

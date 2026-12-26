@@ -14,6 +14,17 @@ mod decor_page;
 mod slider;
 #[path = "atlas/uninstall_page.rs"]
 mod uninstall_page;
+#[path = "atlas/windows_page.rs"]
+mod windows_page;
+#[path = "atlas/notes_page.rs"]
+mod notes_page;
+#[path = "atlas/welcome_page.rs"]
+mod welcome_page;
+#[path = "atlas/tools_page.rs"]
+mod tools_page;
+#[cfg(windows)]
+#[path = "atlas/overlay.rs"]
+mod overlay;
 use appearance::{Colors, colors, icon, preview};
 #[cfg(windows)]
 #[path = "atlas/config_bundle.rs"]
@@ -62,11 +73,14 @@ fn files_helper_registered() -> bool {
     cached.1
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Section { #[default] Home, Appearance, Decor, Uninstall, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
+enum Section { #[default] Home, Appearance, Decor, Windows, Notes, Tools, Uninstall, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
 impl Section {
-    const ALL: [(Self, &'static str, &'static str); 12] = [
+    const ALL: [(Self, &'static str, &'static str); 15] = [
         (Self::Home, "Inicio", "heroicons/home.svg"), (Self::Appearance, "Apariencia", "heroicons/swatch.svg"),
         (Self::Decor, "Adornos", "heroicons/face-smile.svg"),
+        (Self::Windows, "Ventanas", "heroicons/window.svg"),
+        (Self::Notes, "Notas", "heroicons/pencil-square.svg"),
+        (Self::Tools, "Herramientas", "heroicons/wrench.svg"),
         (Self::Uninstall, "Desinstalar", "heroicons/trash.svg"),
         (Self::Files, "Atlas Files", "heroicons/folder.svg"), (Self::System, "Task Manager", "heroicons/cpu-chip.svg"),
         (Self::Features, "Funciones", "heroicons/squares-2x2.svg"), (Self::Integrations, "Integraciones", "heroicons/link.svg"),
@@ -103,6 +117,12 @@ struct AtlasHome {
     program_search: Entity<InputState>,
     removing: Option<String>,
     leftover: Option<(String, std::path::PathBuf)>,
+    note_list: Vec<(u32, String)>,
+    note: Option<u32>,
+    note_text: Entity<InputState>,
+    photo: Option<tools_page::Photo>,
+    /// la primera pantalla de una instalacion nueva
+    welcome: bool,
     sampling: Arc<std::sync::atomic::AtomicBool>,
 }
 
@@ -164,11 +184,21 @@ impl AtlasHome {
         let integration = integration_state();
         #[cfg(not(windows))]
         let integration = IntegrationState::default();
+        let fresh = first_install(&version);
         let section = if first_open_after_update(&version) { Section::WhatsNew } else { Section::Home };
+        // la bienvenida sale solo en una instalacion nueva (antes de anotar la version vista)
+        let welcome = fresh;
         // la lista se filtra mientras se escribe
         let program_search = cx.new(|cx| InputState::new(window, cx).placeholder("Buscar un programa"));
         cx.observe(&program_search, |_, _, cx| cx.notify()).detach();
-        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), look: appearance::current(), look_generation: Arc::default(), hex_input: cx.new(|cx| InputState::new(window, cx).placeholder("#FF66AA")), decor: Default::default(), selected_item: None, save_waiting: false, programs: None, program_search, removing: None, leftover: None, sampling }
+        let note_text = cx.new(|cx| InputState::new(window, cx).auto_grow(14, 22));
+        cx.subscribe(&note_text, |view, _, event: &rf_ui::input::InputEvent, cx| {
+            if matches!(event, rf_ui::input::InputEvent::Change) {
+                view.keep_note(cx);
+            }
+        })
+        .detach();
+        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), look: appearance::current(), look_generation: Arc::default(), hex_input: cx.new(|cx| InputState::new(window, cx).placeholder("#FF66AA")), decor: Default::default(), selected_item: None, save_waiting: false, programs: None, program_search, removing: None, leftover: None, note_list: Vec::new(), note: None, note_text, photo: None, welcome, sampling }
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -215,10 +245,12 @@ impl AtlasHome {
         }).detach();
     }
 
-    fn open_section(&mut self, section: Section, cx: &mut Context<Self>) {
+    fn open_section(&mut self, section: Section, window: &mut Window, cx: &mut Context<Self>) {
         self.section = section;
+        if section == Section::Notes { self.load_notes(window, cx); }
         if section == Section::Appearance { self.look = appearance::current(); }
         if section == Section::Uninstall { self.load_programs(cx); }
+        if section == Section::Windows { self.decor = rf_app::atlas_decor::load(); self.look = appearance::current(); }
         if section == Section::Decor {
             self.decor = rf_app::atlas_decor::load();
             self.selected_item = self.decor.items.last().map(|item| item.id);
@@ -356,7 +388,7 @@ impl Render for AtlasHome {
             .on_click(cx.listener(move |view, _, _, cx| view.open(target, cx)));
         let row = |label: &'static str, value: String| div().flex().items_center().justify_between().gap_4().py_3().border_b_1().border_color(line)
             .child(div().text_sm().child(label)).child(div().text_sm().text_color(muted).child(value));
-        let mut nav = div().w(px(205.)).flex_shrink_0().bg(rgb(c.nav)).p_3().flex().flex_col().gap(px(2.));
+        let mut nav = div().id("atlas-menu").w(px(205.)).flex_shrink_0().min_h_0().overflow_y_scroll().bg(rgb(c.nav)).p_3().flex().flex_col().gap(px(1.));
         let mut brand = div().flex().items_center().gap_2().pb_4().pt_2().px_2();
         if let Some(logo) = &self.logo { brand = brand.child(img(logo.clone()).size(px(30.))); }
         nav = nav.child(brand.child(div().text_size(px(21.)).font_weight(FontWeight::BOLD).child(PRODUCT)));
@@ -364,12 +396,12 @@ impl Render for AtlasHome {
             let selected = self.section == section;
             let color = if selected { c.selected_text } else { c.muted };
             nav = nav.child(div().id(("atlas-nav", index)).role(Role::Button).aria_label(title).tab_index(0)
-                .flex().items_center().gap_2().px_3().py_2().rounded(px(8.)).cursor_pointer().text_sm().text_color(rgb(color))
+                .flex().items_center().flex_shrink_0().gap_2().px_3().py(px(5.)).rounded(px(8.)).cursor_pointer().text_sm().text_color(rgb(color))
                 .border_1().border_color(rgb(if selected { c.selected } else { c.nav })).focus_visible(|s| s.border_color(accent))
                 .when(selected, |d| d.bg(rgb(c.selected)).font_weight(FontWeight::SEMIBOLD))
                 .when(!selected, |d| d.hover(|s| s.bg(surface)))
                 .child(icon(symbol, 18., color))
-                .child(title).on_click(cx.listener(move |view, _, _, cx| view.open_section(section, cx))));
+                .child(title).on_click(cx.listener(move |view, _, window, cx| { view.welcome = false; view.open_section(section, window, cx) })));
         }
         nav = nav.child(div().mt_auto().px_2().text_xs().text_color(muted).child(format!("Atlas {}", self.version)));
         let integration_button = |cx: &mut Context<Self>| div().id("default-applications").role(Role::Button).aria_label("Cambiar aplicaciones predeterminadas")
@@ -389,13 +421,17 @@ impl Render for AtlasHome {
                 #[cfg(windows)] view.check_updates(cx);
             })));
         let mut body = div().id("atlas-content").flex_1().min_w_0().min_h_0().overflow_y_scroll().flex().flex_col().gap_4().p_6()
-            .child(div().text_size(px(28.)).font_weight(FontWeight::SEMIBOLD).child(self.section.title()));
+            .child(div().text_size(px(28.)).font_weight(FontWeight::SEMIBOLD).child(if self.welcome { "Te damos la bienvenida a Atlas" } else { self.section.title() }));
         let history = |lines: &[String]| {
             let mut list = div().flex().flex_col().gap_1();
             for item in lines.iter().take(30) { list = list.child(div().py_2().border_b_1().border_color(line).text_xs().text_color(muted).child(item.clone())); }
             list
         };
+        if self.welcome {
+            body = body.child(self.welcome_page(c, cx));
+        }
         match self.section {
+            _ if self.welcome => {}
             Section::Home => {
                 let tile = |id: &'static str, title: &'static str, about: String, symbol: &'static str, target: Module, cx: &mut Context<Self>| div()
                     .id(id).role(Role::Button).aria_label(title).tab_index(0).cursor_pointer().flex_1().min_w_0()
@@ -409,7 +445,7 @@ impl Render for AtlasHome {
                 let files = if self.integration.files_default { "Explorador predeterminado" } else { "Explorador opcional" };
                 let manager = if self.integration.task_manager_default { "Administrador predeterminado" } else { "Administrador opcional" };
                 body = body.child(preview(&self.look, &c).id("home-preview").role(Role::Button).aria_label("Cambiar la apariencia").tab_index(0).cursor_pointer()
-                        .on_click(cx.listener(|view, _, _, cx| view.open_section(Section::Appearance, cx))))
+                        .on_click(cx.listener(|view, _, window, cx| view.open_section(Section::Appearance, window, cx))))
                     .child(div().flex().gap_3()
                         .child(tile("home-files", FILES_PRODUCT, files.into(), "heroicons/folder.svg", Module::Files, cx))
                         .child(tile("home-system", SYSTEM_PRODUCT, manager.into(), "heroicons/cpu-chip.svg", Module::System, cx)))
@@ -420,6 +456,15 @@ impl Render for AtlasHome {
             }
             Section::Decor => {
                 body = body.child(self.decor_page(c, cx));
+            }
+            Section::Notes => {
+                body = body.child(self.notes_page(c, cx));
+            }
+            Section::Tools => {
+                body = body.child(self.tools_page(c, cx));
+            }
+            Section::Windows => {
+                body = body.child(self.windows_page(c, cx));
             }
             Section::Uninstall => {
                 body = body.child(self.uninstall_page(c, cx));
@@ -522,6 +567,9 @@ impl Render for AtlasHome {
                 } else {
                     body = body.child(div().text_sm().text_color(muted).child("No hay notas disponibles para esta versión."));
                 }
+                body = body.child(div().id("see-welcome").role(Role::Button).tab_index(0).cursor_pointer()
+                    .px_3().py_2().rounded(px(8.)).bg(surface).text_sm().child("Ver la bienvenida")
+                    .on_click(cx.listener(|view, _, _, cx| { view.welcome = true; cx.notify(); })));
                 body = body.child(div().id("close-whats-new").role(Role::Button).tab_index(0).cursor_pointer()
                     .px_3().py_2().rounded(px(8.)).bg(surface).text_sm().child("Ir a Inicio")
                     .on_click(cx.listener(|view, _, _, cx| { view.section = Section::Home; cx.notify(); })));
@@ -627,6 +675,18 @@ fn version_parts(version: &str) -> Option<(u32, u32, u32)> {
     let result = (parts.next()?.parse().ok()?, parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
     parts.next().is_none().then_some(result)
 }
+
+/// nunca se habia abierto el centro ni habia una version anterior
+#[cfg(windows)]
+fn first_install(version: &str) -> bool {
+    use windows_registry::LOCAL_MACHINE;
+    if version_parts(version).is_none() { return false; }
+    let seen = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from).map(|root| root.join("Atlas").join("last-seen-version.txt"));
+    let previous = LOCAL_MACHINE.open(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Atlas").and_then(|key| key.get_string("PreviousDisplayVersion"));
+    seen.is_some_and(|path| !path.exists()) && previous.map_or(true, |version| version.is_empty())
+}
+#[cfg(not(windows))]
+fn first_install(_: &str) -> bool { false }
 
 #[cfg(windows)]
 fn first_open_after_update(version: &str) -> bool {
