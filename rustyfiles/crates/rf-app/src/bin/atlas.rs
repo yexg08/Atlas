@@ -317,6 +317,7 @@ impl Render for AtlasHome {
         #[cfg(not(windows))]
         let (system_dark, system_accent) = (true, 0x0078D4);
         let c: Colors = colors(&self.look, system_dark, system_accent);
+        appearance::widgets(&c, cx);
         let surface = rgb(c.surface);
         let muted = rgb(c.muted);
         let line = rgb(c.line);

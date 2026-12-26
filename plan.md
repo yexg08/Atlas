@@ -285,7 +285,7 @@ Acordado con Santiago el 2026-12-25. Sin empezar. Atlas pasa de reunir dos progr
 
 ### 2.1: aspecto y ajustes
 
-Escrita el 2026-12-25 y enviada al canal de prueba como 2.1.0. Sin probar en pantalla.
+Escrita el 2026-12-25 y enviada al canal de prueba como 2.1.0. Santiago la probó y todo funciona salvo Apariencia, que cerraba el centro porque faltaba el tema de controles de rf_ui. Corregido en 2.1.1, con una prueba que dibuja cada página del centro.
 
 - [x] 1. Mecanismo de apariencia: el tema se guarda en `%APPDATA%\Atlas\theme.txt` (`atlas-runtime/src/theme.rs`, sin dependencias). El centro lo escribe junto con los ajustes de Atlas Files; el Dock sigue ese archivo y Files abierto y Task Manager aplican cada revisión nueva con su propio código, una sola vez. Lo que se cambie después dentro de un programa se respeta.
 - [x] 2. Página Apariencia en el centro: modo, acento (12 colores, el de Windows o uno escrito), material, tinte del cristal del Dock con intensidad y miniatura del escritorio. Sin tema previo parte de lo que Files ya tiene. Un tema de carpeta de Files se deja de usar al elegir en el centro.

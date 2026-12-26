@@ -40,6 +40,7 @@ pub(super) fn icon(name: &'static str, size: f32, color: u32) -> Svg {
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Colors {
+    pub dark: bool,
     pub bg: u32,
     pub nav: u32,
     pub surface: u32,
@@ -68,6 +69,7 @@ pub(super) fn colors(look: &Theme, system_dark: bool, system_accent: u32) -> Col
     let raw = look.accent.unwrap_or(system_accent);
     let selected = theme::mix(nav, raw, 0.18);
     Colors {
+        dark,
         bg,
         nav,
         surface,
@@ -78,6 +80,25 @@ pub(super) fn colors(look: &Theme, system_dark: bool, system_accent: u32) -> Col
         raw,
         selected,
         selected_text: theme::readable(raw, selected),
+    }
+}
+
+/// the controls of rf_ui (the text field) read their colors from a global and abort without it
+pub(super) fn widgets(c: &Colors, cx: &mut App) {
+    let color = |value: u32| Hsla::from(rgb(value));
+    let next = rf_ui::Theme {
+        dark: c.dark,
+        material: rf_ui::look::Material::Solid,
+        card: color(c.surface),
+        text: color(c.text),
+        text_secondary: color(c.muted),
+        border: color(c.line),
+        accent: color(c.accent),
+        font_family: rf_ui::theme::system_font(cx),
+        animations: || true,
+    };
+    if !cx.try_global::<rf_ui::Theme>().is_some_and(|old| old.same_appearance(&next)) {
+        cx.set_global(next);
     }
 }
 
@@ -433,7 +454,7 @@ mod tests {
     // sin el comodin (gpui trae su propio atributo test)
     use super::{Assets, PRESETS, colors, dominant};
     use atlas_runtime::theme;
-    use gpui::AssetSource as _;
+    use gpui::{AppContext as _, AssetSource as _};
 
     #[test]
     fn atlas_theme_text_is_readable_in_every_preset() {
@@ -454,6 +475,18 @@ mod tests {
         let grey = std::iter::repeat_n([90_u8, 90, 90], 400);
         assert_eq!(dominant(grey.clone()), None);
         assert_eq!(dominant(grey.chain(std::iter::repeat_n([220, 30, 120], 100))), Some(0xDC1E78));
+    }
+
+    #[gpui::test]
+    fn atlas_theme_every_page_draws(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| rf_ui::init(cx, rf_ui::Interface::Workspace));
+        let window = cx.add_window(super::super::AtlasHome::new);
+        for (section, title, _) in super::super::Section::ALL {
+            // the name is printed first so a page that cannot draw is known
+            eprintln!("dibujando {title}");
+            window.update(cx, |view, _, cx| view.open_section(section, cx)).unwrap();
+            cx.update_window(window.into(), |_, window, cx| window.draw(cx).clear(cx)).unwrap();
+        }
     }
 
     #[test]

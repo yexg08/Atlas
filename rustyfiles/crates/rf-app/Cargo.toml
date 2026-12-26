@@ -81,6 +81,8 @@ ashpd = { version = "0.14", default-features = false, features = ["async-io", "s
 rf-i18n = { workspace = true, features = ["test-threads"] }
 png = "0.18"
 memchr = "2"
+# draws the pages of the control center without a window
+gpui = { workspace = true, features = ["test-support"] }
 zstd.workspace = true
 
 [target.'cfg(windows)'.build-dependencies]
