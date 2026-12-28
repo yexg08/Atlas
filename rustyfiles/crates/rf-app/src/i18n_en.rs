@@ -2315,6 +2315,7 @@ pub const EN: &[(&str, &str)] = &[
     ("Uçak modu", "Airplane mode"),
     ("Yansıt", "Project"),
     ("Yayınla", "Cast"),
+    ("Klibi kaydet", "Save clip"),
     ("Güç modu: en iyi verimlilik", "Power mode: best power efficiency"),
     ("Güç modu: en iyi performans", "Power mode: best performance"),
     ("Güç modu: dengeli", "Power mode: balanced"),

@@ -181,12 +181,12 @@ impl Default for Particles {
     }
 }
 
-/// the Spotify widget (drawn by its own process)
+/// the widget of what is playing (drawn by its own process)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Music {
     pub enabled: bool,
-    /// bars that move with how loud the music is
+    /// bars that move with the sound
     pub bars: bool,
 }
 

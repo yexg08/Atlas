@@ -16,6 +16,9 @@ mod slider;
 mod uninstall_page;
 #[path = "atlas/windows_page.rs"]
 mod windows_page;
+#[cfg(windows)]
+#[path = "atlas/clips_page.rs"]
+mod clips_page;
 #[path = "atlas/notes_page.rs"]
 mod notes_page;
 #[path = "atlas/welcome_page.rs"]
@@ -99,12 +102,13 @@ fn files_helper_registered() -> bool {
     cached.1
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Section { #[default] Home, Appearance, Decor, Windows, Notes, Tools, Uninstall, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
+enum Section { #[default] Home, Appearance, Decor, Windows, Clips, Notes, Tools, Uninstall, Files, System, Features, Integrations, Security, Updates, Diagnostics, WhatsNew }
 impl Section {
-    const ALL: [(Self, &'static str, &'static str); 15] = [
+    const ALL: [(Self, &'static str, &'static str); 16] = [
         (Self::Home, "Inicio", "heroicons/home.svg"), (Self::Appearance, "Apariencia", "heroicons/swatch.svg"),
         (Self::Decor, "Adornos", "heroicons/face-smile.svg"),
         (Self::Windows, "Ventanas", "heroicons/window.svg"),
+        (Self::Clips, "Clips", "heroicons/video-camera.svg"),
         (Self::Notes, "Notas", "heroicons/pencil-square.svg"),
         (Self::Tools, "Herramientas", "heroicons/wrench.svg"),
         (Self::Uninstall, "Desinstalar", "heroicons/trash.svg"),
@@ -147,6 +151,8 @@ struct AtlasHome {
     note: Option<u32>,
     note_text: Entity<InputState>,
     photo: Option<tools_page::Photo>,
+    #[cfg(windows)]
+    clips: clips_page::Clips,
     /// la primera pantalla de una instalacion nueva
     welcome: bool,
     sampling: Arc<std::sync::atomic::AtomicBool>,
@@ -224,7 +230,7 @@ impl AtlasHome {
             }
         })
         .detach();
-        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), look: appearance::current(), look_generation: Arc::default(), hex_input: cx.new(|cx| InputState::new(window, cx).placeholder("#FF66AA")), decor: Default::default(), selected_item: None, save_waiting: false, programs: None, program_search, removing: None, leftover: None, note_list: Vec::new(), note: None, note_text, photo: None, welcome, sampling }
+        Self { status: "Listo".into(), launching: false, checking_updates: false, transferring_config: false, cpu: None, memory, storage: None, modules: Vec::new(), version, logo, integration, section, history: Vec::new(), features: toml::Table::new(), backup: String::new(), look: appearance::current(), look_generation: Arc::default(), hex_input: cx.new(|cx| InputState::new(window, cx).placeholder("#FF66AA")), decor: Default::default(), selected_item: None, save_waiting: false, programs: None, program_search, removing: None, leftover: None, note_list: Vec::new(), note: None, note_text, photo: None, #[cfg(windows)] clips: clips_page::Clips::new(cx), welcome, sampling }
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -313,6 +319,8 @@ impl AtlasHome {
         if section == Section::Notes { self.load_notes(window, cx); }
         if section == Section::Appearance { self.look = appearance::current(); }
         if section == Section::Uninstall { self.load_programs(cx); }
+        #[cfg(windows)]
+        if section == Section::Clips { self.follow_clips(cx); }
         if section == Section::Windows { self.decor = rf_app::atlas_decor::load(); self.look = appearance::current(); }
         if section == Section::Decor {
             self.decor = rf_app::atlas_decor::load();
@@ -529,6 +537,9 @@ impl Render for AtlasHome {
             }
             Section::Windows => {
                 body = body.child(self.windows_page(c, cx));
+            }
+            Section::Clips => {
+                #[cfg(windows)] { body = body.child(self.clips_page(c, cx)); }
             }
             Section::Uninstall => {
                 body = body.child(self.uninstall_page(c, cx));
@@ -828,11 +839,11 @@ fn module_resources(previous: &mut std::collections::HashMap<(u32, u64), u64>, s
     let Ok(exe) = std::env::current_exe() else { return Vec::new() };
     let Some(root) = exe.parent() else { return Vec::new() };
     let dock = std::env::var_os("APPDATA").map(std::path::PathBuf::from).and_then(|p| rf_win::single_instance::server_pid_for_config("atlas-files-dock", &p.join("Atlas/Files")));
-    let names = [if dock.is_some() { "Atlas Files" } else { "Atlas Files (Dock sin identificar)" }, "Dock", "Atlas Task Manager", "Centro Atlas", "DirectLook", "Auxiliar de Files", "Servicio de Task Manager", "Shell y actualizador"];
+    let names = [if dock.is_some() { "Atlas Files" } else { "Atlas Files (Dock sin identificar)" }, "Dock", "Atlas Task Manager", "Centro Atlas", "DirectLook", "Auxiliar de Files", "Servicio de Task Manager", "Shell y actualizador", "Atlas Clips"];
     let current_session = rf_win::single_instance::session_id();
     let helper = rf_elevate::win::installed_exe();
     let service = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")).map(std::path::PathBuf::from).map(|p| p.join(atlas_runtime::SYSTEM_DIRECTORY));
-    let mut totals = [(0u64, 0usize, 0u32, 0u32); 8];
+    let mut totals = [(0u64, 0usize, 0u32, 0u32); 9];
     let mut next = std::collections::HashMap::new();
     let ticks = |time: FILETIME| (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime);
     unsafe {
@@ -849,6 +860,7 @@ fn module_resources(previous: &mut std::collections::HashMap<(u32, u64), u64>, s
                 "rustyfiles-elevated.exe" => Some(5),
                 "argus-service.exe" => Some(6),
                 "rustyfiles-shellguard.exe" | "rustyfiles-launcher.exe" | "rustyfiles-open.exe" | "atlas-update.exe" => Some(7),
+                "atlas-clips-recorder.exe" | "atlas-clips.exe" => Some(8),
                 _ if lower.starts_with("argus-service-") && lower.ends_with(".exe") => Some(6),
                 _ => None,
             };

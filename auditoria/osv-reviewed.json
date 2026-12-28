@@ -129,5 +129,33 @@
       "rustyfiles"
     ],
     "reason": "Maintenance advisory reviewed in Atlas-1.0-auditoria.md: `zvariant_derive` is unmaintained"
+  },
+  {
+    "name": "zbus",
+    "version": "5.19.0",
+    "id": "RUSTSEC-2026-0724",
+    "components": [
+      "argus",
+      "rustyfiles"
+    ],
+    "reason": "Reviewed 2026-12-28: D-Bus client that only the Linux targets use (cargo tree for x86_64-pc-windows-msvc does not include it), so it is not in any Atlas program."
+  },
+  {
+    "name": "zbus",
+    "version": "6.6.0",
+    "id": "RUSTSEC-2026-0724",
+    "components": [
+      "rustyfiles"
+    ],
+    "reason": "Reviewed 2026-12-28: D-Bus client that only the Linux targets use (cargo tree for x86_64-pc-windows-msvc does not include it), so it is not in any Atlas program."
+  },
+  {
+    "name": "zbus",
+    "version": "6.8.0",
+    "id": "RUSTSEC-2026-0724",
+    "components": [
+      "argus"
+    ],
+    "reason": "Reviewed 2026-12-28: D-Bus client that only the Linux targets use (cargo tree for x86_64-pc-windows-msvc does not include it), so it is not in any Atlas program."
   }
 ]

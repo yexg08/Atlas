@@ -66,7 +66,7 @@ fn file_table(bytes: Option<&[u8]>) -> io::Result<toml::Table> {
     }
 }
 
-fn paths() -> io::Result<[PathBuf; 3]> {
+fn paths() -> io::Result<[PathBuf; 4]> {
     let root = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .ok_or_else(|| error("Perfil de Windows no disponible"))?;
@@ -75,6 +75,7 @@ fn paths() -> io::Result<[PathBuf; 3]> {
         root.join("Atlas/Files/settings.toml"),
         system.join("settings.json"),
         system.join("preferences.json"),
+        root.join("Atlas/clips.toml"),
     ])
 }
 
@@ -171,6 +172,14 @@ fn allowed(group: &str, key: &str, value: &Value) -> bool {
             | "atlasAlerts.processMemory",
         ) => range(value, 1, 100),
         ("preferences", "atlasAlerts.temperature") => range(value, 30, 110),
+        // la carpeta y los juegos anadidos son de cada equipo y el encendido lo decide la persona
+        ("clips", "mode") => one_of(value, &["game", "always"]),
+        ("clips", "quality") => one_of(value, &["light", "normal", "high"]),
+        ("clips", "seconds") => range(value, 15, 180),
+        ("clips", "limit_gb") => range(value, 1, 500),
+        ("clips", "fps") => value.as_u64().is_some_and(|fps| [30, 60, 120].contains(&fps)),
+        ("clips", "save_key" | "record_key") => value.as_str().is_some_and(|key| clips_core::hotkey::Hotkey::parse(key).is_some()),
+        ("clips", "hevc" | "separate" | "auto_delete" | "on_battery" | "sound" | "notice") => value.is_boolean(),
         _ => false,
     }
 }
@@ -182,15 +191,18 @@ fn portable(group: &str, values: Map<String, Value>) -> Map<String, Value> {
         .collect()
 }
 
-fn parse_bundle(bytes: &[u8]) -> io::Result<[Map<String, Value>; 3]> {
+fn parse_bundle(bytes: &[u8]) -> io::Result<[Map<String, Value>; 4]> {
     let mut root = object(Some(bytes))?;
     if root.remove("atlasConfig").and_then(|v| v.as_u64()) != Some(FORMAT) {
         return Err(error("Formato de Atlas no compatible"));
     }
-    let mut sections = [Map::new(), Map::new(), Map::new()];
-    for (index, group) in ["files", "system", "preferences"].into_iter().enumerate() {
-        let Some(Value::Object(values)) = root.remove(group) else {
-            return Err(error("Sección de configuración ausente"));
+    let mut sections = [Map::new(), Map::new(), Map::new(), Map::new()];
+    for (index, group) in ["files", "system", "preferences", "clips"].into_iter().enumerate() {
+        let values = match root.remove(group) {
+            Some(Value::Object(values)) => values,
+            // las copias de antes de Atlas Clips no traen esta parte
+            None if group == "clips" => Map::new(),
+            _ => return Err(error("Sección de configuración ausente")),
         };
         if values
             .iter()
@@ -239,7 +251,7 @@ fn staged_write(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 pub fn export(path: &Path) -> io::Result<()> {
-    let [files, system, prefs] = paths()?;
+    let [files, system, prefs, clips] = paths()?;
     let destination = path.parent().ok_or_else(|| error("Directorio inválido"))?;
     if [files.as_path(), system.as_path(), prefs.as_path()]
         .iter()
@@ -268,7 +280,12 @@ pub fn export(path: &Path) -> io::Result<()> {
     let Value::Object(files) = files else {
         return Err(error("Ajustes de archivos inválidos"));
     };
-    let bundle = serde_json::json!({"atlasConfig": FORMAT, "files": portable("files", files), "system": portable("system", system), "preferences": portable("preferences", prefs)});
+    let mut bundle = serde_json::json!({"atlasConfig": FORMAT, "files": portable("files", files), "system": portable("system", system), "preferences": portable("preferences", prefs)});
+    if let Value::Object(clips) = serde_json::to_value(file_table(read(&clips)?.as_deref())?).map_err(io::Error::other)?
+        && !clips.is_empty()
+    {
+        bundle["clips"] = Value::Object(portable("clips", clips));
+    }
     let bytes = serde_json::to_vec_pretty(&bundle).map_err(io::Error::other)?;
     staged_write(path, &bytes)
 }
@@ -410,10 +427,11 @@ fn modules_closed() -> io::Result<()> {
 
 pub fn import(path: &Path) -> io::Result<()> {
     let bytes = read(path)?.ok_or_else(|| error("Archivo no encontrado"))?;
-    let [files, system, preferences] = parse_bundle(&bytes)?;
+    let [files, system, preferences, clips] = parse_bundle(&bytes)?;
     modules_closed()?;
     let paths = paths()?;
-    let old = [read(&paths[0])?, read(&paths[1])?, read(&paths[2])?];
+    let old = [read(&paths[0])?, read(&paths[1])?, read(&paths[2])?, read(&paths[3])?];
+    let with_clips = !clips.is_empty();
     let mut file_settings = file_table(old[0].as_deref())?;
     for (key, value) in files {
         file_settings.insert(key, toml::Value::try_from(value).map_err(io::Error::other)?);
@@ -428,12 +446,17 @@ pub fn import(path: &Path) -> io::Result<()> {
     };
     values.extend(preferences);
     prefs.insert("values".into(), Value::Object(values));
+    let mut clip_settings = file_table(old[3].as_deref())?;
+    for (key, value) in clips {
+        clip_settings.insert(key, toml::Value::try_from(value).map_err(io::Error::other)?);
+    }
     let updated = [
         toml::to_string_pretty(&file_settings)
             .map_err(io::Error::other)?
             .into_bytes(),
         serde_json::to_vec_pretty(&system_settings).map_err(io::Error::other)?,
         serde_json::to_vec_pretty(&prefs).map_err(io::Error::other)?,
+        toml::to_string_pretty(&clip_settings).map_err(io::Error::other)?.into_bytes(),
     ];
     let backup = stamp();
     for (path, before) in paths.iter().zip(&old) {
@@ -442,7 +465,7 @@ pub fn import(path: &Path) -> io::Result<()> {
             staged_write(&backup_path, bytes)?;
         }
     }
-    for index in 0..paths.len() {
+    for index in 0..if with_clips { 4 } else { 3 } {
         let result = (|| {
             modules_closed()?;
             if read(&paths[index])? != old[index] {
@@ -484,6 +507,13 @@ mod tests {
     fn portable_bundle_rejects_privileges_paths_and_unknown_fields() {
         let mut valid = serde_json::json!({"atlasConfig": 1, "files": {"theme":"dark"}, "system": {"theme":"light"}, "preferences": {"atlasAlerts.cpu": 80}});
         assert!(parse_bundle(&serde_json::to_vec(&valid).unwrap()).is_ok());
+        valid["clips"] = serde_json::json!({"seconds": 60, "save_key": "Alt+F8"});
+        assert!(parse_bundle(&serde_json::to_vec(&valid).unwrap()).is_ok());
+        for (key, value) in [("folder", Value::String("C:\\x".into())), ("enabled", Value::Bool(true)), ("microphone", Value::Bool(true)), ("seconds", 900.into())] {
+            let mut bad = valid.clone();
+            bad["clips"][key] = value;
+            assert!(parse_bundle(&serde_json::to_vec(&bad).unwrap()).is_err(), "{key}");
+        }
         valid["system"]["kernelSensors"] = Value::Bool(true);
         assert!(parse_bundle(&serde_json::to_vec(&valid).unwrap()).is_err());
         valid["system"]

@@ -19,6 +19,11 @@ pub const FILES_PROCESSES: [&str; 5] = [
     "rustyfiles-open.exe",
 ];
 
+/// procesos de atlas clips (el grabador se vuelve a abrir solo)
+pub const CLIPS_PROCESSES: [&str; 2] = [RECORDER, "atlas-clips.exe"];
+
+const RECORDER: &str = "atlas-clips-recorder.exe";
+
 const CENTER: &str = "atlas.exe";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -100,12 +105,15 @@ pub trait Host {
     /// downloads the installer and checks it against the signed manifest
     fn download(&mut self, release: &Release) -> io::Result<()>;
     fn close_files(&mut self) -> io::Result<()>;
+    /// ends the recorder (it finishes what it was recording) and closes the library
+    fn close_clips(&mut self) -> io::Result<()>;
     fn close_center(&mut self, pid: u32) -> io::Result<()>;
     fn install(&mut self, release: &Release) -> io::Result<()>;
     /// starts the control center (false means it quit before showing a window)
     fn start_center(&mut self) -> bool;
     fn recover(&mut self) -> bool;
     fn start_files(&mut self) -> io::Result<()>;
+    fn start_clips(&mut self) -> io::Result<()>;
     fn start_manager(&mut self) -> io::Result<()>;
     /// backup of the settings when the last one is old enough
     fn backup(&mut self);
@@ -160,7 +168,7 @@ pub fn plain_version(text: &str) -> Option<Version> {
 pub fn is_interactive(process: &Process, application: &Path, privileged: &Path, session: u32) -> bool {
     let name = process.name.to_ascii_lowercase();
     let manager = is_manager_image(&name);
-    if !manager && name != CENTER && !FILES_PROCESSES.contains(&name.as_str()) {
+    if !manager && name != CENTER && !FILES_PROCESSES.contains(&name.as_str()) && !CLIPS_PROCESSES.contains(&name.as_str()) {
         return false;
     }
     let Some(path) = &process.path else {
@@ -247,6 +255,14 @@ impl Running {
         self.all.iter().any(|p| is_manager_image(&p.name))
     }
 
+    fn has(&self, wanted: &str) -> bool {
+        self.all.iter().any(|p| p.name.eq_ignore_ascii_case(wanted))
+    }
+
+    fn has_clips(&self) -> bool {
+        CLIPS_PROCESSES.iter().any(|name| self.has(name))
+    }
+
     fn has_files(&self) -> bool {
         self.all.iter().any(|p| FILES_PROCESSES.iter().any(|name| p.name.eq_ignore_ascii_case(name)))
     }
@@ -256,6 +272,7 @@ impl Running {
 #[derive(Default)]
 struct Closed {
     files: bool,
+    recorder: bool,
     center: bool,
     downloaded: bool,
 }
@@ -307,6 +324,9 @@ pub fn run(host: &mut dyn Host, automatic: bool) -> io::Result<()> {
         if closed.files && host.start_files().is_err() {
             host.notify("Abre Atlas Files desde el menú Inicio para continuar.");
         }
+        if closed.recorder {
+            let _ = host.start_clips();
+        }
         if closed.center && !host.start_center() {
             host.notify("Abre Atlas desde el menú Inicio para continuar.");
         }
@@ -334,7 +354,7 @@ fn update(host: &mut dyn Host, installed: &Installed, release: &Release, closed:
     }
     let manager = running.has_manager();
     let question = format!(
-        "Atlas {} está disponible y su manifiesto es auténtico. Se descargará y verificará el instalador. Atlas Files, el Dock y Task Manager se cerrarán temporalmente si están abiertos y Windows solicitará autorización. ¿Actualizar ahora?",
+        "Atlas {} está disponible y su manifiesto es auténtico. Se descargará y verificará el instalador. Atlas Files, el Dock, Task Manager y Atlas Clips se cerrarán temporalmente si están abiertos y Windows solicitará autorización. ¿Actualizar ahora?",
         release.version
     );
     if !host.ask(&question) {
@@ -357,6 +377,18 @@ fn update(host: &mut dyn Host, installed: &Installed, release: &Release, closed:
             waited += 1;
             if waited >= 30 {
                 return Err(failure("Atlas Files sigue ocupado. Vuelve a intentarlo cuando terminen las operaciones."));
+            }
+            host.wait_a_second();
+        }
+    }
+    if running.has_clips() {
+        closed.recorder = running.has(RECORDER);
+        host.close_clips()?;
+        let mut waited = 0;
+        while Running::look(host, &installed.directory, running.center)?.has_clips() {
+            waited += 1;
+            if waited >= 30 {
+                return Err(failure("Atlas Clips sigue ocupado. Ciérralo y vuelve a intentarlo."));
             }
             host.wait_a_second();
         }
@@ -393,6 +425,11 @@ fn update(host: &mut dyn Host, installed: &Installed, release: &Release, closed:
         if host.start_files().is_err() {
             host.notify("Abre Atlas Files desde el menú Inicio para continuar.");
         }
+    }
+    if closed.recorder {
+        closed.recorder = false;
+        // una version recuperada puede no tener grabador
+        let _ = host.start_clips();
     }
     if manager && host.start_manager().is_err() {
         host.notify("Abre Atlas Task Manager desde el menú Inicio para continuar.");

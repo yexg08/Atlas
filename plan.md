@@ -373,6 +373,14 @@ Entrega 1 (se ve y se mueve), escrita el 2026-12-26. Las pruebas pasan; nada vis
 - [x] Estilo Cristal, Sólido o Degradado en Apariencia (`theme.txt`), para widgets y, si se marca, pastillas del Dock. Los paneles del Dock siguen de cristal.
 - [ ] Probar en pantalla (arrastre, Win + D, cristal, barras con Spotify) y medir el consumo de los dos procesos.
 
+Ampliación del widget (2026-12-27), pedida por Santiago. Sin commit publicado ni ver en pantalla.
+- [x] Ya no es solo de Spotify: muestra el reproductor que esté sonando (Riff, Spotify, YouTube en el navegador, el reproductor de Windows). El que suena va antes que el que está en pausa y, si hay varios, un clic en el nombre pasa al siguiente.
+- [x] Un programa que suena sin decirle a Windows qué reproduce (un juego, VLC) sale con su nombre y su icono, sin controles.
+- [x] Barras por frecuencias, las mismas de la barra inferior de Riff: cada una se queda en su sitio y sube desde abajo. Sustituyen a la historia de volumen que se desplazaba.
+- [x] El sonido se escucha en la salida predeterminada (`rf-win/src/atlas_sound.rs`), solo mientras el widget se ve y algo suena. Se guarda menos de una décima de segundo en memoria; no se graba ni se envía nada.
+- [x] Sin nada sonando, el botón abre Riff si está instalado y si no Spotify.
+- [ ] Probar en pantalla y medir el consumo.
+
 Entrega 2 (controles)
 - [ ] Reales: volumen y salida, brillo, modo oscuro, mantener despierto, modo de energía y Bluetooth.
 - [ ] Atajos (Windows no deja activarlos desde un programa): concentración, luz nocturna, modo avión, transmitir y proyectar.
@@ -384,3 +392,6 @@ Condiciones: animar solo mientras suena y el widget se ve, pausar en pantalla co
 
 - Otros cambios que Santiago va a enviar.
 
+### 3.2.0: Atlas Clips
+
+Grabadora de clips en Rust que reemplaza a Xbox Game Bar. Su plan, resultados y pendientes están en [clips/PLAN.md](clips/PLAN.md).

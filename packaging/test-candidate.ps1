@@ -4,9 +4,18 @@ $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRo
 if ($errors.Count) { throw 'Maintenance script syntax invalid' }
 $function = $ast.Find({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-CandidatePackage'}, $true)
 . ([scriptblock]::Create($function.Extent.Text))
+foreach ($name in 'Get-VersionedCommand','Test-AtlasCommand') {
+    $other = $ast.Find({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name}, $true)
+    . ([scriptblock]::Create($other.Extent.Text))
+}
+$old = 'C:\Program Files\Atlas\app-3.2.0'; $application = 'C:\Program Files\Atlas\app-3.3.0'
+$startup = '"' + $old + '\atlas-clips-recorder.exe"'
+$moved = Get-VersionedCommand $startup $old $application
+if ($moved -cne ('"' + $application + '\atlas-clips-recorder.exe"')) { throw "The recorder keeps starting from the old version: $moved" }
+if (-not (Test-AtlasCommand $moved) -or (Test-AtlasCommand $startup)) { throw 'The uninstaller does not recognize the startup entry of the recorder' }
 $application = Join-Path ([IO.Path]::GetTempPath()) ('AtlasPackageTest-' + [guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($application) | Out-Null
-$names = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll','atlas-update.exe','atlas-updater.exe')
+$names = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll','atlas-update.exe','atlas-updater.exe','atlas-clips.exe','atlas-clips-recorder.exe')
 $script:probe = $false
 function Invoke-AtlasHelper { $script:probe = $true }
 try {

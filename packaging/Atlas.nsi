@@ -48,10 +48,13 @@ Var PreviousBackupVersion
     Delete "${DIR}\rustyfiles-launcher.exe"
     Delete "${DIR}\rustyfiles-open.exe"
     Delete /REBOOTOK "${DIR}\rustyfiles_dialog.dll"
+    Delete "${DIR}\atlas-clips.exe"
+    Delete "${DIR}\atlas-clips-recorder.exe"
     Delete /REBOOTOK "${DIR}\atlas-update.exe"
     Delete /REBOOTOK "${DIR}\atlas-updater.exe"
     Delete "${DIR}\LICENSE-Argus.txt"
     Delete "${DIR}\LICENSE-RustyFiles.txt"
+    Delete "${DIR}\LICENSE-Spotifast.txt"
     Delete "${DIR}\THIRD-PARTY-NOTICES.txt"
     Delete "${DIR}\README.md"
     Delete "${DIR}\SHA256.json"
@@ -80,6 +83,12 @@ Var PreviousBackupVersion
     CreateShortCut "$SMPROGRAMS\Atlas\Atlas.lnk" "${DIR}\atlas.exe"
     CreateShortCut "$SMPROGRAMS\Atlas\Atlas Files.lnk" "${DIR}\rustyfiles.exe"
     CreateShortCut "$SMPROGRAMS\Atlas\Atlas Task Manager.lnk" "${DIR}\argus.exe"
+    ; una version anterior recuperada puede no tener Atlas Clips
+    ${If} ${FileExists} "${DIR}\atlas-clips.exe"
+        CreateShortCut "$SMPROGRAMS\Atlas\Atlas Clips.lnk" "${DIR}\atlas-clips.exe"
+    ${Else}
+        Delete "$SMPROGRAMS\Atlas\Atlas Clips.lnk"
+    ${EndIf}
     ${If} "${VERSION}" == "0.1.0"
         CreateShortCut "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk" "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" '-NoProfile -ExecutionPolicy RemoteSigned -File "${DIR}\atlas-check-updates.ps1"'
     ${Else}
@@ -197,7 +206,7 @@ Section "Atlas" SEC_MAIN
         ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$OldDirectory\atlas-maintenance.ps1" -Mode Check -ApplicationDirectory "$OldDirectory"' $0
         ${If} $0 != 0
         ${OrIf} ${Errors}
-            MessageBox MB_ICONSTOP "Cierre Atlas, incluido el Dock y las funciones de escritorio, antes de actualizar."
+            MessageBox MB_ICONSTOP "Cierre Atlas, incluido el Dock, las funciones de escritorio y Atlas Clips, antes de actualizar."
             Abort
         ${EndIf}
     ${EndIf}
@@ -215,10 +224,13 @@ Section "Atlas" SEC_MAIN
     File "${ATLAS_BUNDLE}\rustyfiles-launcher.exe"
     File "${ATLAS_BUNDLE}\rustyfiles-open.exe"
     File "${ATLAS_BUNDLE}\rustyfiles_dialog.dll"
+    File "${ATLAS_BUNDLE}\atlas-clips.exe"
+    File "${ATLAS_BUNDLE}\atlas-clips-recorder.exe"
     File "${ATLAS_BUNDLE}\atlas-update.exe"
     File "${ATLAS_BUNDLE}\atlas-updater.exe"
     File "${ATLAS_BUNDLE}\LICENSE-Argus.txt"
     File "${ATLAS_BUNDLE}\LICENSE-RustyFiles.txt"
+    File "${ATLAS_BUNDLE}\LICENSE-Spotifast.txt"
     File "${ATLAS_BUNDLE}\THIRD-PARTY-NOTICES.txt"
     File "${ATLAS_BUNDLE}\README.md"
     File "${ATLAS_BUNDLE}\SHA256.json"
@@ -330,6 +342,7 @@ Section "Atlas" SEC_MAIN
                 Delete "$SMPROGRAMS\Atlas\Atlas.lnk"
                 Delete "$SMPROGRAMS\Atlas\Atlas Files.lnk"
                 Delete "$SMPROGRAMS\Atlas\Atlas Task Manager.lnk"
+    Delete "$SMPROGRAMS\Atlas\Atlas Clips.lnk"
                 Delete "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk"
     Delete "$SMPROGRAMS\Atlas\Recuperar version anterior.lnk"
                 Delete "$DESKTOP\Atlas.lnk"
@@ -387,13 +400,14 @@ Section "Uninstall"
     ExecWait '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$NewDirectory\atlas-maintenance.ps1" -Mode Remove -ApplicationDirectory "$NewDirectory"' $0
     ${If} $0 != 0
     ${OrIf} ${Errors}
-        MessageBox MB_ICONSTOP "No se pudo retirar Atlas completamente. Desactive el Dock y las integraciones de Windows, cierre Atlas y vuelva a intentarlo."
+        MessageBox MB_ICONSTOP "No se pudo retirar Atlas completamente. Desactive el Dock y las integraciones de Windows, cierre Atlas y Atlas Clips y vuelva a intentarlo."
         SetErrorLevel 1
         Abort
     ${EndIf}
     Delete "$SMPROGRAMS\Atlas\Atlas.lnk"
     Delete "$SMPROGRAMS\Atlas\Atlas Files.lnk"
     Delete "$SMPROGRAMS\Atlas\Atlas Task Manager.lnk"
+    Delete "$SMPROGRAMS\Atlas\Atlas Clips.lnk"
     Delete "$SMPROGRAMS\Atlas\Buscar actualizaciones.lnk"
     Delete "$SMPROGRAMS\Atlas\Recuperar version anterior.lnk"
     RMDir "$SMPROGRAMS\Atlas"

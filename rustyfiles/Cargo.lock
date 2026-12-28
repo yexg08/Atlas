@@ -1252,6 +1252,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "clips-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "clips-media"
+version = "0.1.0"
+dependencies = [
+ "clips-core",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
 name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6936,6 +6954,8 @@ dependencies = [
  "ashpd",
  "atlas-runtime",
  "chrono",
+ "clips-core",
+ "clips-media",
  "crossbeam-channel",
  "dirs",
  "embed-resource",

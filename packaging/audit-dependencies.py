@@ -8,7 +8,7 @@ import tomllib
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-COMPONENTS = ('argus', 'rustyfiles', 'updater', 'atlas-runtime')
+COMPONENTS = ('argus', 'rustyfiles', 'updater', 'atlas-runtime', 'clips')
 OSV = 'https://api.osv.dev/v1/querybatch'
 
 

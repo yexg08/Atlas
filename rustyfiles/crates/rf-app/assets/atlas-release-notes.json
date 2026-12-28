@@ -172,5 +172,31 @@
         "El reloj y el estado del equipo toman el color elegido."
       ]
     }
+  ],
+  "3.2.0": [
+    {
+      "module": "Atlas Clips",
+      "changes": [
+        "Módulo nuevo que graba lo que pasa en pantalla y guarda los últimos segundos con Alt + F8. También graba de seguido con Alt + F7.",
+        "Pistas de sonido separadas para el juego, el chat de voz y el micrófono, además de la mezcla.",
+        "Biblioteca por juego con miniaturas, búsqueda, favoritos y reproductor.",
+        "Recorte arrastrando los extremos, volumen por pista, tamaños para compartir y botón Exportar a Streamable.",
+        "Viene apagado. Se enciende en la sección Clips del centro de control."
+      ]
+    },
+    {
+      "module": "Atlas Files",
+      "changes": [
+        "Botón Guardar clip en el centro de control del Dock mientras el grabador está abierto.",
+        "El widget de música muestra cualquier reproductor que suene, no solo Spotify, y sus barras siguen las frecuencias del sonido."
+      ]
+    },
+    {
+      "module": "Atlas",
+      "changes": [
+        "La copia de ajustes incluye los de Atlas Clips y el diagnóstico muestra su consumo.",
+        "El actualizador cierra el grabador antes de actualizar y lo vuelve a abrir después."
+      ]
+    }
   ]
 }

@@ -49,6 +49,11 @@ function Register-Installation($Installation) {
         @((Join-Path $start 'Buscar actualizaciones.lnk'), (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'), ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "' + (Join-Path $directory 'atlas-check-updates.ps1') + '"')),
         @((Join-Path $desktop 'Atlas.lnk'), (Join-Path $directory 'atlas.exe'), '')
     )
+    $clips = Join-Path $directory 'atlas-clips.exe'
+    $clipsLink = Join-Path $start 'Atlas Clips.lnk'
+    # la version recuperada puede no tener Atlas Clips
+    if (Test-Path -LiteralPath $clips -PathType Leaf) { $links += ,@($clipsLink, $clips, '') }
+    elseif (Test-Path -LiteralPath $clipsLink) { Remove-Item -LiteralPath $clipsLink }
     foreach ($entry in $links) {
         $link = $shell.CreateShortcut($entry[0]); $link.TargetPath = $entry[1]; $link.Arguments = $entry[2]; $link.Save()
     }

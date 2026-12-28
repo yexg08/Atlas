@@ -548,6 +548,8 @@ pub enum Quick {
     Airplane,
     Project,
     Cast,
+    /// saves the last seconds with Atlas Clips
+    Clip,
 }
 
 /// What the three switching buttons are at now.
@@ -560,10 +562,12 @@ pub struct QuickState {
     /// Windows' energy saver (battery saver before it) is on. It holds the power mode at best power efficiency: a mode asked for
     /// then is taken and at once undone, and Windows' own Settings do not let the mode be changed while it is on.
     pub saver: bool,
+    /// Atlas Clips keeps the last seconds now (`None` while its recorder is not open and there is no such button)
+    pub clips: Option<bool>,
 }
 
 impl Quick {
-    pub const ALL: [Quick; 8] = [Quick::Dark, Quick::Awake, Quick::Power, Quick::NightLight, Quick::Focus, Quick::Airplane, Quick::Project, Quick::Cast];
+    pub const ALL: [Quick; 9] = [Quick::Dark, Quick::Awake, Quick::Power, Quick::NightLight, Quick::Focus, Quick::Airplane, Quick::Project, Quick::Cast, Quick::Clip];
 
     /// Its name in the settings' list of what is hidden.
     pub fn key(self) -> &'static str {
@@ -576,6 +580,7 @@ impl Quick {
             Quick::Airplane => "quick.airplane",
             Quick::Project => "quick.project",
             Quick::Cast => "quick.cast",
+            Quick::Clip => "quick.clip",
         }
     }
 
@@ -589,6 +594,7 @@ impl Quick {
             Quick::Airplane => "Uçak modu",
             Quick::Project => "Yansıt",
             Quick::Cast => "Yayınla",
+            Quick::Clip => "Klibi kaydet",
         })
     }
 
@@ -600,7 +606,7 @@ impl Quick {
             Quick::Focus => Some("ms-settings:notifications"),
             Quick::Airplane => Some("ms-settings:network-airplanemode"),
             Quick::Cast => Some("ms-settings-connectabledevices:devicediscovery"),
-            Quick::Dark | Quick::Awake | Quick::Power | Quick::Project => None,
+            Quick::Dark | Quick::Awake | Quick::Power | Quick::Project | Quick::Clip => None,
         }
     }
 
@@ -629,6 +635,7 @@ impl Quick {
             Quick::Airplane => L::Plane,
             Quick::Project => L::Projector,
             Quick::Cast => L::Cast,
+            Quick::Clip => L::Video,
         }
     }
 
@@ -637,6 +644,7 @@ impl Quick {
         match self {
             Quick::Dark => s.dark,
             Quick::Awake => s.awake,
+            Quick::Clip => s.clips == Some(true),
             Quick::Power => s.saver || s.power.is_some_and(|m| m != PowerMode::Balanced),
             _ => false,
         }
@@ -679,7 +687,7 @@ pub fn quick_buttons(hidden: &dyn Fn(&str) -> bool, s: &QuickState) -> Vec<Quick
     if hidden("quick") {
         return Vec::new();
     }
-    Quick::ALL.into_iter().filter(|q| !hidden(q.key()) && (*q != Quick::Power || s.power.is_some())).collect()
+    Quick::ALL.into_iter().filter(|q| !hidden(q.key()) && (*q != Quick::Power || s.power.is_some()) && (*q != Quick::Clip || s.clips.is_some())).collect()
 }
 
 /// The settings' list of what is hidden with `key` hidden or shown again: each name once, the parts first and then the buttons,
@@ -1617,19 +1625,22 @@ mod tests {
     #[test]
     fn the_quick_buttons_are_the_ones_not_hidden_and_say_what_they_are_at() {
         let none = |_: &str| false;
-        let state = QuickState { dark: true, awake: false, power: Some(PowerMode::Balanced), saver: false };
+        let state = QuickState { dark: true, awake: false, power: Some(PowerMode::Balanced), saver: false, clips: Some(false) };
         assert_eq!(quick_buttons(&none, &state), Quick::ALL);
         // no power mode told by Windows: no such button
         let no_power = QuickState { power: None, ..state };
         assert!(!quick_buttons(&none, &no_power).contains(&Quick::Power));
-        assert_eq!(quick_buttons(&none, &no_power).len(), 7);
+        assert_eq!(quick_buttons(&none, &no_power).len(), 8);
+        // without the recorder of Atlas Clips there is nothing to save with
+        assert!(!quick_buttons(&none, &QuickState { clips: None, ..state }).contains(&Quick::Clip));
+        assert!(!Quick::Clip.lit(&state) && Quick::Clip.lit(&QuickState { clips: Some(true), ..state }));
         // hidden one by one, or the whole row
         let some = |k: &str| k == "quick.cast" || k == "quick.dark";
-        assert_eq!(quick_buttons(&some, &state), [Quick::Awake, Quick::Power, Quick::NightLight, Quick::Focus, Quick::Airplane, Quick::Project]);
+        assert_eq!(quick_buttons(&some, &state), [Quick::Awake, Quick::Power, Quick::NightLight, Quick::Focus, Quick::Airplane, Quick::Project, Quick::Clip]);
         assert!(quick_buttons(&|k| k == "quick", &state).is_empty());
         // lit, symbol and words
         assert!(Quick::Dark.lit(&state) && !Quick::Awake.lit(&state) && !Quick::Power.lit(&state) && !Quick::Cast.lit(&state));
-        let fast = QuickState { power: Some(PowerMode::Performance), awake: true, dark: false, saver: false };
+        let fast = QuickState { power: Some(PowerMode::Performance), awake: true, dark: false, saver: false, clips: None };
         assert!(Quick::Power.lit(&fast) && Quick::Awake.lit(&fast) && !Quick::Dark.lit(&fast));
         assert_eq!([Quick::Power.icon(&state), Quick::Power.icon(&fast), Quick::Power.icon(&QuickState { power: Some(PowerMode::Efficiency), ..state })], [L::Gauge, L::Zap, L::Leaf]);
         assert_eq!(Quick::Power.tip(&state, TR), "Güç modu: dengeli");

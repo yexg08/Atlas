@@ -102,6 +102,11 @@ impl Host for Fake {
         self.processes.retain(|p| !FILES_PROCESSES.contains(&p.name.as_str()));
         Ok(())
     }
+    fn close_clips(&mut self) -> io::Result<()> {
+        self.log.push("close clips".into());
+        self.processes.retain(|p| !CLIPS_PROCESSES.contains(&p.name.as_str()));
+        Ok(())
+    }
     fn close_center(&mut self, pid: u32) -> io::Result<()> {
         self.log.push("close center".into());
         self.processes.retain(|p| p.pid != pid);
@@ -125,6 +130,10 @@ impl Host for Fake {
     }
     fn start_files(&mut self) -> io::Result<()> {
         self.log.push("start files".into());
+        Ok(())
+    }
+    fn start_clips(&mut self) -> io::Result<()> {
+        self.log.push("start clips".into());
         Ok(())
     }
     fn start_manager(&mut self) -> io::Result<()> {
@@ -164,6 +173,26 @@ fn an_open_task_manager_is_left_to_the_installer_and_opened_again() {
     let mut host = Fake::new();
     run(&mut host, false).unwrap();
     assert!(!host.did("start manager"), "it was not open: {:?}", host.log);
+}
+
+#[test]
+fn the_recorder_is_closed_and_comes_back_and_the_library_does_not() {
+    let open = |name: &str| process(7, name, Some(&format!(r"{APP}\{name}")), 1);
+    let mut host = Fake::new();
+    host.processes = vec![open("atlas-clips-recorder.exe"), open("atlas-clips.exe")];
+    run(&mut host, false).unwrap();
+    assert!(host.did("close clips") && host.did("install") && host.did("start clips"), "{:?}", host.log);
+
+    let mut host = Fake::new();
+    host.processes = vec![open("atlas-clips.exe")];
+    run(&mut host, false).unwrap();
+    assert!(host.did("close clips") && host.did("install") && !host.did("start clips"), "{:?}", host.log);
+
+    let mut host = Fake::new();
+    host.fail_install = true;
+    host.processes = vec![open("atlas-clips-recorder.exe")];
+    assert!(run(&mut host, false).is_err());
+    assert!(host.did("start clips"), "a failed update leaves it recording: {:?}", host.log);
 }
 
 #[test]

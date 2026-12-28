@@ -13,6 +13,11 @@ path = "src/main.rs"
 name = "atlas"
 path = "src/bin/atlas.rs"
 
+# the library of Atlas Clips
+[[bin]]
+name = "atlas-clips"
+path = "src/bin/atlas-clips.rs"
+
 [dependencies]
 atlas-runtime = { path = "../../../atlas-runtime" }
 # the speed test asks rustyfiles.com for a short result link (already in the tree through velopack)
@@ -61,6 +66,8 @@ unicode-bidi = "0.3"
 unicode-segmentation = "1"
 
 [target.'cfg(windows)'.dependencies]
+clips-core = { path = "../../../clips/crates/clips-core" }
+clips-media = { path = "../../../clips/crates/clips-media" }
 rf-win.workspace = true
 rf-elevate = { path = "../rf-elevate" }
 # installer and auto-update (GitHub Releases)

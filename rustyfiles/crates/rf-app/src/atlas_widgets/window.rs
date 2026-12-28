@@ -1,6 +1,7 @@
 //! what the card asks Windows about its own window
 
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, POINT, RECT, WAIT_TIMEOUT};
+use windows::Win32::Graphics::Dwm::{DWMNCRP_DISABLED, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_NCRENDERING_POLICY, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DwmSetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint, MonitorFromRect};
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
@@ -29,6 +30,10 @@ pub fn prepare(window: isize) {
         let style = GetWindowLongPtrW(window, GWL_EXSTYLE) as u32;
         let next = (style | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) & !WS_EX_APPWINDOW.0;
         SetWindowLongPtrW(window, GWL_EXSTYLE, next as isize);
+        // the card draws its own round edge and the straight line of Windows would stick out of it
+        for (attribute, value) in [(DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND.0 as u32), (DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE), (DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32)] {
+            let _ = DwmSetWindowAttribute(window, attribute, (&raw const value).cast(), size_of::<u32>() as u32);
+        }
         let _ = SetWindowPos(window, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
 }

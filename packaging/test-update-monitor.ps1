@@ -41,6 +41,10 @@ Assert-True (-not (Test-AtlasInteractiveProcess $manager $application $privilege
 $manager.Name = 'argus.exe'
 $manager.ExecutablePath = 'C:\Program Files\Atlas\app-2.0.2\argus.exe'
 Assert-True (Test-AtlasInteractiveProcess $manager $application $privileged $session) 'Previous version of Atlas UI must block update'
+foreach ($name in 'atlas-clips.exe','atlas-clips-recorder.exe') {
+    $clips = [pscustomobject]@{Name=$name;ExecutablePath=(Join-Path $application $name);SessionId=$session}
+    Assert-True (Test-AtlasInteractiveProcess $clips $application $privileged $session) 'Atlas Clips must be closed before an update'
+}
 $manager.Name = 'argus-service.exe'
 $manager.ExecutablePath = "$privileged\argus-service.exe"
 Assert-True (-not (Test-AtlasInteractiveProcess $manager $application $privileged $session)) 'Privileged background service must remain running during update'

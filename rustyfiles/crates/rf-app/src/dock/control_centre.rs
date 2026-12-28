@@ -163,7 +163,7 @@ enum Ev {
     /// The output devices and the programs that play on them, with their levels (read while the mixer is out).
     Mixer(Vec<MixerDevice>),
     /// What was read off the interface's thread: who uses the microphone and the camera, Windows' dark mode, the power mode.
-    Seen(InUse, bool, Option<PowerMode>),
+    Seen(InUse, bool, Option<PowerMode>, Option<bool>),
     Wifi(WifiSnapshot),
     Bluetooth(BluetoothSnapshot),
     Battery(BatterySnapshot),
@@ -214,6 +214,8 @@ pub struct CcView {
     /// Windows' dark mode and power mode as last read (a press on their buttons changes them here at once).
     dark: bool,
     power: Option<PowerMode>,
+    /// the recorder of Atlas Clips keeps the last seconds (`None` while it is not open)
+    clips: Option<bool>,
     wifi: Option<WifiSnapshot>,
     bluetooth: Option<BluetoothSnapshot>,
     battery: Option<BatterySnapshot>,
@@ -333,6 +335,7 @@ impl CcView {
             in_use: InUse::default(),
             dark: false,
             power: None,
+            clips: None,
             wifi: None,
             bluetooth: None,
             battery: None,
@@ -469,7 +472,7 @@ impl CcView {
     }
 
     fn quick_state(&self) -> QuickState {
-        QuickState { dark: self.dark, awake: toggles::is_awake(), power: self.power, saver: self.battery.is_some_and(|b| b.saver) }
+        QuickState { dark: self.dark, awake: toggles::is_awake(), power: self.power, saver: self.battery.is_some_and(|b| b.saver), clips: self.clips }
     }
 
     /// The quick buttons the row shows now (`cc_model::quick_buttons`).
@@ -936,8 +939,8 @@ impl CcView {
         // of them again every few seconds while the panel is open
         let seen = cx.spawn(async move |this, cx| {
             loop {
-                let read = cx.background_executor().spawn(async { (inuse::read(), toggles::is_dark(), toggles::power_mode()) }).await;
-                if this.update(cx, |me, cx| me.apply(Ev::Seen(read.0, read.1, read.2), cx)).is_err() {
+                let read = cx.background_executor().spawn(async { (inuse::read(), toggles::is_dark(), toggles::power_mode(), crate::atlas_clips::ask(clips_core::remote::Order::State).map(|state| state.capturing)) }).await;
+                if this.update(cx, |me, cx| me.apply(Ev::Seen(read.0, read.1, read.2, read.3), cx)).is_err() {
                     break;
                 }
                 cx.background_executor().timer(IN_USE_POLL).await;
@@ -1001,7 +1004,8 @@ impl CcView {
                     self.mixer = mixer;
                 }
             }
-            Ev::Seen(using, dark, power) => {
+            Ev::Seen(using, dark, power, clips) => {
+                self.clips = clips;
                 self.in_use = using;
                 self.dark = dark;
                 self.power = power;
@@ -1081,6 +1085,13 @@ impl CcView {
                 {
                     self.power = Some(next);
                 }
+            }
+            // the recorder shows its own notice (saving takes a moment so it is asked off this thread)
+            Quick::Clip => {
+                self.closing = true;
+                std::thread::spawn(|| crate::atlas_clips::ask(clips_core::remote::Order::Save));
+                cx.defer(|cx| super::panel::close(CloseCause::Chosen, cx));
+                return;
             }
             // (Windows' own "project" panel is a program of Windows: started, and ours gets out of its way)
             Quick::Project => {

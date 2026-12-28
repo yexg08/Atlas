@@ -16,7 +16,7 @@ fn main() {
         rf_app::atlas_decor::run(dock);
         return;
     }
-    // atlas (the Spotify widget is also a process of its own)
+    // atlas (the media widget is also a process of its own)
     #[cfg(windows)]
     if let [flag, dock] = args.as_slice()
         && flag == "--atlas-widgets"

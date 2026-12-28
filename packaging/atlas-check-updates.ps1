@@ -14,7 +14,7 @@ function Test-AtlasManagerImageName([string]$Name) {
 
 function Test-AtlasInteractiveProcess($Process, [string]$Application, [string]$Privileged, [int]$Session) {
     $manager = Test-AtlasManagerImageName $Process.Name
-    if (-not $manager -and $Process.Name -notin @('atlas.exe','rustyfiles.exe','directlook.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe')) { return $false }
+    if (-not $manager -and $Process.Name -notin @('atlas.exe','atlas-clips.exe','atlas-clips-recorder.exe','rustyfiles.exe','directlook.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe')) { return $false }
     if (-not $Process.ExecutablePath) { return ($manager -and $Process.SessionId -eq $Session) }
     $directory = Split-Path -Parent $Process.ExecutablePath
     if ($directory -ieq $Application) { return $true }
@@ -190,6 +190,7 @@ function Invoke-UpdateCheck {
     $package = $null
     $restart = $false
     $restartFiles = $false
+    $restartRecorder = $false
     try {
         New-Item -ItemType Directory -Path $directory | Out-Null
         $manifest = Join-Path $directory 'manifest.json'
@@ -221,7 +222,7 @@ function Invoke-UpdateCheck {
             Show-Notice "Atlas $($release.version) esta disponible. Cierra los modulos de Atlas de otras sesiones antes de actualizar. Puedes buscar actualizaciones desde el menu Inicio o esperar a la siguiente comprobacion automatica."
             return 'Continue'
         }
-        $answer = [Windows.Forms.MessageBox]::Show("Atlas $($release.version) esta disponible y su manifiesto es autentico. Se descargara y verificara el instalador. Atlas Files, el Dock y Task Manager se cerraran temporalmente si estan abiertos y Windows solicitara autorizacion. ¿Actualizar ahora?", 'Atlas', 'YesNo', 'Question')
+        $answer = [Windows.Forms.MessageBox]::Show("Atlas $($release.version) esta disponible y su manifiesto es autentico. Se descargara y verificara el instalador. Atlas Files, el Dock, Task Manager y Atlas Clips se cerraran temporalmente si estan abiertos y Windows solicitara autorizacion. ¿Actualizar ahora?", 'Atlas', 'YesNo', 'Question')
         if ($answer -ne 'Yes') { return 'Continue' }
         $progress = New-ProgressWindow
         $progress.Form.Show()
@@ -246,6 +247,21 @@ function Invoke-UpdateCheck {
                 Start-Sleep -Seconds 1
             }
             if ($remaining.Count) { throw 'Atlas Files sigue ocupado. Vuelve a intentar cuando terminen las operaciones.' }
+        }
+        $clips = @($processes | Where-Object { $_.Name -in @('atlas-clips.exe','atlas-clips-recorder.exe') })
+        if ($clips.Count) {
+            $restartRecorder = @($clips | Where-Object { $_.Name -eq 'atlas-clips-recorder.exe' }).Count -gt 0
+            Start-Process -FilePath (Join-Path $PSScriptRoot 'atlas-clips-recorder.exe') -ArgumentList '--orden','salir' -WindowStyle Hidden -Wait
+            foreach ($item in @($clips | Where-Object { $_.Name -eq 'atlas-clips.exe' })) {
+                $library = Get-Process -Id $item.ProcessId -ErrorAction SilentlyContinue
+                if ($library) { $library.CloseMainWindow() | Out-Null }
+            }
+            for ($i = 0; $i -lt 30; $i++) {
+                $remaining = @(Get-AtlasProcesses | Where-Object { $_.Name -in @('atlas-clips.exe','atlas-clips-recorder.exe') })
+                if (-not $remaining.Count) { break }
+                Start-Sleep -Seconds 1
+            }
+            if ($remaining.Count) { throw 'Atlas Clips sigue ocupado. Cierralo y vuelve a intentarlo.' }
         }
         if ($mainPid -gt 0) {
             $launcher = Get-Process -Id $mainPid -ErrorAction SilentlyContinue
@@ -272,6 +288,10 @@ function Invoke-UpdateCheck {
             Add-UpdateHistory $updated.Version 'installed'
             Show-Notice "Atlas $($updated.Version) se actualizo correctamente."
         }
+        if ($restartRecorder) {
+            $restartRecorder = $false
+            try { Start-Process -FilePath (Join-Path (Get-RegisteredApplication).Directory 'atlas-clips-recorder.exe') } catch { }
+        }
         if ($restartFiles) {
             $restartFiles = $false
             try { Start-RegisteredFiles } catch { Show-Notice 'Abre Atlas Files desde el menu Inicio para continuar.' }
@@ -287,6 +307,10 @@ function Invoke-UpdateCheck {
         if ($release -and $release.version) { Add-UpdateHistory $release.version 'failed' }
         if ($progress) { $progress.Form.Hide() }
         if (-not $Automatic -or $package -or $restart) { Show-Notice "No se pudo actualizar Atlas. $($_.Exception.Message)" }
+        if ($restartRecorder) {
+            $restartRecorder = $false
+            try { Start-Process -FilePath (Join-Path (Get-RegisteredApplication).Directory 'atlas-clips-recorder.exe') } catch { }
+        }
         if ($restartFiles) {
             try { Start-RegisteredFiles } catch { Show-Notice 'Abre Atlas Files desde el menu Inicio para continuar.' }
         }

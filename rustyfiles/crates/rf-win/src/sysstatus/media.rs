@@ -300,6 +300,18 @@ impl Media {
 /// Follows the media session (see the module docs). `callback` runs on the media thread: at once with the first reading, then at
 /// every change.
 pub fn subscribe(callback: impl Fn(&MediaSnapshot) + Send + Sync + 'static) -> Media {
+    follow(false, callback)
+}
+
+/// atlas (as [`subscribe`] but a program that plays goes before one that is paused)
+pub fn subscribe_playing(callback: impl Fn(&MediaSnapshot) + Send + Sync + 'static) -> Media {
+    follow(true, callback)
+}
+
+/// how often the other programs are looked at while the shown one is quiet (Windows does not always tell that one has started)
+const LOOK_AROUND: Duration = Duration::from_secs(2);
+
+fn follow(playing_first: bool, callback: impl Fn(&MediaSnapshot) + Send + Sync + 'static) -> Media {
     let (tx, rx) = channel::<Msg>();
     let wake = tx.clone();
     let spawned = std::thread::Builder::new().name("rf-media".into()).spawn(move || {
@@ -327,7 +339,7 @@ pub fn subscribe(callback: impl Fn(&MediaSnapshot) + Send + Sync + 'static) -> M
                 Ok(())
             }))
             .ok();
-        let mut state = Reader { wake: wake.clone(), current: None, art: ArtState::new(), pick: None };
+        let mut state = Reader { wake: wake.clone(), current: None, art: ArtState::new(), pick: None, playing_first };
         let mut last: Option<MediaSnapshot> = None;
         let tell = |s: MediaSnapshot, last: &mut Option<MediaSnapshot>| {
             if last.as_ref() != Some(&s) {
@@ -336,7 +348,17 @@ pub fn subscribe(callback: impl Fn(&MediaSnapshot) + Send + Sync + 'static) -> M
             }
         };
         tell(state.read(&mgr), &mut last);
-        'run: while let Ok(msg) = rx.recv() {
+        'run: loop {
+            let quiet = last.as_ref().is_none_or(|s| s.session.as_ref().is_none_or(|session| !session.playing));
+            let msg = if playing_first && quiet {
+                match rx.recv_timeout(LOOK_AROUND) {
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Ok(Msg::Read),
+                    other => other.map_err(|_| ()),
+                }
+            } else {
+                rx.recv().map_err(|_| ())
+            };
+            let Ok(msg) = msg else { break };
             match msg {
                 Msg::Quit => break,
                 Msg::Transport(t) => {
@@ -429,7 +451,7 @@ pub fn read_once() -> MediaSnapshot {
     init_mta();
     let Some(mgr) = manager() else { return MediaSnapshot::default() };
     let (tx, _rx) = channel::<Msg>();
-    Reader { wake: tx, current: None, art: ArtState::new(), pick: None }.read(&mgr)
+    Reader { wake: tx, current: None, art: ArtState::new(), pick: None, playing_first: false }.read(&mgr)
 }
 
 /// What the thread keeps between two readings: the session its handlers are on, and the artwork it has decoded.
@@ -439,6 +461,18 @@ struct Reader {
     art: ArtState,
     /// The program (its AppUserModelID) the user turned the card to; `None`: the one the system calls current.
     pick: Option<String>,
+    /// atlas (a program that plays goes before one that is paused)
+    playing_first: bool,
+}
+
+/// atlas (which session to show from the places of the picked one and the one of the system and the one shown now)
+pub fn playing_source(playing: &[bool], picked: Option<usize>, system: Option<usize>, shown: Option<usize>) -> Option<usize> {
+    let plays = |place: &usize| playing.get(*place).copied().unwrap_or(false);
+    [picked, system, shown].into_iter().flatten().find(plays).or_else(|| playing.iter().position(|on| *on)).or(picked).or(system).or((!playing.is_empty()).then_some(0))
+}
+
+fn is_playing(s: &GlobalSystemMediaTransportControlsSession) -> bool {
+    s.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).ok() == Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
 }
 
 fn id_of(s: &GlobalSystemMediaTransportControlsSession) -> String {
@@ -480,7 +514,16 @@ impl Reader {
         if picked.is_none() {
             self.pick = None;
         }
-        let Some(session) = picked.or_else(|| mgr.GetCurrentSession().ok()) else {
+        let session = if self.playing_first {
+            let place = |id: &String| all.iter().position(|s| id_of(s) == *id);
+            let playing: Vec<bool> = all.iter().map(is_playing).collect();
+            let system = mgr.GetCurrentSession().ok().map(|s| id_of(&s));
+            let shown = self.current.as_ref().map(|(_, id, ..)| id);
+            playing_source(&playing, self.pick.as_ref().and_then(place), system.as_ref().and_then(place), shown.and_then(place)).and_then(|i| all.get(i).cloned())
+        } else {
+            picked.or_else(|| mgr.GetCurrentSession().ok())
+        };
+        let Some(session) = session else {
             self.leave();
             self.art.clear();
             return MediaSnapshot { available: true, ..Default::default() };
@@ -627,6 +670,16 @@ mod tests {
         assert_eq!(Timeline { duration_ms: 0, position_ms: 0, at: now }.fraction_at(now, true), 0.0);
         // as a player writes a time
         assert_eq!([clock(0), clock(7_900), clock(205_000), clock(3_765_000)], ["0:00", "0:07", "3:25", "1:02:45"]);
+    }
+
+    #[test]
+    fn atlas_media_shows_what_plays_before_what_is_paused() {
+        assert_eq!(playing_source(&[], None, None, None), None);
+        assert_eq!(playing_source(&[false, true], None, Some(0), Some(0)), Some(1), "a video starts while the song is paused");
+        assert_eq!(playing_source(&[true, true], Some(1), Some(0), Some(0)), Some(1), "the one the person turned to");
+        assert_eq!(playing_source(&[true, false], Some(1), Some(1), Some(1)), Some(0));
+        assert_eq!(playing_source(&[false, false], Some(1), Some(0), None), Some(1));
+        assert_eq!(playing_source(&[false, false], None, None, None), Some(0));
     }
 
     #[test]

@@ -6,7 +6,7 @@ pub mod accent;
 pub mod activate;
 pub mod appvolume;
 #[cfg(windows)]
-pub mod atlas_meter;
+pub mod atlas_sound;
 pub mod tr;
 pub mod apppkg;
 pub mod apps;

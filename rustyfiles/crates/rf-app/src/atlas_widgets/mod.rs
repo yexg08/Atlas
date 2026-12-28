@@ -1,8 +1,9 @@
-//! desktop widgets that can be clicked and moved (for now the one of Spotify)
+//! desktop widgets that can be clicked and moved (for now the one of what is playing)
 //!
 //! they live in a process of their own so a fault here never takes the Dock down
 //! this file holds what can be told without a screen
 
+mod spectrum;
 mod view;
 mod window;
 
@@ -13,10 +14,9 @@ use atlas_runtime::theme::{Paint, Theme};
 
 use crate::atlas_decor::render::Rect;
 
-/// size of the Spotify card in logical pixels
+/// size of the card in logical pixels
 pub const CARD: (f32, f32) = (360.0, 156.0);
 pub const RADIUS: f32 = 24.0;
-pub const BARS: usize = 44;
 
 /// what the card is made of
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,56 +27,6 @@ pub enum Look {
 
 pub fn look(theme: Option<&Theme>) -> Look {
     theme.and_then(Theme::paint).map_or(Look::Glass, Look::Painted)
-}
-
-/// the loudness of the last moments (the newest on the right) with a cap over each that falls slowly
-#[derive(Clone, Debug, PartialEq)]
-pub struct Bars {
-    pub height: [f32; BARS],
-    pub cap: [f32; BARS],
-    /// the loudest of late (so a quiet volume moves the bars as much as a loud one)
-    ceiling: f32,
-    shown: f32,
-    steps: u32,
-}
-
-impl Default for Bars {
-    fn default() -> Self {
-        Self { height: [0.0; BARS], cap: [0.0; BARS], ceiling: QUIETEST, shown: 0.0, steps: 0 }
-    }
-}
-
-const QUIETEST: f32 = 0.08;
-const CAP_FALL: f32 = 0.025;
-
-impl Bars {
-    /// one step of the animation with the loudness heard now (0 to 1)
-    pub fn step(&mut self, level: f32) {
-        let level = if level.is_finite() { level.clamp(0.0, 1.0) } else { 0.0 };
-        self.ceiling = level.max(self.ceiling * 0.995).max(QUIETEST);
-        // the power makes the difference between loud and soft moments easier to see
-        let value = (level / self.ceiling).powf(1.8);
-        self.shown = if value > self.shown { value } else { self.shown * 0.6 + value * 0.4 };
-        if self.shown < 0.01 {
-            self.shown = 0.0;
-        }
-        self.steps = self.steps.wrapping_add(1);
-        // a new bar every other step (about three seconds fit on the card)
-        if self.steps.is_multiple_of(2) {
-            self.height.rotate_left(1);
-            self.cap.rotate_left(1);
-            self.cap[BARS - 1] = 0.0;
-        }
-        self.height[BARS - 1] = self.shown;
-        for (cap, height) in self.cap.iter_mut().zip(self.height) {
-            *cap = (*cap - CAP_FALL).max(height);
-        }
-    }
-
-    /// nothing left to animate
-    pub fn is_flat(&self) -> bool {
-        self.height.iter().chain(&self.cap).all(|value| *value <= 0.0)
-    }
 }
 
 /// a lively color of a cover (BGRA pixels) for the bars
@@ -118,9 +68,99 @@ pub fn place_path() -> Option<PathBuf> {
     crate::atlas_decor::config_path().map(|path| path.with_file_name("widgets-place.txt"))
 }
 
-/// whether the media card has to be turned to look for Spotify
-pub fn keep_looking(shown: Option<&str>, sources: usize, turns: usize) -> bool {
-    shown != Some("Spotify") && sources > 1 && turns < sources
+/// the colors the bars go through from the low sounds to the high ones (the hues of the cover from the most seen to the least)
+pub fn colors_of(bgra: &[u8]) -> Vec<u32> {
+    const HUES: usize = 12;
+    let mut found = [([0_u64; 3], 0_u64); HUES];
+    let mut total = 1_u64;
+    for pixel in bgra.chunks_exact(4).step_by(5) {
+        let [b, g, r, a] = [pixel[0], pixel[1], pixel[2], pixel[3]].map(i64::from);
+        let (high, low) = (r.max(g).max(b), r.min(g).min(b));
+        let spread = high - low;
+        if a < 128 || spread < 40 {
+            continue;
+        }
+        let sixth = if high == r { (g - b) * 100 / spread } else if high == g { 200 + (b - r) * 100 / spread } else { 400 + (r - g) * 100 / spread };
+        let slot = &mut found[(sixth.rem_euclid(600) as usize * HUES / 600).min(HUES - 1)];
+        let weight = (spread * spread) as u64;
+        for (sum, channel) in slot.0.iter_mut().zip([r, g, b]) {
+            *sum += channel as u64 * weight;
+        }
+        slot.1 += weight;
+        total += weight;
+    }
+    let mut order: Vec<usize> = (0..HUES).filter(|hue| found[*hue].1 * 10 > total).collect();
+    order.sort_by_key(|hue| std::cmp::Reverse(found[*hue].1));
+    order.truncate(3);
+    let mut colors: Vec<u32> = order
+        .into_iter()
+        .map(|hue| {
+            let (sum, weight) = found[hue];
+            let [r, g, b] = sum.map(|channel| channel / weight.max(1));
+            let strongest = r.max(g).max(b).max(1);
+            let [r, g, b] = [r, g, b].map(|channel| if strongest < 190 { channel * 190 / strongest } else { channel });
+            ((r << 16) | (g << 8) | b) as u32
+        })
+        .collect();
+    if colors.is_empty() {
+        colors.push(accent_of(bgra));
+    }
+    if let [only] = colors[..] {
+        colors.push(turned(only));
+    }
+    colors
+}
+
+/// the same color with its hue a sixth of the wheel further
+pub fn turned(color: u32) -> u32 {
+    let [r, g, b] = [color >> 16 & 255, color >> 8 & 255, color & 255].map(|channel| channel as f32);
+    let (high, low) = (r.max(g).max(b), r.min(g).min(b));
+    let spread = high - low;
+    if spread < 1.0 {
+        return color;
+    }
+    let hue = if high == r { ((g - b) / spread).rem_euclid(6.0) } else if high == g { 2.0 + (b - r) / spread } else { 4.0 + (r - g) / spread } + 1.0;
+    let hue = hue.rem_euclid(6.0);
+    let middle = low + spread * (1.0 - (hue.rem_euclid(2.0) - 1.0).abs());
+    let [r, g, b] = match hue as u32 {
+        0 => [high, middle, low],
+        1 => [middle, high, low],
+        2 => [low, high, middle],
+        3 => [low, middle, high],
+        4 => [middle, low, high],
+        _ => [high, low, middle],
+    };
+    (r.round() as u32) << 16 | (g.round() as u32) << 8 | b.round() as u32
+}
+
+/// the color a share of the way through a list of them
+pub fn swept(colors: &[u32], at: f32) -> u32 {
+    let Some(last) = colors.len().checked_sub(1) else { return 0xFF_FFFF };
+    let place = at.clamp(0.0, 1.0) * last as f32;
+    let index = (place as usize).min(last.saturating_sub(1));
+    atlas_runtime::theme::mix(colors[index], colors[(index + 1).min(last)], place - index as f32)
+}
+
+/// a name people know for the program of a media session
+pub fn player_name(app: &str) -> String {
+    let known = match app.to_ascii_lowercase().as_str() {
+        "zunemusic" | "microsoft.zunemusic" => "Reproductor multimedia",
+        "zunevideo" => "Películas y TV",
+        "msedge" | "microsoftedge" => "Edge",
+        "wmplayer" => "Windows Media Player",
+        // Firefox names itself with a number made from the folder it is in
+        "308046b0af4a39cb" => "Firefox",
+        hash if hash.len() == 16 && hash.bytes().all(|byte| byte.is_ascii_hexdigit()) => "Navegador",
+        _ => app,
+    };
+    known.to_string()
+}
+
+/// Riff where its own installation leaves it
+pub fn riff_program() -> Option<PathBuf> {
+    let home = std::env::var_os("USERPROFILE")?;
+    let program = PathBuf::from(home).join(".cargo").join("bin").join("riff.exe");
+    program.is_file().then_some(program)
 }
 
 /// the icons of the card (Heroicons)
@@ -156,28 +196,6 @@ mod tests {
     use gpui::AssetSource as _;
 
     #[test]
-    fn atlas_widgets_bars_follow_the_loudness_and_come_to_rest() {
-        let mut bars = Bars::default();
-        assert!(bars.is_flat());
-        for _ in 0..20 {
-            bars.step(0.5);
-        }
-        // the loudest of late fills the bar whatever the volume is
-        assert!(bars.height[BARS - 1] > 0.9);
-        for _ in 0..6 {
-            bars.step(0.1);
-        }
-        assert!(bars.height[BARS - 1] < 0.4);
-        assert!(bars.height.iter().zip(bars.cap).all(|(height, cap)| cap >= *height && cap <= 1.0));
-        for _ in 0..200 {
-            bars.step(0.0);
-        }
-        assert!(bars.is_flat());
-        bars.step(f32::NAN);
-        assert!(bars.is_flat());
-    }
-
-    #[test]
     fn atlas_widgets_take_the_color_of_the_cover() {
         // mostly grey with some strong red (the pixels are BGRA)
         let mut cover = [120_u8, 120, 120, 255].repeat(700);
@@ -203,11 +221,29 @@ mod tests {
     }
 
     #[test]
-    fn atlas_widgets_look_for_spotify_among_the_players() {
-        assert!(keep_looking(Some("Chrome"), 2, 0));
-        assert!(!keep_looking(Some("Spotify"), 2, 0));
-        assert!(!keep_looking(Some("Chrome"), 1, 0));
-        assert!(!keep_looking(Some("Chrome"), 2, 2));
+    fn atlas_widgets_sweep_the_bars_through_the_hues_of_the_cover() {
+        let mut cover = [20_u8, 20, 230, 255].repeat(600);
+        cover.extend([230_u8, 40, 20, 255].repeat(400));
+        cover.extend([120_u8, 120, 120, 255].repeat(900));
+        let colors = colors_of(&cover);
+        assert_eq!(colors.len(), 2, "{colors:06X?}");
+        assert!(colors[0] >> 16 > 200 && colors[1] & 255 > 200, "red first and then blue: {colors:06X?}");
+        // a grey cover and no cover still give two ends to go between
+        assert_eq!(colors_of(&[90_u8, 90, 90, 255].repeat(50)).len(), 2);
+        assert_eq!(colors_of(&[]).len(), 2);
+        assert_eq!(turned(0xFF_0000), 0xFF_FF00);
+        assert_eq!(turned(0x00_00FF), 0xFF_00FF);
+        assert_eq!(turned(0x80_8080), 0x80_8080);
+        assert_eq!((swept(&colors, 0.0), swept(&colors, 1.0)), (colors[0], colors[1]));
+        assert_eq!((swept(&[], 0.5), swept(&[7], 0.5)), (0xFF_FFFF, 7));
+    }
+
+    #[test]
+    fn atlas_widgets_name_the_players_as_people_do() {
+        assert_eq!(player_name("ZuneMusic"), "Reproductor multimedia");
+        assert_eq!(player_name("308046B0AF4A39CB"), "Firefox");
+        assert_eq!(player_name("F0DC299D809B9700"), "Navegador");
+        assert_eq!(player_name("Riff"), "Riff");
     }
 
     #[test]

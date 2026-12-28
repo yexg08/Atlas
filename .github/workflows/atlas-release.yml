@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: ${{ fromJSON(inputs.benchmark_rebuild && '["rustyfiles"]' || '["argus","rustyfiles","updater"]') }}
+        component: ${{ fromJSON(inputs.benchmark_rebuild && '["rustyfiles"]' || '["argus","rustyfiles","updater","clips"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -85,7 +85,7 @@ jobs:
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
         with:
           path: ci-output/release
-          key: atlas-component-v1-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/**', matrix.component), 'atlas-runtime/**', 'branding/**', '.github/workflows/atlas-release.yml') }}-${{ matrix.component == 'argus' && hashFiles('rustyfiles/crates/rf-glass/**', 'rustyfiles/Cargo.toml', 'rustyfiles/Cargo.lock') || '' }}
+          key: atlas-component-v1-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/**', matrix.component), 'atlas-runtime/**', 'branding/**', '.github/workflows/atlas-release.yml') }}-${{ matrix.component == 'argus' && hashFiles('rustyfiles/crates/rf-glass/**', 'rustyfiles/Cargo.toml', 'rustyfiles/Cargo.lock') || '' }}${{ matrix.component == 'rustyfiles' && hashFiles('clips/crates/**', 'clips/Cargo.toml') || '' }}
       - name: Cache Cargo dependencies
         if: steps.component-cache.outputs.cache-hit != 'true'
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
@@ -139,7 +139,19 @@ jobs:
             'rustyfiles' {
               cargo build --release --locked --target-dir $target -p rf-app -p rf-elevate -p rf-dialog -p rf-shellguard -p rf-launcher
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
-              $files = @('atlas.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll')
+              $files = @('atlas.exe','atlas-clips.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll')
+            }
+            'clips' {
+              cargo test --locked --target-dir $target -p clips-core
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              # the server image may come without Media Foundation
+              if (Test-Path "$env:SystemRoot/System32/mfreadwrite.dll") {
+                cargo test --locked --target-dir $target -p clips-media -p clips-recorder
+                if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              } else { Write-Host '::warning::Media Foundation is missing (the recorder tests did not run)' }
+              cargo build --release --locked --target-dir $target -p clips-recorder
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              $files = @('atlas-clips-recorder.exe')
             }
             'updater' {
               cargo test --locked --target-dir $target
@@ -196,7 +208,7 @@ jobs:
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
         with:
           path: ci-tests-passed.txt
-          key: atlas-tests-v1-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/**', matrix.component), 'atlas-runtime/**', 'branding/**', '.github/workflows/atlas-release.yml') }}-${{ matrix.component == 'argus' && hashFiles('rustyfiles/crates/rf-glass/**', 'rustyfiles/Cargo.toml', 'rustyfiles/Cargo.lock') || '' }}
+          key: atlas-tests-v1-${{ runner.os }}-${{ matrix.component }}-${{ hashFiles(format('{0}/**', matrix.component), 'atlas-runtime/**', 'branding/**', '.github/workflows/atlas-release.yml') }}-${{ matrix.component == 'argus' && hashFiles('rustyfiles/crates/rf-glass/**', 'rustyfiles/Cargo.toml', 'rustyfiles/Cargo.lock') || '' }}${{ matrix.component == 'rustyfiles' && hashFiles('clips/crates/**', 'clips/Cargo.toml') || '' }}
       - name: Reuse Cargo dependencies
         if: steps.passed.outputs.cache-hit != 'true'
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
@@ -242,7 +254,10 @@ jobs:
           cargo test --locked --target-dir $target @packages --lib -- --test-threads=1 @skipped @filters
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ($env:COMPONENT -eq 'rustyfiles') {
-            cargo test --locked --target-dir $target @packages --bin atlas
+            # the library needs Media Foundation to start (the server image may come without it)
+            $bins = @('--bin','atlas')
+            if (Test-Path "$env:SystemRoot/System32/mfreadwrite.dll") { $bins += @('--bin','atlas-clips') } else { Write-Host '::warning::Media Foundation is missing (the library tests did not run)' }
+            cargo test --locked --target-dir $target @packages @bins
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           Set-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'ci-tests-passed.txt') -Value $env:GITHUB_SHA
@@ -312,7 +327,7 @@ jobs:
           $releaseNotes = Get-Content -LiteralPath 'rustyfiles/crates/rf-app/assets/atlas-release-notes.json' -Raw | ConvertFrom-Json -AsHashtable
           if (-not $releaseNotes.ContainsKey($version) -or -not @($releaseNotes[$version]).Count) { throw "Missing release notes for $version" }
           $targets = @{}
-          foreach ($name in @('argus','rustyfiles','updater')) {
+          foreach ($name in @('argus','rustyfiles','updater','clips')) {
             $target = Join-Path $root "ci-artifacts/atlas-$name"
             New-Item -ItemType Directory -Path "$target/release" | Out-Null
             Get-ChildItem -LiteralPath $target -File | Move-Item -Destination "$target/release"

@@ -72,22 +72,22 @@ impl AtlasHome {
                 .on_click(cx.listener(|view, _, _, cx| view.change_setup(cx, |decor| decor.widgets.clock = !decor.widgets.clock))))
             .child(chip(("widget", 1), "Estado del equipo".into(), board.system)
                 .on_click(cx.listener(|view, _, _, cx| view.change_setup(cx, |decor| decor.widgets.system = !decor.widgets.system))))
-            .child(chip(("widget", 2), "Spotify".into(), self.decor.music.enabled)
+            .child(chip(("widget", 2), "Música y sonido".into(), self.decor.music.enabled)
                 .on_click(cx.listener(|view, _, _, cx| view.change_setup(cx, |decor| decor.music.enabled = !decor.music.enabled)))));
         if self.decor.music.enabled {
             desktop = desktop
                 .child(row()
                     .child(chip(("music", 0), "Barras con la música".into(), self.decor.music.bars)
                         .on_click(cx.listener(|view, _, _, cx| view.change_setup(cx, |decor| decor.music.bars = !decor.music.bars))))
-                    .child(chip(("music", 1), "Volver Spotify a su sitio".into(), false).on_click(cx.listener(|view, _, _, cx| {
+                    .child(chip(("music", 1), "Volver a su sitio".into(), false).on_click(cx.listener(|view, _, _, cx| {
                         // el widget vuelve a la esquina cuando ya no hay un sitio guardado
                         if let Some(path) = rf_app::atlas_widgets::place_path() {
                             let _ = std::fs::remove_file(path);
                         }
-                        view.status = "Spotify vuelve a la esquina".into();
+                        view.status = "La tarjeta vuelve a la esquina".into();
                         cx.notify();
                     }))))
-                .child(note("Arrastra la tarjeta de Spotify para colocarla. Queda en el escritorio, debajo de los programas. El color se elige en Apariencia."));
+                .child(note("Muestra lo que esté sonando: Riff, Spotify, YouTube en el navegador, el reproductor de Windows o un juego. Arrastra la tarjeta para colocarla. El color se elige en Apariencia."));
         }
         if board.any() {
             desktop = desktop

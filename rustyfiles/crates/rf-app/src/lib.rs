@@ -72,6 +72,9 @@ mod disk_dupes;
 #[cfg(windows)]
 mod atlas_cleanup;
 pub mod atlas_theme;
+pub mod atlas_look;
+#[cfg(windows)]
+pub mod atlas_clips;
 pub mod atlas_defaults;
 pub mod atlas_decor;
 #[cfg(windows)]

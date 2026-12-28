@@ -24,7 +24,7 @@ function Invoke-AtlasHelper([string]$Name, [string[]]$Arguments) {
 }
 
 function Test-CandidatePackage {
-    $expected = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll','atlas-update.exe','atlas-updater.exe')
+    $expected = @('atlas.exe','argus.exe','rustyfiles.exe','directlook.exe','rustyfiles-elevated.exe','rustyfiles-shellguard.exe','rustyfiles-launcher.exe','rustyfiles-open.exe','rustyfiles_dialog.dll','atlas-update.exe','atlas-updater.exe','atlas-clips.exe','atlas-clips-recorder.exe')
     $manifest = Get-Content -LiteralPath (Join-Path $application 'SHA256.json') -Raw | ConvertFrom-Json
     foreach ($name in $expected) {
         $entries = @($manifest | Where-Object file -eq $name)
@@ -51,12 +51,22 @@ function Test-AtlasCommand([string]$Text) {
     $unquoted.StartsWith($application + '\', [StringComparison]::OrdinalIgnoreCase)
 }
 
+function Stop-AtlasRecorder {
+    # el grabador vive en la bandeja (se cierra solo y termina lo que estuviera grabando)
+    $recorder = Join-Path $application 'atlas-clips-recorder.exe'
+    $open = { @(Get-CimInstance Win32_Process -Filter "Name='atlas-clips-recorder.exe'" | Where-Object { $_.ExecutablePath -ieq $recorder }).Count -gt 0 }
+    if (-not (Test-Path -LiteralPath $recorder -PathType Leaf) -or -not (& $open)) { return }
+    Start-Process -FilePath $recorder -ArgumentList '--orden','salir' -WindowStyle Hidden -Wait
+    for ($i = 0; $i -lt 20 -and (& $open); $i++) { Start-Sleep -Milliseconds 500 }
+}
+
 function Assert-AtlasClosed {
+    Stop-AtlasRecorder
     . (Join-Path $application 'atlas-check-updates.ps1') -Library
     $privileged = Join-Path $programFiles 'Atlas System Privileged'
     $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
     $running = @(Get-CimInstance Win32_Process | Where-Object { Test-AtlasInteractiveProcess $_ $application $privileged $session })
-    if ($running.Count) { throw 'Exit Atlas Task Manager completely from its menu or tray, and close Atlas, Files, DirectLook and the Dock before continuing.' }
+    if ($running.Count) { throw 'Exit Atlas Task Manager completely from its menu or tray, and close Atlas, Files, DirectLook, the Dock and Atlas Clips before continuing.' }
 }
 
 function Assert-WindowsIntegrationsDisabled([switch]$Upgrade) {
@@ -92,7 +102,7 @@ function Assert-WindowsIntegrationsDisabled([switch]$Upgrade) {
 
 function Get-VersionedCommand([string]$Value, [string]$From, [string]$To) {
     if ([string]::IsNullOrWhiteSpace($Value)) { return $null }
-    $pattern = '^("?)' + [regex]::Escape($From + '\') + '(atlas\.exe|argus\.exe|rustyfiles\.exe|directlook\.exe|rustyfiles-launcher\.exe|rustyfiles-open\.exe)(?="|,|\s|$)'
+    $pattern = '^("?)' + [regex]::Escape($From + '\') + '(atlas\.exe|argus\.exe|rustyfiles\.exe|directlook\.exe|rustyfiles-launcher\.exe|rustyfiles-open\.exe|atlas-clips\.exe|atlas-clips-recorder\.exe)(?="|,|\s|$)'
     $match = [regex]::Match($Value, $pattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)
     if (-not $match.Success) { return $null }
     $match.Groups[1].Value + (Join-Path $To $match.Groups[2].Value) + $Value.Substring($match.Length)

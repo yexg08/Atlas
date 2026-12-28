@@ -404,6 +404,20 @@ impl Host for System {
         if status.success() { Ok(()) } else { Err(other("Atlas Files no se pudo cerrar.")) }
     }
 
+    fn close_clips(&mut self) -> io::Result<()> {
+        // sin grabador abierto la orden falla y no importa (se vuelve a mirar despues)
+        let _ = Command::new(self.app("atlas-clips-recorder.exe")?).args(["--orden", "salir"]).creation_flags(CREATE_NO_WINDOW).status();
+        let library = self.app("atlas-clips.exe")?;
+        for process in self.processes()? {
+            if process.path.is_some_and(|path| path.as_os_str().eq_ignore_ascii_case(library.as_os_str())) {
+                for window in windows_of(process.pid) {
+                    unsafe { PostMessageW(window, WM_CLOSE, 0, 0) };
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn close_center(&mut self, pid: u32) -> io::Result<()> {
         let message = "Cierra Atlas y vuelve a intentar la actualización.";
         let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
@@ -454,6 +468,11 @@ impl Host for System {
 
     fn start_files(&mut self) -> io::Result<()> {
         Command::new(self.app("rustyfiles.exe")?).arg("--background").creation_flags(CREATE_NO_WINDOW).spawn()?;
+        Ok(())
+    }
+
+    fn start_clips(&mut self) -> io::Result<()> {
+        Command::new(self.app("atlas-clips-recorder.exe")?).spawn()?;
         Ok(())
     }
 
