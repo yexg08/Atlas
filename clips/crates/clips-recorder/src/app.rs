@@ -22,6 +22,7 @@ use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetP
 use windows::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey, UnregisterHotKey};
 use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, MSG, SetTimer, TranslateMessage, WM_HOTKEY, WM_TIMER};
 
+use crate::discord::{Activity, Presence};
 use crate::notice::{Notice, Tone, play};
 use crate::pipe::{self, Asked};
 use crate::tray::{self, Look, Tray};
@@ -71,6 +72,10 @@ struct App {
     reason: &'static str,
     /// el juego que suena cuando se graba la pantalla
     playing: std::sync::Arc<AtomicU32>,
+    playing_name: String,
+    discord: Presence,
+    /// lo que se muestra en Discord (juego y si graba) y desde cuando
+    shown_since: Option<(String, bool, u64)>,
     notice: Option<Notice>,
     tray: Option<Tray>,
     accent: u32,
@@ -347,6 +352,26 @@ impl App {
         world::free_space(&home).filter(|free| *free < LITTLE * 5).map(|free| format!("Quedan {} libres en el disco", size_text(free)))
     }
 
+    /// lo que toca mostrar en Discord (solo mientras se captura un juego)
+    fn presence(&mut self) -> Option<Activity> {
+        let game = self.running.as_ref().filter(|running| self.settings.discord && !running.paused && !running.engine.ended() && running.engine.status().frames > 0).and_then(|running| match &running.want {
+            Want::Game(game) => Some(game.name.clone()),
+            Want::Screen(_) => Some(self.playing_name.clone()).filter(|_| self.playing.load(Ordering::Relaxed) != 0),
+            Want::Nothing(_) => None,
+        });
+        let Some(game) = game else {
+            self.shown_since = None;
+            return None;
+        };
+        let recording = self.long.is_some();
+        let since = match &self.shown_since {
+            Some((same, was, since)) if *same == game && *was == recording => *since,
+            _ => SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |time| time.as_secs()),
+        };
+        self.shown_since = Some((game.clone(), recording, since));
+        Some(Activity { game, recording, seconds: self.settings.seconds, since })
+    }
+
     fn tick(&mut self) {
         self.reread();
         if !self.settings.enabled && self.long.is_none() && self.solo.is_none() {
@@ -366,7 +391,8 @@ impl App {
         }
         let front = world::front(&self.catalog);
         // al grabar la pantalla se oye el ultimo juego que estuvo delante mientras siga abierto
-        if front.game.is_some() {
+        if let Some(name) = &front.game {
+            self.playing_name.clone_from(name);
             self.playing.store(front.process, Ordering::Relaxed);
         } else if Some(self.playing.load(Ordering::Relaxed)).is_some_and(|game| game != 0 && !alive(game)) {
             self.playing.store(0, Ordering::Relaxed);
@@ -428,6 +454,8 @@ impl App {
             running.engine.finish();
         }
         self.icon();
+        let activity = self.presence();
+        self.discord.show(activity);
     }
 
     fn icon(&mut self) {
@@ -560,6 +588,9 @@ pub fn run() {
         monitor: 0,
         reason: "Esperando un juego",
         playing: std::sync::Arc::default(),
+        playing_name: String::new(),
+        discord: Presence::new(),
+        shown_since: None,
         notice: Notice::new(),
         tray: Tray::new(),
         accent: accent(),

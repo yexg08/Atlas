@@ -92,6 +92,8 @@ pub struct Settings {
     pub on_battery: bool,
     pub sound: bool,
     pub notice: bool,
+    /// ensenar en Discord el juego que se esta clipeando
+    pub discord: bool,
     pub games: Vec<OwnGame>,
 }
 
@@ -116,6 +118,7 @@ impl Default for Settings {
             on_battery: false,
             sound: true,
             notice: true,
+            discord: false,
             games: Vec::new(),
         }
     }

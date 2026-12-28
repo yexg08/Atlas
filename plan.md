@@ -395,3 +395,13 @@ Condiciones: animar solo mientras suena y el widget se ve, pausar en pantalla co
 ### 3.2.0: Atlas Clips
 
 Grabadora de clips en Rust que reemplaza a Xbox Game Bar. Su plan, resultados y pendientes están en [clips/PLAN.md](clips/PLAN.md).
+
+### Próxima actualización: ofrecer Riff
+
+Pedido por Santiago el 2026-12-28. Sin empezar.
+
+- [ ] Ofrecer instalar Riff a quien instala Atlas por primera vez (en la bienvenida) y, una sola vez, a quien ya lo usa y no lo tiene. Es opcional: si dice que no, no se vuelve a preguntar y queda un botón en el centro para instalarlo después.
+- [ ] Antes hace falta que Riff se pueda descargar: `yexg08/Riff` es público pero no tiene ninguna versión publicada (hoy se instala con `cargo install`). Publicar un instalador o binario de Windows, con su firma o huella, que Atlas verifique antes de ejecutarlo.
+- [ ] Atlas solo reconoce Riff en `.cargo\bin` (`riff_program` en `atlas_widgets/mod.rs`). Debe reconocer también donde lo deje la nueva instalación.
+- [ ] Decidir cómo se actualiza Riff después (su actualizador propio sigue apagado).
+- [ ] Decir en la oferta que cada quien entra con su cuenta de Spotify y que hace falta Premium (lo pide el README de Riff).

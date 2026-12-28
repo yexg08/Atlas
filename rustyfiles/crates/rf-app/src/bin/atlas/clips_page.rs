@@ -298,6 +298,11 @@ impl AtlasHome {
             .child(note(sound_note(now)))
             .when(several && now.separate, |d| d.child(note("Cada clip lleva la mezcla y aparte cada sonido, para subirlo o bajarlo al exportar.".into())));
 
+        // what friends see
+        let discord = card("Discord")
+            .child(row().child(chip(("clips-discord", 0), "Mostrar en Discord".into(), now.discord).on_click(cx.listener(|view, _, _, cx| view.change_clips(cx, |s| s.discord = !s.discord)))))
+            .child(note("Mientras clipeas, tu perfil dice en qué juego estás con Atlas Clips. Lo ven tus amigos. Discord tiene que estar abierto.".into()));
+
         // the shortcuts
         let mut keys = row();
         for (index, (name, key)) in [("Guardar", &now.save_key), ("Grabar o terminar", &now.record_key)].into_iter().enumerate() {
@@ -350,7 +355,7 @@ impl AtlasHome {
                     view.change_clips(cx, |s| if index == 0 { s.save_key = text } else { s.record_key = text });
                 }
             }))
-            .child(status).child(when).child(picture).child(sound).child(shortcuts).child(place)
+            .child(status).child(when).child(picture).child(sound).child(discord).child(shortcuts).child(place)
             .child(note("Atlas Clips solo usa la captura de Windows y no entra en los juegos, pero ningún programa puede asegurar cómo lo verá un antitrampas. Pruébalo primero donde no arriesgues tu cuenta.".into()))
     }
 }

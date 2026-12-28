@@ -208,5 +208,13 @@
         "Icono propio: una claqueta. En la bandeja se ve gris en espera y roja mientras graba."
       ]
     }
+  ],
+  "3.2.2": [
+    {
+      "module": "Atlas Clips",
+      "changes": [
+        "Botón Mostrar en Discord: tu perfil dice en qué juego estás clipeando o grabando. Viene apagado."
+      ]
+    }
   ]
 }

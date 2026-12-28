@@ -4,6 +4,8 @@
 #[cfg(windows)]
 mod app;
 #[cfg(windows)]
+mod discord;
+#[cfg(windows)]
 mod notice;
 #[cfg(windows)]
 mod pipe;

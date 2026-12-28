@@ -246,6 +246,12 @@ Cada fase termina con algo que Santiago prueba, publicado en el canal de prueba 
 - [ ] Aviso en pantallas HDR: no se hizo, los colores pueden salir lavados.
 - [ ] Publicación estable.
 
+### Presencia en Discord (pedida el 2026-12-28)
+
+- [x] Botón «Mostrar en Discord», apagado de fábrica. Mientras se captura un juego, el perfil dice «Clipeando en (juego)» o «Grabando en (juego)» con el tiempo transcurrido. En pausa o sin juego no se muestra nada.
+- [x] Se habla con el programa de Discord de la PC (sin contraseña, sin tocar el juego) con el número público de la aplicación «Atlas Clips». Discord aceptó ese número.
+- [ ] Verlo en un perfil real. La imagen se carga desde el repositorio público, así que sale cuando `branding/atlas-clips-discord.png` esté subida.
+
 ### Posibilidad a futuro: enlaces propios con Cloudflare R2
 
 No está en ninguna fase ni decidido. Sería subir el clip a almacenamiento propio y obtener un enlace, sin administrar un servidor.
