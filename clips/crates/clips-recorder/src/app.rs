@@ -1,6 +1,7 @@
 //! junta el mundo el motor y los avisos
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::SystemTime;
 
@@ -68,6 +69,8 @@ struct App {
     took: Option<u64>,
     monitor: isize,
     reason: &'static str,
+    /// el juego que suena cuando se graba la pantalla
+    playing: std::sync::Arc<AtomicU32>,
     notice: Option<Notice>,
     tray: Option<Tray>,
     accent: u32,
@@ -101,7 +104,7 @@ fn alive(process: u32) -> bool {
 
 /// lo que obliga a empezar el motor de nuevo
 fn same_engine(a: &Settings, b: &Settings) -> bool {
-    a.quality == b.quality && a.fps == b.fps && a.hevc == b.hevc && a.microphone == b.microphone && a.separate == b.separate && a.chat == b.chat && a.seconds == b.seconds
+    a.quality == b.quality && a.fps == b.fps && a.hevc == b.hevc && a.microphone == b.microphone && a.separate == b.separate && a.sounds == b.sounds && a.chat == b.chat && a.seconds == b.seconds
 }
 
 fn length_text(seconds: f64) -> String {
@@ -231,8 +234,8 @@ impl App {
     fn start(&mut self, want: Want) {
         let (target, monitor, game) = match &want {
             Want::Nothing(_) => return,
-            Want::Screen(monitor) => (Target::Monitor(*monitor), *monitor, None),
-            Want::Game(game) => (if game.whole { Target::Monitor(game.monitor) } else { Target::Window(game.window) }, game.monitor, Some(game.process)),
+            Want::Screen(monitor) => (Target::Monitor(*monitor), *monitor, self.playing.clone()),
+            Want::Game(game) => (if game.whole { Target::Monitor(game.monitor) } else { Target::Window(game.window) }, game.monitor, std::sync::Arc::new(game.process.into())),
         };
         let chat = self.settings.chat.clone();
         let find: Option<clips_media::engine::Finder> = (!chat.is_empty()).then(|| Box::new(move || clips_media::process::root_of(&chat)) as _);
@@ -362,6 +365,12 @@ impl App {
             self.stopped(&why);
         }
         let front = world::front(&self.catalog);
+        // al grabar la pantalla se oye el ultimo juego que estuvo delante mientras siga abierto
+        if front.game.is_some() {
+            self.playing.store(front.process, Ordering::Relaxed);
+        } else if Some(self.playing.load(Ordering::Relaxed)).is_some_and(|game| game != 0 && !alive(game)) {
+            self.playing.store(0, Ordering::Relaxed);
+        }
         let game = match self.running.as_ref().map(|running| &running.want) {
             Some(Want::Game(game)) => Some(game.process),
             _ => None,
@@ -474,7 +483,7 @@ impl App {
             skipped: status.skipped,
             recording: status.recording,
             missing_keys: self.missing.clone(),
-            notice: status.notice.unwrap_or_default(),
+            notice: status.notices.iter().map(|(what, why)| format!("{what}: {why}.")).collect::<Vec<_>>().join(" "),
             last: self.last.clone(),
             took: self.took,
         }
@@ -550,6 +559,7 @@ pub fn run() {
         took: None,
         monitor: 0,
         reason: "Esperando un juego",
+        playing: std::sync::Arc::default(),
         notice: Notice::new(),
         tray: Tray::new(),
         accent: accent(),

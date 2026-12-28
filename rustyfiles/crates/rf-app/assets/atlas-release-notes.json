@@ -198,5 +198,15 @@
         "El actualizador cierra el grabador antes de actualizar y lo vuelve a abrir después."
       ]
     }
+  ],
+  "3.2.1": [
+    {
+      "module": "Atlas Clips",
+      "changes": [
+        "Elige qué se oye en los clips: solo el juego, el juego y el chat de voz, o todo lo que suena.",
+        "Con Solo el juego no entran Discord, la música, el navegador ni los avisos, y el micrófono se apaga.",
+        "Icono propio: una claqueta. En la bandeja se ve gris en espera y roja mientras graba."
+      ]
+    }
   ]
 }

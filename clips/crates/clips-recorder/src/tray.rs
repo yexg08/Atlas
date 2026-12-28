@@ -13,6 +13,9 @@ pub const CLICKED: u32 = WM_APP + 1;
 pub const RETURNED: u32 = WM_APP + 2;
 const FROM_ICON: u32 = WM_APP + 10;
 
+/// lado del icono en puntos
+const SIDE: usize = 32;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Look {
     Idle,
@@ -44,28 +47,71 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
     unsafe { DefWindowProcW(window, message, w, l) }
 }
 
-/// un anillo con un punto en medio
-fn draw(look: Look) -> Option<HICON> {
-    const SIDE: usize = 32;
-    let (ring, dot) = match look {
-        Look::Idle => (0x9A_A0AC_u32, None),
-        Look::Ready => (0xF2_F3F5, Some(0xF2_F3F5_u32)),
-        Look::Recording => (0xFF_5A5F, Some(0xFF_5A5F)),
-    };
-    let mut pixels = [0_u8; SIDE * SIDE * 4];
-    for y in 0..SIDE {
-        for x in 0..SIDE {
-            let far = (x as f32 - 15.5).hypot(y as f32 - 15.5);
-            let edge = (1.8 - (far - 12.0).abs() + 0.5).clamp(0.0, 1.0);
-            let middle = (6.0 - far + 0.5).clamp(0.0, 1.0);
-            let (color, alpha) = match dot {
-                Some(dot) if middle > edge => (dot, middle),
-                _ => (ring, edge),
-            };
-            let at = (y * SIDE + x) * 4;
-            pixels[at..at + 4].copy_from_slice(&[color as u8, (color >> 8) as u8, (color >> 16) as u8, (alpha * 255.0) as u8]);
+/// si un punto queda dentro de una figura
+fn within(shape: &[(f32, f32)], x: f32, y: f32) -> bool {
+    let mut inside = false;
+    for (index, &(ax, ay)) in shape.iter().enumerate() {
+        let (bx, by) = shape[(index + 1) % shape.len()];
+        if (ay > y) != (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax {
+            inside = !inside;
         }
     }
+    inside
+}
+
+/// el color de un punto de la claqueta (medidas de `branding/atlas-clips.svg` en su version pequena)
+fn clapper(look: Look, x: f32, y: f32) -> Option<u32> {
+    // las esquinas redondas del fondo
+    let (far_x, far_y) = ((x - 640.0).abs() - 404.0, (y - 640.0).abs() - 404.0);
+    if far_x > 0.0 && far_y > 0.0 && far_x.hypot(far_y) > 236.0 {
+        return None;
+    }
+    let (body, stripe, last) = match look {
+        Look::Idle => (0x8A_909B_u32, 0x8A_909B, 0x8A_909B),
+        Look::Ready => (0xFF_FFFF, 0xFF_FFFF, 0xFF_4B4B),
+        Look::Recording => (0xFF_4B4B, 0xFF_FFFF, 0xFF_4B4B),
+    };
+    if (200.0..1080.0).contains(&x) && (620.0..1050.0).contains(&y) {
+        return Some(if within(&[(530.0, 700.0), (530.0, 970.0), (780.0, 835.0)], x, y) { 0 } else { body });
+    }
+    // la parte de arriba esta inclinada once grados desde su extremo izquierdo
+    let (sin, cos) = 11.0_f32.to_radians().sin_cos();
+    let (away, up) = (x - 200.0, y - 555.0);
+    let (along, high) = (away * cos - up * sin + 200.0, away * sin + up * cos + 555.0);
+    for index in 0..3_u8 {
+        let left = 200.0 + f32::from(index) * 305.0;
+        if within(&[(left + 70.0, 400.0), (left + 285.0, 400.0), (left + 215.0, 555.0), (left, 555.0)], along, high) {
+            return Some(if index == 2 { last } else { stripe });
+        }
+    }
+    Some(0)
+}
+
+/// los puntos del icono en azul verde rojo y opacidad
+fn painted(look: Look) -> [u8; SIDE * SIDE * 4] {
+    const FINE: usize = 4;
+    let mut pixels = [0_u8; SIDE * SIDE * 4];
+    for (index, pixel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let (mut sum, mut seen) = ([0_u32; 3], 0_u32);
+        for part in 0..FINE * FINE {
+            let place = |whole: usize, part: usize| (whole as f32 + (part as f32 + 0.5) / FINE as f32) * 1280.0 / SIDE as f32;
+            if let Some(color) = clapper(look, place(index % SIDE, part % FINE), place(index / SIDE, part / FINE)) {
+                for (sum, shift) in sum.iter_mut().zip([0, 8, 16]) {
+                    *sum += color >> shift & 255;
+                }
+                seen += 1;
+            }
+        }
+        if seen > 0 {
+            *pixel = [(sum[0] / seen) as u8, (sum[1] / seen) as u8, (sum[2] / seen) as u8, (seen * 255 / (FINE * FINE) as u32) as u8];
+        }
+    }
+    pixels
+}
+
+/// la claqueta (gris en espera y con el cuerpo rojo mientras graba)
+fn draw(look: Look) -> Option<HICON> {
+    let pixels = painted(look);
     unsafe {
         let color = CreateBitmap(SIDE as i32, SIDE as i32, 1, 32, Some(pixels.as_ptr().cast()));
         let mask = CreateBitmap(SIDE as i32, SIDE as i32, 1, 1, Some([0_u8; SIDE * SIDE / 8].as_ptr().cast()));
@@ -138,5 +184,27 @@ impl Tray {
 impl Drop for Tray {
     fn drop(&mut self) {
         let _ = unsafe { Shell_NotifyIconW(NIM_DELETE, &self.data()) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_icon_says_what_it_is_doing() {
+        let at = |look: Look, x: usize, y: usize| {
+            let pixels = painted(look);
+            let start = (y * SIDE + x) * 4;
+            [pixels[start], pixels[start + 1], pixels[start + 2], pixels[start + 3]]
+        };
+        // el cuerpo cambia con lo que hace y el fondo no
+        assert_eq!(at(Look::Ready, 8, 20), [255, 255, 255, 255]);
+        assert_eq!(at(Look::Recording, 8, 20), [0x4B, 0x4B, 0xFF, 255]);
+        assert_eq!(at(Look::Idle, 8, 20), [0x9B, 0x90, 0x8A, 255]);
+        assert_eq!(at(Look::Ready, 16, 29), [0, 0, 0, 255]);
+        assert_eq!(at(Look::Ready, 0, 0)[3], 0, "la esquina es redonda");
+        // la ultima franja es la roja
+        assert_eq!(at(Look::Ready, 24, 8), [0x4B, 0x4B, 0xFF, 255]);
     }
 }

@@ -29,7 +29,7 @@ fn main() {
         CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("STATIC"), w!(""), WS_POPUP | WS_VISIBLE, 0, 0, 160, 160, None, None, None, None).unwrap()
     };
     paint(window, false);
-    let engine = Engine::start(Plan { target: Target::Monitor(monitor), monitor, settings: Settings::default(), game: None, chat: None });
+    let engine = Engine::start(Plan { target: Target::Monitor(monitor), monitor, settings: Settings::default(), game: std::sync::Arc::default(), chat: None });
     let (client, render) = unsafe {
         let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).unwrap();
         let client: IAudioClient = devices.GetDefaultAudioEndpoint(eRender, eConsole).unwrap().Activate(CLSCTX_ALL, None).unwrap();

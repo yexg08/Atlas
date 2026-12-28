@@ -84,6 +84,8 @@ fn main() {
     debug_stack();
     println!("cargo:rerun-if-changed=rustyfiles.rc");
     println!("cargo:rerun-if-changed=atlas.rc");
+    println!("cargo:rerun-if-changed=atlas-clips.rc");
+    println!("cargo:rerun-if-changed=assets/atlas-clips.ico");
     println!("cargo:rerun-if-changed=assets/rustyfiles.ico");
     println!("cargo:rerun-if-changed=assets/atlas.ico");
     println!("cargo:rerun-if-changed=assets/directlook.ico");
@@ -101,9 +103,10 @@ fn main() {
         let _ = std::fs::create_dir_all(&out_assets);
         let _ = std::fs::copy(dir.join("assets/rustyfiles.ico"), out_assets.join("rustyfiles.ico"));
         std::fs::copy(dir.join("assets/atlas.ico"), out_assets.join("atlas.ico")).expect("copy Atlas icon");
+        std::fs::copy(dir.join("assets/atlas-clips.ico"), out_assets.join("atlas-clips.ico")).expect("copy Atlas Clips icon");
         let _ = std::fs::copy(dir.join("assets/directlook.ico"), out_assets.join("directlook.ico"));
         // (DirectLook has no program of its own any more: it runs in rustyfiles.exe; directlook.exe is rf-launcher's small stub)
-        for (rc, bin) in [("rustyfiles.rc", "rustyfiles"), ("atlas.rc", "atlas")] {
+        for (rc, bin) in [("rustyfiles.rc", "rustyfiles"), ("atlas.rc", "atlas"), ("atlas-clips.rc", "atlas-clips")] {
             let text = std::fs::read_to_string(dir.join(rc)).expect("read .rc")
                 .replace("0,1,0,0", &commas)
                 .replace("\"0.1.0\"", &format!("\"{ver}\""));

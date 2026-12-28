@@ -1,9 +1,11 @@
 //! une la imagen el sonido y el bufer (un solo hilo marca el paso)
 
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufWriter, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -11,7 +13,7 @@ use std::time::Duration;
 use clips_core::journal::Journal;
 use clips_core::mp4::Format;
 use clips_core::reel::{Reel, Sample, Take};
-use clips_core::settings::Settings;
+use clips_core::settings::{Settings, Sounds};
 use clips_core::timeline::Timeline;
 use clips_core::{BLOCK, SECOND, frame_at};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
@@ -40,8 +42,8 @@ pub struct Plan {
     /// la pantalla donde esta (decide la grafica)
     pub monitor: isize,
     pub settings: Settings,
-    /// programa del juego si hay uno
-    pub game: Option<u32>,
+    /// programa del juego (cero si no hay uno y puede cambiar mientras se graba)
+    pub game: Arc<AtomicU32>,
     /// busca el programa del chat de voz
     pub chat: Option<Finder>,
 }
@@ -79,8 +81,8 @@ pub struct Status {
     pub skipped: u64,
     pub paused: bool,
     pub recording: Option<f64>,
-    /// un aviso que no impide grabar (por ejemplo sin microfono)
-    pub notice: Option<String>,
+    /// avisos que no impiden grabar (por ejemplo sin microfono)
+    pub notices: BTreeMap<&'static str, String>,
     /// por que se detuvo
     pub ended: Option<String>,
 }
@@ -308,26 +310,52 @@ fn voices(plan: &mut Plan, status: &Arc<Mutex<Status>>) -> Result<(Vec<Voice>, V
         voices.push(Voice { name, line: line.clone(), encoder: AacEncoder::new()?, heard: i64::MIN });
         Ok(line)
     };
+    let tell = |what: &'static str| {
+        let status = status.clone();
+        move |trouble: Option<String>| {
+            let notices = &mut lock(&status).notices;
+            match trouble {
+                Some(why) => notices.insert(what, why),
+                None => notices.remove(what),
+            };
+        }
+    };
+    let quiet = |_: Option<String>| {};
     let mut listeners = Vec::new();
+    let settings = &plan.settings;
     // la mezcla va primero porque casi todo reproduce solo la primera pista
     let mix = add("Mezcla")?;
-    let quiet = |_: Option<String>| {};
-    listeners.push(listen(Source::Output, vec![mix.clone()], quiet));
-    if plan.settings.separate {
-        if let Some(game) = plan.game {
-            listeners.push(listen(Source::Program(Box::new(move || Some(game))), vec![add("Juego")?], quiet));
+    if settings.sounds == Sounds::All {
+        listeners.push(listen(Source::Output, vec![mix.clone()], quiet));
+        if settings.separate && plan.game.load(Ordering::Relaxed) != 0 {
+            listeners.push(listen(Source::Game(plan.game.clone()), vec![add("Juego")?], quiet));
         }
-        if let Some(find) = plan.chat.take() {
+        if settings.separate && let Some(find) = plan.chat.take() {
             listeners.push(listen(Source::Program(find), vec![add("Chat")?], quiet));
         }
+    } else {
+        // aqui la mezcla se arma solo con lo elegido y lo demas nunca se escucha
+        let chat = plan.chat.take().filter(|_| settings.sounds == Sounds::Voices);
+        let apart = settings.separate && (chat.is_some() || settings.microphone);
+        let mut lines = vec![mix.clone()];
+        if apart {
+            lines.push(add("Juego")?);
+        }
+        listeners.push(listen(Source::Game(plan.game.clone()), lines, tell("Sin sonido del juego")));
+        if let Some(find) = chat {
+            let mut lines = vec![mix.clone()];
+            if apart {
+                lines.push(add("Chat")?);
+            }
+            listeners.push(listen(Source::Program(find), lines, quiet));
+        }
     }
-    if plan.settings.microphone {
+    if settings.microphone {
         let mut lines = vec![mix];
-        if plan.settings.separate {
+        if settings.separate {
             lines.push(add("Micrófono")?);
         }
-        let status = status.clone();
-        listeners.push(listen(Source::Microphone, lines, move |trouble| lock(&status).notice = trouble.map(|why| format!("Sin micrófono: {why}"))));
+        listeners.push(listen(Source::Microphone, lines, tell("Sin micrófono")));
     }
     Ok((voices, listeners))
 }

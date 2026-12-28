@@ -292,6 +292,7 @@ impl Render for Library {
         let rows = shown.len().div_ceil(columns);
         let body = div().flex_1().min_w_0().min_h_0().flex().flex_col().gap_4().p_5()
             .child(div().flex().items_center().gap_3()
+                .children(rf_app::atlas_clips::logo().map(|logo| img(logo).size(px(30.)).mr_1()))
                 .child(icon("heroicons/magnifying-glass.svg", 18., c.muted))
                 .child(div().flex_1().max_w(px(420.)).child(Input::new(&self.search, no_menu)))
                 .child(div().id("open-folder").role(Role::Button).aria_label("Abrir la carpeta").tab_index(0).cursor_pointer().ml_auto().flex().items_center().gap_2().px_3().py(px(6.)).rounded(px(8.))

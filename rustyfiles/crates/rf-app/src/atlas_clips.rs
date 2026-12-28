@@ -11,6 +11,19 @@ fn beside(name: &str) -> Option<PathBuf> {
     std::env::current_exe().ok().map(|exe| exe.with_file_name(name)).filter(|path| path.is_file())
 }
 
+/// the logo ready to draw (made once)
+pub fn logo() -> Option<std::sync::Arc<gpui::RenderImage>> {
+    static LOGO: std::sync::OnceLock<Option<std::sync::Arc<gpui::RenderImage>>> = std::sync::OnceLock::new();
+    LOGO.get_or_init(|| {
+        let mut pixels = image::load_from_memory(include_bytes!("../../../../branding/atlas-clips.png")).ok()?.resize_exact(96, 96, image::imageops::FilterType::Lanczos3).into_rgba8();
+        for pixel in pixels.pixels_mut() {
+            pixel.0.swap(0, 2);
+        }
+        Some(std::sync::Arc::new(gpui::RenderImage::new(vec![image::Frame::new(pixels)])))
+    })
+    .clone()
+}
+
 pub fn installed() -> bool {
     beside("atlas-clips-recorder.exe").is_some()
 }

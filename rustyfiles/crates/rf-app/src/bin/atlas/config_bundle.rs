@@ -175,6 +175,7 @@ fn allowed(group: &str, key: &str, value: &Value) -> bool {
         // la carpeta y los juegos anadidos son de cada equipo y el encendido lo decide la persona
         ("clips", "mode") => one_of(value, &["game", "always"]),
         ("clips", "quality") => one_of(value, &["light", "normal", "high"]),
+        ("clips", "sounds") => one_of(value, &["all", "voices", "game"]),
         ("clips", "seconds") => range(value, 15, 180),
         ("clips", "limit_gb") => range(value, 1, 500),
         ("clips", "fps") => value.as_u64().is_some_and(|fps| [30, 60, 120].contains(&fps)),
@@ -507,7 +508,7 @@ mod tests {
     fn portable_bundle_rejects_privileges_paths_and_unknown_fields() {
         let mut valid = serde_json::json!({"atlasConfig": 1, "files": {"theme":"dark"}, "system": {"theme":"light"}, "preferences": {"atlasAlerts.cpu": 80}});
         assert!(parse_bundle(&serde_json::to_vec(&valid).unwrap()).is_ok());
-        valid["clips"] = serde_json::json!({"seconds": 60, "save_key": "Alt+F8"});
+        valid["clips"] = serde_json::json!({"seconds": 60, "sounds": "game", "save_key": "Alt+F8"});
         assert!(parse_bundle(&serde_json::to_vec(&valid).unwrap()).is_ok());
         for (key, value) in [("folder", Value::String("C:\\x".into())), ("enabled", Value::Bool(true)), ("microphone", Value::Bool(true)), ("seconds", 900.into())] {
             let mut bad = valid.clone();

@@ -30,12 +30,17 @@ fn main() {
     }
     let monitor = unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY) }.0 as isize;
     println!("pantalla principal {monitor}");
+    // `JUEGO` es el numero de un programa y entonces solo se oye ese
+    let game: u32 = std::env::var("JUEGO").ok().and_then(|text| text.parse().ok()).unwrap_or(0);
     let mut settings = Settings { hevc: std::env::var_os("HEVC").is_some(), ..Settings::default() };
     if let Some(fps) = std::env::var("FPS").ok().and_then(|fps| fps.parse().ok()) {
         settings.fps = fps;
     }
+    if game != 0 {
+        settings.sounds = clips_core::settings::Sounds::Game;
+    }
     let find = chat.map(|name| Box::new(move || clips_media::process::root_of(&name)) as clips_media::engine::Finder);
-    let engine = Engine::start(Plan { target: Target::Monitor(monitor), monitor, settings, game: None, chat: find });
+    let engine = Engine::start(Plan { target: Target::Monitor(monitor), monitor, settings, game: std::sync::Arc::new(game.into()), chat: find });
     std::thread::sleep(std::time::Duration::from_secs(1));
     let before = (processor(), clips_media::now());
     let long = std::env::var_os("LARGA").is_some().then(|| engine.record(path.with_file_name("larga.mp4")));

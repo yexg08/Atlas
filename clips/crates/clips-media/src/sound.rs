@@ -1,7 +1,7 @@
 //! lo que suena (todo o un solo programa) y el microfono
 
 use std::mem::ManuallyDrop;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
@@ -25,6 +25,8 @@ pub enum Source {
     Microphone,
     /// un programa y sus hijos (se busca de nuevo si se cierra)
     Program(Box<dyn Fn() -> Option<u32> + Send>),
+    /// el juego de ahora (cero si no hay y se cambia a otro en cuanto aparece)
+    Game(Arc<AtomicU32>),
 }
 
 /// escucha en un hilo propio hasta que se suelta
@@ -140,8 +142,12 @@ fn open(source: &Source) -> Result<Open> {
             let client: IAudioClient = unsafe { device.Activate(CLSCTX_ALL, None) }.step("aparato de sonido")?;
             started(client, if output { AUDCLNT_STREAMFLAGS_LOOPBACK } else { 0 }, name, None)
         }
-        Source::Program(find) => {
-            let process = find().ok_or("el programa no esta abierto")?;
+        Source::Program(_) | Source::Game(_) => {
+            let process = match source {
+                Source::Program(find) => find().ok_or("el programa no está abierto")?,
+                Source::Game(game) => Some(game.load(Ordering::Relaxed)).filter(|game| *game != 0).ok_or("no hay un juego abierto")?,
+                _ => return Err("no es un programa".into()),
+            };
             started(program_client(process)?, AUDCLNT_STREAMFLAGS_LOOPBACK, String::new(), Some(process))
         }
     }
@@ -165,6 +171,7 @@ fn changed(source: &Source, open: &Open) -> bool {
         Source::Output => default_device(eRender).is_ok_and(|(_, name)| name != open.device),
         Source::Microphone => default_device(eCapture).is_ok_and(|(_, name)| name != open.device),
         Source::Program(_) => open.process.is_some_and(ended),
+        Source::Game(game) => open.process != Some(game.load(Ordering::Relaxed)) || open.process.is_some_and(ended),
     }
 }
 

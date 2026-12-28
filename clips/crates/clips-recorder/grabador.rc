@@ -1,0 +1,28 @@
+// App icon: id 1 is what GPUI loads for its windows (platform.rs load_icon).
+1 ICON "../../../branding/atlas-clips.ico"
+
+// The name Windows shows (Open with, Default apps, Task Manager).
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "0C0A04B0"
+    BEGIN
+      VALUE "FileDescription", "Atlas Clips (grabador)"
+      VALUE "CompanyName", "Atlas contributors"
+      VALUE "ProductName", "Atlas Clips"
+      VALUE "FileVersion", "0.1.0"
+      VALUE "ProductVersion", "0.1.0"
+      VALUE "OriginalFilename", "atlas-clips-recorder.exe"
+      VALUE "InternalName", "atlas-clips-recorder"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0C0A, 0x04B0
+  END
+END

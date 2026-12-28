@@ -96,6 +96,8 @@ La pantalla está en la Intel, así que la imagen ya existe ahí. La hipótesis 
 | 3. Chat | solo Discord (u otro elegido) | compilación 20348 o posterior |
 | 4. Micrófono | solo el micrófono | cualquiera |
 
+**Qué se oye** (pedido el 2026-12-28): «Solo el juego», «Juego y chat de voz» o «Todo lo que suena», con el micrófono aparte. En las dos primeras la mezcla se arma solo con esos programas; lo demás no llega a escucharse, ni en memoria. Con «Siempre, toda la pantalla» se usa el último juego que estuvo delante mientras siga abierto. El chat de voz propio de un juego forma parte del sonido del juego y no se puede quitar.
+
 La mezcla va **primero** porque casi todos los reproductores, Discord incluido, solo tocan la primera pista. En Windows 10 quedan la mezcla y el micrófono. Una pista "todo lo demás" no es viable: Windows solo permite incluir o excluir un programa por captura.
 
 Riesgo conocido: hay reportes de captura por proceso que sale en silencio con algún programa (Teams). Si una pista sale muda, la mezcla sigue teniendo ese sonido.
@@ -201,7 +203,7 @@ Cada fase termina con algo que Santiago prueba, publicado en el canal de prueba 
 | Desfase de imagen y sonido | sin meta | unos 5 ms con un destello y un pitido | sin medir |
 
 - [ ] FPS perdidos en un juego y 10 minutos seguidos.
-- [ ] Saber si los ejecutores de GitHub tienen Media Foundation (el flujo lo comprueba y avisa si no).
+- [x] Los ejecutores de GitHub tienen Media Foundation: las pruebas del grabador y la biblioteca corren allá.
 
 ### Fase 1: grabar y guardar
 
@@ -209,7 +211,7 @@ Cada fase termina con algo que Santiago prueba, publicado en el canal de prueba 
 - [x] Grabador con búfer, atajo Alt + F8, aviso, icono en la bandeja y registro.
 - [x] Sección "Clips" en el centro de Atlas.
 - [x] Arranque con Windows, instalador y actualizador (sección 7).
-- [ ] Publicación en el canal de prueba.
+- [x] Publicación en el canal de prueba (3.2.0, 2026-12-28).
 
 **Prueba tuya:** juega, pulsa Alt + F8 y abre el archivo; revisa que video y voz vayan a la par. Repítelo con el juego en pantalla completa: ahí es donde un atajo puede fallar.
 

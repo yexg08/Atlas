@@ -45,6 +45,19 @@ impl Quality {
     }
 }
 
+/// lo que se oye en los clips (el microfono se elige aparte)
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Sounds {
+    /// todo lo que suena en el equipo
+    #[default]
+    All,
+    /// el juego y las voces del chat
+    Voices,
+    /// el juego y nada mas
+    Game,
+}
+
 /// un juego que la persona anadio o renombro
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OwnGame {
@@ -65,6 +78,7 @@ pub struct Settings {
     pub quality: Quality,
     pub fps: u32,
     pub hevc: bool,
+    pub sounds: Sounds,
     pub microphone: bool,
     /// una pista para el juego otra para el chat y otra para el microfono
     pub separate: bool,
@@ -90,6 +104,7 @@ impl Default for Settings {
             quality: Quality::Normal,
             fps: 60,
             hevc: false,
+            sounds: Sounds::All,
             microphone: false,
             separate: true,
             chat: "Discord.exe".into(),
@@ -223,6 +238,9 @@ mod tests {
         assert_eq!(settings.games, [OwnGame { exe: "juego.exe".into(), name: "Mi juego".into(), never: false }]);
         assert_eq!(Settings::parse(&toml::to_string(&settings).unwrap()), Some(settings));
         assert_eq!(Settings::parse(""), Some(Settings::default()));
+        // los ajustes de antes de esta opcion siguen igual
+        assert_eq!(Settings::parse("seconds = 30").unwrap().sounds, Sounds::All);
+        assert_eq!(Settings::parse("sounds = 'game'").unwrap().sounds, Sounds::Game);
     }
 
     #[test]

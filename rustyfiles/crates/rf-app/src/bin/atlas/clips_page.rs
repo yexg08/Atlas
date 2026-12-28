@@ -3,7 +3,7 @@
 use clips_core::hotkey::Hotkey;
 use clips_core::library::size_text;
 use clips_core::remote::{Order, State};
-use clips_core::settings::{self, FPS, LIMIT_GB, Mode, Quality, SECONDS, Settings};
+use clips_core::settings::{self, FPS, LIMIT_GB, Mode, Quality, SECONDS, Settings, Sounds};
 use gpui::*;
 use rf_app::atlas_clips as recorder;
 use rf_ui::FluentBuilder;
@@ -40,6 +40,20 @@ fn pressed(stroke: &Keystroke) -> Option<Hotkey> {
     }
     parts.push(stroke.key.clone());
     Hotkey::parse(&parts.join("+"))
+}
+
+/// what will be heard in the clips in one sentence
+fn sound_note(now: &Settings) -> String {
+    let voice = if now.microphone { " y tu micrófono" } else { "" };
+    let mut text = match now.sounds {
+        Sounds::All => format!("Se oye todo lo que suena en el equipo{voice}: juego, Discord, música y avisos."),
+        Sounds::Voices => format!("Se oyen el juego y las voces del chat{voice}. La música, el navegador y los avisos no entran."),
+        Sounds::Game => format!("Se oye solo el juego{voice}. Discord, la música, el navegador y los avisos no entran."),
+    };
+    if now.sounds != Sounds::All && now.mode == Mode::Always {
+        text.push_str(" Si no hay un juego abierto, el clip sale sin ese sonido.");
+    }
+    text
 }
 
 impl AtlasHome {
@@ -198,6 +212,7 @@ impl AtlasHome {
         })));
         let mut status = div().flex().flex_col().gap_3().p_4().rounded(px(12.)).bg(rgb(c.surface))
             .child(div().flex().items_center().gap_3()
+                .children(recorder::logo().map(|logo| img(logo).size(px(40.)).flex_shrink_0()))
                 .child(div().size(px(12.)).flex_shrink_0().rounded_full().bg(rgb(dot)))
                 .child(div().flex().flex_col().min_w_0()
                     .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
@@ -259,16 +274,29 @@ impl AtlasHome {
         )));
 
         // the sound
+        let mut heard = row();
+        for (index, (sounds, name)) in [(Sounds::Game, "Solo el juego"), (Sounds::Voices, "Juego y chat de voz"), (Sounds::All, "Todo lo que suena")].into_iter().enumerate() {
+            heard = heard.child(chip(("clips-sounds", index), name.into(), now.sounds == sounds).on_click(cx.listener(move |view, _, _, cx| view.change_clips(cx, |s| {
+                s.sounds = sounds;
+                // only the game means that the voice of the person stays out too (it can be added back below)
+                s.microphone &= sounds != Sounds::Game;
+            }))));
+        }
         let mut chats = row().child(note("Voces de".into()));
         for (index, (name, exe)) in CHATS.into_iter().enumerate() {
             chats = chats.child(chip(("clips-chat", index), name.into(), now.chat.eq_ignore_ascii_case(exe)).on_click(cx.listener(move |view, _, _, cx| view.change_clips(cx, |s| s.chat = exe.into()))));
         }
-        let mut sound = card("Sonido").child(row()
-            .child(chip(("clips-mic", 0), "Micrófono".into(), now.microphone).on_click(cx.listener(|view, _, _, cx| view.change_clips(cx, |s| s.microphone = !s.microphone))))
-            .child(chip(("clips-tracks", 0), "Pistas separadas".into(), now.separate).on_click(cx.listener(|view, _, _, cx| view.change_clips(cx, |s| s.separate = !s.separate)))));
-        if now.separate {
-            sound = sound.child(chats).child(note("Cada clip lleva la mezcla completa y aparte el juego, el chat y el micrófono, para subir o bajar cada uno al exportar.".into()));
-        }
+        // with a single source there is nothing to separate
+        let several = now.sounds != Sounds::Game || now.microphone;
+        let sound = card("Sonido")
+            .child(heard)
+            .child(row()
+                .child(chip(("clips-mic", 0), if now.microphone { "Micrófono: se graba" } else { "Micrófono: no se graba" }.into(), now.microphone)
+                    .on_click(cx.listener(|view, _, _, cx| view.change_clips(cx, |s| s.microphone = !s.microphone))))
+                .when(several, |d| d.child(chip(("clips-tracks", 0), "Pistas separadas".into(), now.separate).on_click(cx.listener(|view, _, _, cx| view.change_clips(cx, |s| s.separate = !s.separate))))))
+            .when(now.sounds == Sounds::Voices || (now.sounds == Sounds::All && now.separate), |d| d.child(chats))
+            .child(note(sound_note(now)))
+            .when(several && now.separate, |d| d.child(note("Cada clip lleva la mezcla y aparte cada sonido, para subirlo o bajarlo al exportar.".into())));
 
         // the shortcuts
         let mut keys = row();
@@ -329,8 +357,21 @@ impl AtlasHome {
 
 #[cfg(test)]
 mod tests {
-    use super::pressed;
+    use super::{pressed, sound_note};
+    use clips_core::settings::{Mode, Settings, Sounds};
     use gpui::Keystroke;
+
+    #[test]
+    fn atlas_clips_says_what_will_be_heard() {
+        let mut settings = Settings { sounds: Sounds::Game, ..Settings::default() };
+        assert!(sound_note(&settings).starts_with("Se oye solo el juego. Discord"));
+        settings.microphone = true;
+        assert!(sound_note(&settings).contains("y tu micrófono"));
+        settings.mode = Mode::Always;
+        assert!(sound_note(&settings).contains("Si no hay un juego abierto"));
+        settings.sounds = Sounds::All;
+        assert!(!sound_note(&settings).contains("no entran") && !sound_note(&settings).contains("Si no hay"));
+    }
 
     #[test]
     fn atlas_clips_shortcuts_come_from_the_keyboard() {
